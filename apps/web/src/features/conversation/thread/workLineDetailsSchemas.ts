@@ -44,8 +44,29 @@ const ProbeEntrySchema = z
     error: raw.error ?? null,
   }));
 
+const ReferenceGeneSchema = z
+  .object({
+    geneId: z.string().optional(),
+    gene_id: z.string().optional(),
+    name: z.string().nullable().optional(),
+    role: z.string().nullable().optional(),
+    required: z.boolean().optional(),
+  })
+  .transform((raw) => {
+    const trimmedName = raw.name?.trim() ?? "";
+    const trimmedRole = raw.role?.trim() ?? "";
+    return {
+      geneId: (raw.geneId ?? raw.gene_id ?? "").trim(),
+      name: trimmedName !== "" ? trimmedName : null,
+      role: trimmedRole !== "" ? trimmedRole : null,
+      required: raw.required ?? false,
+    };
+  });
+
 const ProbeBatchSchema = z.object({
   probes: z.array(ProbeEntrySchema),
+  referenceGenes: z.array(ReferenceGeneSchema).optional(),
+  reference_genes: z.array(ReferenceGeneSchema).optional(),
   explanation: z.string().nullable().optional(),
 });
 
@@ -112,12 +133,18 @@ const CombineDraftsSchema = z
   }));
 
 export type ProbeEntry = z.infer<typeof ProbeEntrySchema>;
+export type ReferenceGeneMeta = z.infer<typeof ReferenceGeneSchema>;
 export type FunnelStep = z.infer<typeof FunnelStepSchema>;
 export type CombineResult = z.infer<typeof CombineDraftsSchema>;
 export type CheckStrategyMismatch = z.infer<typeof CheckStrategyMismatchSchema>;
 
 export type ParsedWorkLineDetails =
-  | { kind: "probes"; probes: ProbeEntry[]; explanation: string | null }
+  | {
+      kind: "probes";
+      probes: ProbeEntry[];
+      referenceGenes: ReferenceGeneMeta[];
+      explanation: string | null;
+    }
   | { kind: "combine"; combined: CombineResult }
   | { kind: "check"; mismatches: CheckStrategyMismatch[]; strategy: string[] };
 
@@ -129,9 +156,15 @@ export function parseWorkLineDetails(
       const parsed = ProbeBatchSchema.safeParse(row.output);
       if (parsed.success && parsed.data.probes.length > 0) {
         const explanation = parsed.data.explanation?.trim() ?? "";
+        const referenceGenes = (
+          parsed.data.referenceGenes ??
+          parsed.data.reference_genes ??
+          []
+        ).filter((ref) => ref.geneId !== "");
         return {
           kind: "probes",
           probes: parsed.data.probes,
+          referenceGenes,
           explanation: explanation !== "" ? explanation : null,
         };
       }

@@ -26,6 +26,8 @@ from strategist.ai.tools.standalone._draft_helpers import (
     DraftOverlap,
     ProbeBatchResult,
     ProbeSearchEntry,
+    ReferenceGeneCheck,
+    ReferenceGeneInput,
     fetch_samples,
     normalize_combine_op,
     pairwise_overlaps,
@@ -44,6 +46,7 @@ from strategist.domain.count_words import counted_records
 from strategist.domain.strategy.build_outcome import built_counts
 from strategist.domain.strategy.draft import (
     DraftEntry,
+    DraftFlag,
     DraftSampleRecord,
     DraftStepSummary,
     redundant_commit_reason,
@@ -62,13 +65,77 @@ _COMBINE_VERBS: dict[CombineOp, str] = {
 }
 
 
+def _known_sample_names(entries: list[ProbeSearchEntry]) -> dict[str, str]:
+    known: dict[str, str] = {}
+    for entry in entries:
+        for sample in entry.sample_genes:
+            if sample.gene_name and sample.gene_id not in known:
+                known[sample.gene_id] = sample.gene_name
+    return known
+
+
+def _flag_missed_required(
+    entries: list[ProbeSearchEntry],
+    by_id: dict[str, ReferenceGeneCheck],
+    required_ids: set[str],
+) -> list[ProbeSearchEntry]:
+    updated: list[ProbeSearchEntry] = []
+    for entry in entries:
+        missed = [gid for gid in entry.not_held_anchors if gid in required_ids]
+        if not missed:
+            updated.append(entry)
+            continue
+        labels = [
+            f"{by_id[gid].name} ({gid})" if by_id[gid].name else gid for gid in missed
+        ]
+        flag = DraftFlag(
+            kind="required_anchor_dropped",
+            severity="warn",
+            message=f"Required reference gene missed: {', '.join(labels)}",
+        )
+        updated.append(entry.model_copy(update={"flags": [*entry.flags, flag]}))
+    return updated
+
+
+def _resolve_reference_genes(
+    check_gene_ids: list[str] | None,
+    reference_genes: list[ReferenceGeneInput] | None,
+    entries: list[ProbeSearchEntry],
+) -> tuple[list[ReferenceGeneCheck], list[ProbeSearchEntry]]:
+    """Build enriched reference-gene metadata and flag missed required controls."""
+    known_names = _known_sample_names(entries)
+    by_id: dict[str, ReferenceGeneCheck] = {}
+    for ref in reference_genes or []:
+        gid = ref.gene_id.strip()
+        if gid:
+            by_id[gid] = ReferenceGeneCheck(
+                gene_id=gid,
+                name=(ref.name or "").strip() or known_names.get(gid),
+                role=(ref.role or "").strip() or None,
+                required=ref.required,
+            )
+    for raw_gid in check_gene_ids or []:
+        gid = raw_gid.strip()
+        if gid and gid not in by_id:
+            by_id[gid] = ReferenceGeneCheck(
+                gene_id=gid, name=known_names.get(gid), role=None, required=False
+            )
+    resolved_refs = list(by_id.values())
+    required_ids = {ref.gene_id for ref in resolved_refs if ref.required}
+    if not required_ids:
+        return resolved_refs, entries
+    return resolved_refs, _flag_missed_required(entries, by_id, required_ids)
+
+
 async def probe_search(
     ctx: RunContext[LeadDeps],
     searches: Annotated[
         list[VariantInput], Field(min_length=1, max_length=_MAX_PROBE_BATCH)
     ],
+    *,
     extra_columns: list[str] | None = None,
     check_gene_ids: list[str] | None = None,
+    reference_genes: list[ReferenceGeneInput] | None = None,
     explanation: str | None = None,
     sample_limit: Annotated[int, Field(ge=0, le=MAX_SAMPLE_CAP)] = SAMPLE_LIMIT,
 ) -> ToolReturn[ProbeBatchResult]:
@@ -87,20 +154,39 @@ async def probe_search(
         extra_columns: Optional extra columns to include on sample gene records.
         check_gene_ids: Optional known anchor gene IDs to check for presence in
             each probed draft.
-        explanation: Optional 1-2 sentence researcher-facing summary explaining
-            why these searches are being tested and how any ``check_gene_ids``
-            reference genes or citations act as controls. Rendered directly
-            above the probe results table.
+        reference_genes: Optional named control genes with ``gene_id``, ``name``,
+            ``role``, and ``required`` (set True only when missing that gene
+            indicates a broken search rather than expected stage/class bias).
+        explanation: Clear 2-4 sentence researcher-facing paragraph explaining
+            why these searches are being tested and why each reference gene
+            serves as a control (always name controls with their gene IDs).
+            Rendered as normal prose directly above the probe results row.
         sample_limit: Max sample genes returned per probe (0 to 20, default 12).
     """
+    merged_ids: list[str] = []
+    seen_ids: set[str] = set()
+    for ref in reference_genes or []:
+        gid = ref.gene_id.strip()
+        if gid and gid not in seen_ids:
+            seen_ids.add(gid)
+            merged_ids.append(gid)
+    for raw_gid in check_gene_ids or []:
+        gid = raw_gid.strip()
+        if gid and gid not in seen_ids:
+            seen_ids.add(gid)
+            merged_ids.append(gid)
+
     entries, stored_entries, last_handle = await run_deduped_probe_batch(
         ctx,
         searches,
         build_fn=build_search,
         probe_fn=run_probe_search,
         extra_columns=tuple(extra_columns or ()),
-        check_gene_ids=check_gene_ids,
+        check_gene_ids=merged_ids or None,
         sample_limit=sample_limit,
+    )
+    resolved_refs, entries = _resolve_reference_genes(
+        check_gene_ids, reference_genes, entries
     )
 
     overlaps = (
@@ -126,7 +212,10 @@ async def probe_search(
     )
     return with_summary(
         ProbeBatchResult(
-            probes=entries, overlaps=overlaps, explanation=cleaned_explanation
+            probes=entries,
+            overlaps=overlaps,
+            reference_genes=resolved_refs,
+            explanation=cleaned_explanation,
         ),
         action=action,
         result=res_line,
@@ -311,6 +400,8 @@ __all__ = [
     "DraftOverlap",
     "ProbeBatchResult",
     "ProbeSearchEntry",
+    "ReferenceGeneCheck",
+    "ReferenceGeneInput",
     "combine_drafts",
     "commit_strategy",
     "probe_search",

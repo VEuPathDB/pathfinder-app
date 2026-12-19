@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import type { Strategy } from "@strategist/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { HorizontalPipeline } from "./HorizontalPipeline";
@@ -80,7 +80,7 @@ const NESTED_STRATEGY: Strategy = {
 describe("HorizontalPipeline", () => {
   afterEach(cleanup);
 
-  it("collapses nested branches by default, expands inline, and draws SVG arrow connectors", () => {
+  it("collapses nested branches by default, expands inline, and draws SVG arrow connectors", async () => {
     const { container } = render(<HorizontalPipeline strategy={NESTED_STRATEGY} />);
 
     const pipeline = screen.getByTestId("horizontal-strategy-pipeline");
@@ -92,14 +92,13 @@ describe("HorizontalPipeline", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(toggle);
-    expect(screen.getByTestId("horizontal-nested-expanded")).toHaveTextContent(
-      "Step B",
-    );
-    expect(screen.getByTestId("horizontal-nested-expanded")).toHaveTextContent(
-      "Step C",
-    );
+    const expanded = await screen.findByTestId("horizontal-nested-expanded");
+    expect(expanded).toHaveTextContent("Step B");
+    expect(expanded).toHaveTextContent("Step C");
 
     fireEvent.click(screen.getByTestId("horizontal-nested-toggle"));
-    expect(screen.queryByTestId("horizontal-nested-expanded")).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId("horizontal-nested-expanded")).toBeNull();
+    });
   });
 });

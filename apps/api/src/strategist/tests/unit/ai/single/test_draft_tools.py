@@ -412,3 +412,36 @@ async def test_probe_search_turns_wdk_500_into_build_strategy_guidance(
 
     with pytest.raises(ModelRetry, match="build_strategy"):
         await probe_search(ctx, [_search_input("BrokenSearch")])
+
+
+async def test_probe_search_flags_only_required_reference_gene_drops(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _patch_probe(monkeypatch, {"Panel": _probed(["G1", "G2"])})
+    ctx = lead_run_context()
+
+    out = await probe_search(
+        ctx,
+        [_search_input("Panel")],
+        reference_genes=[
+            draft_tools.ReferenceGeneInput(
+                gene_id="G1", role="positive", required=True
+            ),
+            draft_tools.ReferenceGeneInput(
+                gene_id="G_REQ_MISS", name="CSP", role="positive", required=True
+            ),
+            draft_tools.ReferenceGeneInput(
+                gene_id="G_OPT_MISS", name="TRAP", role="exploratory", required=False
+            ),
+        ],
+    )
+    batch = returned(out, ProbeBatchResult)
+    by_id = {ref.gene_id: ref for ref in batch.reference_genes}
+    assert by_id["G1"].name == "NAME_G1"
+    assert by_id["G_REQ_MISS"].required is True
+    assert by_id["G_OPT_MISS"].required is False
+
+    flags = [f for f in batch.probes[0].flags if f.kind == "required_anchor_dropped"]
+    assert len(flags) == 1
+    assert "CSP (G_REQ_MISS)" in flags[0].message
+    assert "G_OPT_MISS" not in flags[0].message

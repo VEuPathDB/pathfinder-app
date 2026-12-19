@@ -657,8 +657,8 @@ describe("a group of a turn's work", () => {
     const probeCard = screen.getByTestId("work-line-probe-details");
     expect(probeCard).toHaveTextContent("Predicted Signal Peptide");
     expect(probeCard).toHaveTextContent("479 genes");
-    expect(probeCard).toHaveTextContent("Reference genes included: PF3D7_0304600");
-    expect(probeCard).toHaveTextContent("Reference genes dropped: PF3D7_1335900");
+    expect(probeCard).toHaveTextContent("Included (1): PF3D7_0304600");
+    expect(probeCard).toHaveTextContent("Missed (1): PF3D7_1335900");
 
     expect(screen.queryByTestId("work-line-combine-details")).toBeNull();
     await userEvent.click(
@@ -860,7 +860,7 @@ describe("a group of a turn's work", () => {
       "Testing known kinase genes as positive controls.",
     );
     expect(screen.getByTestId("work-line-probe-details")).toHaveTextContent(
-      "Checked 1 reference gene as controls: 1 included",
+      "Checked 1 reference gene across 1 search",
     );
 
     expect(screen.queryByTestId("work-line-check-details")).toBeNull();
@@ -1007,5 +1007,49 @@ describe("a group of a turn's work", () => {
     expect(screen.getByTestId("work-line-web-results")).toHaveTextContent(
       "qa.plasmodb.org",
     );
+  });
+
+  it("formats named reference genes and highlights only required drops, never the whole row", () => {
+    const calls: MessagePart[] = [
+      tool("probe_search", "call_probe_ref", {
+        output: {
+          referenceGenes: [
+            { geneId: "PF3D7_0304600", name: "CSP", required: true },
+            { geneId: "PF3D7_1335900", name: "TRAP", required: true },
+            { geneId: "PF3D7_0209000", name: "AMA1", required: false },
+          ],
+          probes: [
+            {
+              label: "panel",
+              searchName: "GenesWithSignalPeptide",
+              searchDisplayName: "Predicted Signal Peptide",
+              recordType: "transcript",
+              totalCount: 479,
+              heldAnchors: ["PF3D7_0304600"],
+              notHeldAnchors: ["PF3D7_1335900", "PF3D7_0209000"],
+            },
+          ],
+        },
+      }),
+    ];
+    show(
+      [
+        {
+          action: 'Checked search "Predicted Signal Peptide"',
+          result: "479 genes",
+          reason: null,
+          status: "ok",
+          callIds: ["call_probe_ref"],
+        },
+      ],
+      calls,
+    );
+
+    const card = screen.getByTestId("work-line-probe-details");
+    expect(card).toHaveTextContent("CSP (PF3D7_0304600)");
+    expect(card).toHaveTextContent("TRAP (PF3D7_1335900)");
+    expect(card).toHaveTextContent("AMA1 (PF3D7_0209000)");
+    const row = card.querySelector("tbody tr");
+    expect(row?.className ?? "").not.toContain("bg-warning/10");
   });
 });

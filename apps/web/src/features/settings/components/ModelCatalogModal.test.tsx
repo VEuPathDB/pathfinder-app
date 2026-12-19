@@ -88,7 +88,7 @@ afterAll(() => server.close());
 describe("ModelCatalogModal", () => {
   it("prices the cached-input column from the primary token", async () => {
     render(<ModelCatalogModal open onOpenChange={() => {}} />);
-    const cell = await screen.findByText("38 credits");
+    const cell = await screen.findByText("38");
     expect(cell).toHaveClass("text-muted-foreground");
     expect(cell.className).not.toContain("sky");
   });
@@ -133,7 +133,7 @@ describe("ModelCatalogModal payers", () => {
       within(row(ANTHROPIC_FLAGSHIP.name)).getByRole("button", { name: /Select/ }),
     ).toBeEnabled();
     expect(
-      within(row(ANTHROPIC_FLAGSHIP.name)).queryByText("needs your key"),
+      within(row(ANTHROPIC_FLAGSHIP.name)).queryByText("Bring your own key"),
     ).toBeNull();
   });
 
@@ -147,10 +147,12 @@ describe("ModelCatalogModal payers", () => {
     await screen.findByText(ANTHROPIC_FLAGSHIP.name);
 
     expect(
-      await within(row(ANTHROPIC_FLAGSHIP.name)).findByText("needs your key"),
+      await within(row(ANTHROPIC_FLAGSHIP.name)).findByText("Bring your own key"),
     ).toBeInTheDocument();
     expect(
-      within(row(ANTHROPIC_FLAGSHIP.name)).getByRole("button", { name: /Select/ }),
+      within(row(ANTHROPIC_FLAGSHIP.name)).getByRole("button", {
+        name: /Own key only/,
+      }),
     ).toBeDisabled();
     expect(
       within(row(ANTHROPIC_SMALL.name)).getByRole("button", { name: /Select/ }),
@@ -163,7 +165,9 @@ describe("ModelCatalogModal payers", () => {
 
     await screen.findByText(ANTHROPIC_SMALL.name);
     expect(
-      within(row(ANTHROPIC_SMALL.name)).getByRole("button", { name: /Select/ }),
+      within(row(ANTHROPIC_SMALL.name)).getByRole("button", {
+        name: /Own key only/,
+      }),
     ).toBeDisabled();
     expect(
       within(row(DEFAULT_MODEL.name)).getByRole("button", { name: /Select/ }),

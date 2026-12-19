@@ -76,6 +76,28 @@ class DraftOverlap(CamelModel):
     only_right_count: int
 
 
+class ReferenceGeneInput(CamelModel):
+    """Named control gene passed to ``probe_search``."""
+
+    model_config = ConfigDict(frozen=True)
+
+    gene_id: str
+    name: str | None = None
+    role: str | None = None
+    required: bool = False
+
+
+class ReferenceGeneCheck(CamelModel):
+    """Resolved metadata for one reference gene checked across a probe batch."""
+
+    model_config = ConfigDict(frozen=True)
+
+    gene_id: str
+    name: str | None = None
+    role: str | None = None
+    required: bool = False
+
+
 class ProbeBatchResult(CamelModel):
     """Structured result returned by batched ``probe_search``."""
 
@@ -83,6 +105,7 @@ class ProbeBatchResult(CamelModel):
 
     probes: list[ProbeSearchEntry]
     overlaps: list[DraftOverlap] = Field(default_factory=list)
+    reference_genes: list[ReferenceGeneCheck] = Field(default_factory=list)
     explanation: str | None = None
 
 

@@ -1,20 +1,16 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { ModelCatalogEntry, ModelProvider } from "@strategist/shared";
 import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useListModels";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/lib/components/Modal";
-import { ProviderIcon } from "@/lib/components/ProviderIcon";
-import { formatCompactClean } from "@/features/settings/format";
 import { useProviderPayers } from "@/lib/hooks/useProviderPayers";
-import { readsLabel } from "@/lib/models/attachments";
-import { formatCreditRate } from "@/lib/models/credits";
-import { onOwnKey, selectable, type Payers } from "@/lib/models/payers";
 import { PROVIDER_TABS } from "@/lib/models/providerMeta";
+
+import { ModelCatalogRow } from "./ModelCatalogRow";
 
 type SortKey =
   "name" | "contextSize" | "inputPrice" | "outputPrice" | "cachedInputPrice";
@@ -24,6 +20,7 @@ interface ModelCatalogModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect?: (modelId: string) => void;
+  selectedModelId?: string | null;
 }
 
 function compareModels(
@@ -46,6 +43,7 @@ export function ModelCatalogModal({
   open,
   onOpenChange,
   onSelect,
+  selectedModelId = null,
 }: ModelCatalogModalProps) {
   const { data } = useQuery(listModelsQueryOptions());
   const { payers } = useProviderPayers();
@@ -79,9 +77,9 @@ export function ModelCatalogModal({
   function sortIndicator(key: SortKey): ReactNode {
     if (sortKey !== key) return null;
     return sortDir === "asc" ? (
-      <ArrowUp className="ml-1 inline size-3" aria-hidden />
+      <ArrowUp className="size-3 shrink-0" aria-hidden />
     ) : (
-      <ArrowDown className="ml-1 inline size-3" aria-hidden />
+      <ArrowDown className="size-3 shrink-0" aria-hidden />
     );
   }
 
@@ -90,18 +88,18 @@ export function ModelCatalogModal({
       open={open}
       onClose={() => onOpenChange(false)}
       title="Model Catalog"
-      maxWidth="max-w-4xl"
+      maxWidth="max-w-5xl"
       showCloseButton
     >
-      <div className="flex flex-col max-h-[80vh]">
-        <div className="px-5 pt-5 pb-3">
+      <div className="flex max-h-[82vh] flex-col overflow-hidden">
+        <div className="shrink-0 px-6 pt-5 pb-3">
           <h2 className="text-base font-semibold text-foreground">Model Catalog</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Compare models by pricing, context size, and capabilities.
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Compare models by context size, credits per 1M tokens, and capabilities.
           </p>
         </div>
 
-        <div className="px-5 pb-3 flex gap-1.5">
+        <div className="flex shrink-0 gap-1.5 px-6 pb-3">
           {availableProviders.map((tab) => (
             <Button
               key={tab.key}
@@ -115,65 +113,73 @@ export function ModelCatalogModal({
           ))}
         </div>
 
-        <div className="flex-1 overflow-auto px-5 pb-2">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border/50 text-left text-muted-foreground">
-                <th className="pb-2 pr-3 font-medium">
+        <div className="min-h-0 flex-1 overflow-auto px-6 pb-3">
+          <table className="w-full border-collapse text-xs">
+            <thead className="sticky top-0 z-10 bg-card">
+              <tr className="border-b border-border text-left text-muted-foreground">
+                <th className="py-2 pr-4 font-medium whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort("name")}
-                    className="hover:text-foreground transition-colors"
+                    className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground"
                   >
-                    Model{sortIndicator("name")}
+                    <span>Model</span>
+                    {sortIndicator("name")}
                   </button>
                 </th>
-                <th className="pb-2 px-3 font-medium text-right">
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort("contextSize")}
-                    className="hover:text-foreground transition-colors"
+                    className="inline-flex items-center justify-end gap-1 whitespace-nowrap transition-colors hover:text-foreground"
                   >
-                    Context{sortIndicator("contextSize")}
+                    <span>Context</span>
+                    {sortIndicator("contextSize")}
                   </button>
                 </th>
-                <th className="pb-2 px-3 font-medium text-right">
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort("inputPrice")}
-                    className="hover:text-foreground transition-colors"
+                    className="inline-flex items-center justify-end gap-1 whitespace-nowrap transition-colors hover:text-foreground"
                   >
-                    Input credits/MTok{sortIndicator("inputPrice")}
+                    <span>Input</span>
+                    {sortIndicator("inputPrice")}
                   </button>
                 </th>
-                <th className="pb-2 px-3 font-medium text-right">
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort("outputPrice")}
-                    className="hover:text-foreground transition-colors"
+                    className="inline-flex items-center justify-end gap-1 whitespace-nowrap transition-colors hover:text-foreground"
                   >
-                    Output credits/MTok{sortIndicator("outputPrice")}
+                    <span>Output</span>
+                    {sortIndicator("outputPrice")}
                   </button>
                 </th>
-                <th className="pb-2 px-3 font-medium text-right">
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort("cachedInputPrice")}
-                    className="hover:text-foreground transition-colors"
+                    className="inline-flex items-center justify-end gap-1 whitespace-nowrap transition-colors hover:text-foreground"
                   >
-                    Cached credits/MTok{sortIndicator("cachedInputPrice")}
+                    <span>Cached</span>
+                    {sortIndicator("cachedInputPrice")}
                   </button>
                 </th>
-                <th className="pb-2 px-3 font-medium">Best For</th>
-                {onSelect && <th className="pb-2 pl-3 font-medium w-16" />}
+                <th className="px-4 py-2 font-medium whitespace-nowrap">Best For</th>
+                {onSelect && (
+                  <th className="w-24 py-2 pl-2 font-medium whitespace-nowrap" />
+                )}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border/30">
               {filtered.map((model) => (
-                <ModelRow
+                <ModelCatalogRow
                   key={model.id}
                   model={model}
                   payers={payers}
+                  isSelected={selectedModelId === model.id}
                   {...(onSelect != null ? { onSelect } : {})}
                   onClose={() => onOpenChange(false)}
                 />
@@ -192,90 +198,11 @@ export function ModelCatalogModal({
           </table>
         </div>
 
-        <div className="px-5 py-3 border-t border-border/40 text-[0.625rem] text-muted-foreground">
-          Rates per 1M tokens in credits (1,000 credits = $20; own API keys use no
-          credits)
+        <div className="shrink-0 border-t border-border/50 bg-muted/20 px-6 py-2.5 text-xs text-muted-foreground">
+          Input, Output, and Cached rates are in credits per 1M tokens (1,000 credits =
+          $20; bringing your own API key uses no credits).
         </div>
       </div>
     </Modal>
-  );
-}
-
-function ModelRow({
-  model,
-  payers,
-  onSelect,
-  onClose,
-}: {
-  model: ModelCatalogEntry;
-  payers: Payers | undefined;
-  onSelect?: (modelId: string) => void;
-  onClose: () => void;
-}) {
-  const isEnabled = selectable(model, payers);
-  const ownKey = onOwnKey(model, payers);
-  const supportsReasoning = model.supportsReasoning ?? false;
-  const reads = readsLabel(model);
-  const description =
-    model.description != null && model.description !== "" ? model.description : "-";
-
-  function handleSelect() {
-    if (onSelect == null || !isEnabled) return;
-    onSelect(model.id);
-    onClose();
-  }
-
-  return (
-    <tr
-      className={`border-b border-border/20 ${
-        isEnabled ? "hover:bg-muted/30 transition-colors" : "opacity-50"
-      }`}
-    >
-      <td className="py-2.5 pr-3">
-        <div className="flex items-center gap-2">
-          <ProviderIcon provider={model.provider} size={14} />
-          <div>
-            <div className="font-medium text-foreground">{model.name}</div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.625rem] text-muted-foreground">
-              {supportsReasoning && <span>reasoning</span>}
-              {reads !== null && <span>{reads}</span>}
-              {ownKey && <Badge variant="success">your key</Badge>}
-              {!ownKey && model.deploymentMayPay !== true && (
-                <Badge variant="secondary">needs your key</Badge>
-              )}
-            </div>
-          </div>
-        </div>
-      </td>
-      <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
-        {formatCompactClean(model.contextSize ?? 0)}
-      </td>
-      <td className="py-2.5 px-3 text-right text-foreground tabular-nums">
-        {ownKey ? "-" : formatCreditRate(model.inputPrice ?? 0)}
-      </td>
-      <td className="py-2.5 px-3 text-right text-foreground tabular-nums">
-        {ownKey ? "-" : formatCreditRate(model.outputPrice ?? 0)}
-      </td>
-      <td className="py-2.5 px-3 text-right text-muted-foreground tabular-nums">
-        {ownKey ? "-" : formatCreditRate(model.cachedInputPrice ?? 0)}
-      </td>
-      <td className="py-2.5 px-3 text-muted-foreground max-w-[160px] truncate">
-        {description}
-      </td>
-      {onSelect && (
-        <td className="py-2.5 pl-3">
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            disabled={!isEnabled}
-            onClick={handleSelect}
-          >
-            <Check aria-hidden />
-            Select
-          </Button>
-        </td>
-      )}
-    </tr>
   );
 }

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+from pydantic import ValidationError
 from veupathdb.wdk import WDKRecordInstance
 
 from strategist.services.conversations.step_genome import (
@@ -10,6 +12,9 @@ from strategist.services.conversations.step_genome import (
     _normalize_strand,
     _parse_int,
     group_loci_by_chromosome,
+)
+from strategist.services.conversations.step_genome_summary import (
+    parse_wdk_genome_summary,
 )
 
 
@@ -116,3 +121,63 @@ def test_group_loci_natural_chromosome_sort() -> None:
     assert [g.chromosome for g in groups] == ["chr2", "chr10"]
     assert [loc.id for loc in groups[0].loci] == ["G2a", "G2b"]
     assert groups[0].max_end == 3000
+
+
+def test_parse_wdk_genome_summary_validates_sequences_and_strips_html() -> None:
+    truncated, max_len, seqs, mapped = parse_wdk_genome_summary(
+        {"isTruncate": True, "maxLength": 5000, "sequences": []},
+        "toxodb",
+        "transcript",
+    )
+    assert (truncated, max_len, seqs, mapped) == (True, 5000, [], 0)
+
+    truncated, max_len, seqs, mapped = parse_wdk_genome_summary(
+        {
+            "isTruncate": False,
+            "isDetail": True,
+            "maxLength": 1000000,
+            "sequences": [
+                {
+                    "sourceId": "TGME49_chrVIII",
+                    "chromosome": "VIII",
+                    "organism": "Toxoplasma gondii ME49",
+                    "length": 1000000,
+                    "percentLength": 100.0,
+                    "regions": [
+                        {
+                            "isForward": True,
+                            "percentStart": 10.0,
+                            "percentLength": 0.5,
+                            "features": [
+                                {
+                                    "sourceId": "TGME49_217490",
+                                    "isForward": True,
+                                    "start": 100000,
+                                    "end": 105000,
+                                    "percentStart": 10.0,
+                                    "percentLength": 0.5,
+                                    "description": "<b>LCCL</b> domain",
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        },
+        "toxodb",
+        "transcript",
+    )
+    assert not truncated
+    assert max_len == 1000000
+    assert mapped == 1
+    assert len(seqs) == 1
+    feat = seqs[0].regions[0].features[0]
+    assert feat.description == "LCCL domain"
+    assert feat.sequence_id == "TGME49_chrVIII"
+    assert feat.url is not None
+    assert "TGME49_217490" in feat.url
+
+    with pytest.raises(ValidationError):
+        parse_wdk_genome_summary(
+            {"sequences": [{"regions": []}]}, "toxodb", "transcript"
+        )

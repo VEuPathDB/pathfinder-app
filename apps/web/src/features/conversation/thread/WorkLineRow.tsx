@@ -1,21 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactElement } from "react";
 import type { WorkLine } from "@strategist/shared";
 
-import { Shimmer } from "@/components/ai-elements/shimmer";
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
 import { humanizeToolName } from "@/features/conversation/toolNames";
 import { sitesOptions } from "@/lib/api/sites";
 import { resolveSite } from "@/lib/sites/currentSite";
 import { cn } from "@/lib/utils/cn";
-import { countNoun } from "@/lib/utils/countNoun";
 import { useSessionStore } from "@/state/useSessionStore";
 
-import { formatElapsed, useNowSeconds } from "../content/statusClock";
 import { auditReportLink } from "./auditReportLink";
 import { localSearchMatches, otherSiteExperiments } from "./otherSites";
 import { RelatedExperiments } from "./RelatedExperiments";
@@ -32,6 +28,13 @@ import { TraceRow } from "./TraceRow";
 import type { TraceRowView } from "./traceTypes";
 import { WorkLineDetails } from "./WorkLineDetails";
 import { parseWorkLineDetails } from "./workLineDetailsSchemas";
+import {
+  callCount,
+  formatLookupBadge,
+  WorkLineElapsed,
+  WorkLineToggle,
+  WorkLineWaiting,
+} from "./workLineParts";
 import { shownStatus, type TurnEnd } from "./workLines";
 
 export interface WorkLineRowProps {
@@ -41,69 +44,6 @@ export interface WorkLineRowProps {
   showRaw: boolean;
   since: number;
   showConnector?: boolean;
-}
-
-function Toggle({
-  label,
-  open,
-  onToggle,
-  children,
-}: {
-  label: string;
-  open: boolean;
-  onToggle: () => void;
-  children?: ReactNode;
-}): ReactElement {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={open}
-      aria-label={label}
-      className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
-    >
-      <ChevronRight
-        strokeWidth={2.5}
-        className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
-      />
-      {children}
-    </button>
-  );
-}
-
-function Elapsed({ since }: { since: number }): ReactElement {
-  const now = useNowSeconds();
-  return (
-    <p
-      data-testid="work-line-elapsed"
-      className="mt-0.5 text-sm text-muted-foreground tabular-nums"
-    >
-      {formatElapsed(now - since)}
-    </p>
-  );
-}
-
-function Waiting({ wait }: { wait: string }): ReactElement {
-  return (
-    <p data-testid="work-line-waiting" className="mt-0.5 text-sm text-muted-foreground">
-      <Shimmer as="span" duration={1.2}>
-        {wait}
-      </Shimmer>
-    </p>
-  );
-}
-
-function callCount(count: number): string {
-  return count === 1 ? "1 call" : `${String(count)} calls`;
-}
-
-function formatLookupBadge(localCount: number, otherCount: number): string {
-  const parts: string[] = [];
-  if (localCount > 0) parts.push(`${localCount} ${countNoun("search", localCount)}`);
-  if (otherCount > 0) {
-    parts.push(`${otherCount} ${countNoun("other site", otherCount)}`);
-  }
-  return parts.join(", ");
 }
 
 export function WorkLineRow({
@@ -151,6 +91,10 @@ export function WorkLineRow({
     result.length <= 36 &&
     !result.includes("\n");
   const rawCalls = showRaw && rows.length > 0;
+  const probeExplanation =
+    details?.kind === "probes" && details.explanation !== null
+      ? details.explanation
+      : null;
 
   // Keep the tool's own icon in the timeline circle for every settled status;
   // only in-flight rows show the spinner there.
@@ -214,9 +158,9 @@ export function WorkLineRow({
           </Link>
         )}
         {rawCalls && (
-          <Toggle label="Details" open={open} onToggle={() => setOpen(!open)}>
+          <WorkLineToggle label="Details" open={open} onToggle={() => setOpen(!open)}>
             {callCount(rows.length)}
-          </Toggle>
+          </WorkLineToggle>
         )}
       </>
     ) : null;
@@ -242,9 +186,9 @@ export function WorkLineRow({
         )}
         {status === "running" ? (
           line.waiting == null ? (
-            <Elapsed since={since} />
+            <WorkLineElapsed since={since} />
           ) : (
-            <Waiting wait={line.waiting} />
+            <WorkLineWaiting wait={line.waiting} />
           )
         ) : (
           showTuckedResult && (
@@ -263,7 +207,7 @@ export function WorkLineRow({
     (detailsOpen && (details !== null || hasLookupResults || hasResearch)) ||
     (open && rawCalls);
 
-  return (
+  const row = (
     <TimelineRow
       testId="work-line"
       tone={TIMELINE_TONES[status]}
@@ -295,13 +239,27 @@ export function WorkLineRow({
           {detailsOpen && hasResearch && <ResearchResultsTable results={research} />}
           {open && rawCalls && (
             <div>
-              {rows.map((row) => (
-                <TraceRow key={row.key} row={row} nameFor={humanizeToolName} />
+              {rows.map((item) => (
+                <TraceRow key={item.key} row={item} nameFor={humanizeToolName} />
               ))}
             </div>
           )}
         </div>
       )}
     </TimelineRow>
+  );
+
+  if (probeExplanation === null) return row;
+
+  return (
+    <div className="space-y-2">
+      <p
+        data-testid="probe-explanation"
+        className="text-[0.9375rem] leading-7 text-foreground"
+      >
+        {probeExplanation}
+      </p>
+      {row}
+    </div>
   );
 }

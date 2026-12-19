@@ -1,15 +1,34 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Dna, ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, Dna, ExternalLink } from "lucide-react";
 import { useState, type ReactElement } from "react";
-import type { GenomeLocus } from "@strategist/shared/generated/types/GenomeLocus";
+import type { GenomeFeature } from "@strategist/shared/generated/types/GenomeFeature";
+import type { GenomeRegion } from "@strategist/shared/generated/types/GenomeRegion";
+import type { GenomeSequence } from "@strategist/shared/generated/types/GenomeSequence";
 import { getStepGenomeViewQueryOptions } from "@strategist/shared/generated/hooks/useGetStepGenomeView";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
-import { cn } from "@/lib/utils/cn";
+
+import { GenomeRegionDialog } from "./GenomeRegionDialog";
+import { GenomeSequenceRow } from "./GenomeSequenceRow";
+
+type SortCol = "sourceId" | "organism" | "chromosome" | "featureCount" | "length";
+
+function compareSequences(
+  a: GenomeSequence,
+  b: GenomeSequence,
+  col: SortCol,
+  dir: "asc" | "desc",
+): number {
+  const mul = dir === "asc" ? 1 : -1;
+  if (col === "featureCount" || col === "length") {
+    return (a[col] - b[col]) * mul;
+  }
+  return a[col].localeCompare(b[col], undefined, { numeric: true }) * mul;
+}
 
 export function GenomeViewTab({
   conversationId,
@@ -20,12 +39,38 @@ export function GenomeViewTab({
   siteId: string;
   stepId: number | null;
 }): ReactElement {
-  const [selectedLocus, setSelectedLocus] = useState<GenomeLocus | null>(null);
+  const [sortCol, setSortCol] = useState<SortCol>("featureCount");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [showEmpty, setShowEmpty] = useState(false);
+  const [selectedFeature, setSelectedFeature] = useState<GenomeFeature | null>(null);
+  const [activeCluster, setActiveCluster] = useState<{
+    sequence: GenomeSequence;
+    region: GenomeRegion;
+  } | null>(null);
+
   const query = useQuery(
     getStepGenomeViewQueryOptions(conversationId, {
       ...(stepId !== null && { step: stepId }),
     }),
   );
+
+  function toggleSort(col: SortCol) {
+    if (sortCol === col) {
+      setSortDir(sortDir === "asc" ? "desc" : "asc");
+    } else {
+      setSortCol(col);
+      setSortDir(col === "featureCount" || col === "length" ? "desc" : "asc");
+    }
+  }
+
+  function sortIcon(col: SortCol) {
+    if (sortCol !== col) return null;
+    return sortDir === "asc" ? (
+      <ArrowUp className="size-3 shrink-0" aria-hidden />
+    ) : (
+      <ArrowDown className="size-3 shrink-0" aria-hidden />
+    );
+  }
 
   if (query.isPending) {
     return (
@@ -57,7 +102,6 @@ export function GenomeViewTab({
   }
 
   const data = query.data;
-
   if (!data.supported) {
     return (
       <div
@@ -76,16 +120,64 @@ export function GenomeViewTab({
     );
   }
 
+  if (data.displayLimitExceeded === true) {
+    return (
+      <div
+        data-testid="genome-view-limit"
+        className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"
+      >
+        <Dna className="size-7 text-muted-foreground" aria-hidden />
+        <p className="max-w-md text-sm text-foreground">
+          {`This step has ${data.totalRecords.toLocaleString()} records, which exceeds VEuPathDB's Genome View display limit (10,000 IDs).`}
+        </p>
+        {data.wdkUrl != null && data.wdkUrl !== "" && (
+          <OpenInSiteLink href={data.wdkUrl} siteId={siteId} opens="strategy" />
+        )}
+      </div>
+    );
+  }
+
+  const allSequences = data.sequences ?? [];
+  const filtered = showEmpty
+    ? allSequences
+    : allSequences.filter((seq) => seq.featureCount > 0);
+  const rows = [...filtered].sort((a, b) => compareSequences(a, b, sortCol, sortDir));
+  const nonEmptyCount = allSequences.filter((seq) => seq.featureCount > 0).length;
+
   return (
     <div data-testid="genome-view-tab" className="flex min-h-0 flex-1 flex-col bg-card">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-4 py-2.5">
-        <Dna className="size-4 shrink-0 text-primary" aria-hidden />
-        <h2 className="min-w-0 truncate text-sm font-semibold text-foreground">
-          {data.stepName}
-        </h2>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/85 tabular-nums">
-          {`${data.mappedLoci.toLocaleString()} mapped across ${data.chromosomes.length} chromosomes`}
-        </span>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-y border-border/70 bg-muted/20 px-4 py-2 text-xs">
+        <div className="flex min-w-0 items-center gap-2">
+          <Dna className="size-4 shrink-0 text-primary" aria-hidden />
+          <h2 className="truncate text-sm font-semibold text-foreground">
+            {data.stepName}
+          </h2>
+          <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground/85 tabular-nums">
+            {`${data.mappedLoci.toLocaleString()} mapped across ${nonEmptyCount} sequences`}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="inline-block h-2 w-5 bg-[#2563EB]" />
+            <span>Forward (+)</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="inline-block h-2 w-5 bg-[#DC2626]" />
+            <span>Reverse (-)</span>
+          </span>
+        </div>
+
+        <label className="inline-flex cursor-pointer items-center gap-1.5 text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={showEmpty}
+            onChange={(event) => setShowEmpty(event.target.checked)}
+            className="size-3.5 accent-primary"
+          />
+          <span>Show empty chromosomes</span>
+        </label>
+
         {data.wdkUrl != null && data.wdkUrl !== "" && (
           <div className="ml-auto">
             <OpenInSiteLink href={data.wdkUrl} siteId={siteId} opens="strategy" />
@@ -99,120 +191,120 @@ export function GenomeViewTab({
         </p>
       )}
 
-      {selectedLocus !== null && (
+      {selectedFeature !== null && (
         <div
           data-testid="genome-locus-detail"
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/70 bg-muted/30 px-4 py-2 text-xs"
+          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/70 bg-muted/30 px-4 py-2 text-xs"
         >
-          {selectedLocus.url != null && selectedLocus.url !== "" ? (
+          {selectedFeature.url != null && selectedFeature.url !== "" ? (
             <a
-              href={selectedLocus.url}
+              href={selectedFeature.url}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline"
             >
-              <span>{selectedLocus.id}</span>
+              <span>{selectedFeature.sourceId}</span>
               <ExternalLink className="size-3" aria-hidden />
             </a>
           ) : (
-            <span className="font-semibold text-foreground">{selectedLocus.id}</span>
+            <span className="font-semibold text-foreground">
+              {selectedFeature.sourceId}
+            </span>
           )}
           <span className="text-muted-foreground tabular-nums">
-            {`${selectedLocus.chromosome}:${selectedLocus.start.toLocaleString()}-${selectedLocus.end.toLocaleString()}${selectedLocus.strand ? ` (${selectedLocus.strand})` : ""}`}
+            {`${selectedFeature.sequenceId}:${selectedFeature.start.toLocaleString()}-${selectedFeature.end.toLocaleString()} (${selectedFeature.isForward ? "+" : "-"})`}
           </span>
-          {selectedLocus.product != null && selectedLocus.product !== "" && (
-            <span className="truncate text-foreground/80">{selectedLocus.product}</span>
+          {selectedFeature.description !== "" && (
+            <span className="truncate text-foreground/85">
+              {selectedFeature.description}
+            </span>
           )}
         </div>
       )}
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-auto p-4">
-        {data.chromosomes.map((group) => {
-          const maxEnd = Math.max(group.maxEnd, 1);
-          return (
-            <section
-              key={`${group.organism ?? ""}:${group.chromosome}`}
-              data-testid={`genome-chr-${group.chromosome}`}
-              className="rounded-lg border border-border/70 bg-background p-3"
-            >
-              <div className="mb-2 flex items-baseline justify-between gap-2 text-xs">
-                <h3 className="font-semibold text-foreground">
-                  {group.chromosome}
-                  {group.organism != null && group.organism !== "" && (
-                    <span className="ml-1.5 font-normal text-muted-foreground">
-                      {group.organism}
-                    </span>
-                  )}
-                </h3>
-                <span className="text-muted-foreground tabular-nums">
-                  {`${group.loci.length} ${group.loci.length === 1 ? "locus" : "loci"} · max ${maxEnd.toLocaleString()} bp`}
-                </span>
-              </div>
-
-              <div className="relative mb-2.5 h-6 w-full overflow-hidden rounded bg-muted/60">
-                <div
-                  aria-hidden
-                  className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border"
-                />
-                {group.loci.map((locus) => {
-                  const leftPct = Math.max(
-                    0,
-                    Math.min(99, (locus.start / maxEnd) * 100),
-                  );
-                  const widthPct = Math.max(
-                    0.8,
-                    ((locus.end - locus.start) / maxEnd) * 100,
-                  );
-                  const active = selectedLocus?.id === locus.id;
-                  return (
-                    <button
-                      key={locus.id}
-                      type="button"
-                      onClick={() => setSelectedLocus(locus)}
-                      aria-label={`${locus.id} (${locus.start.toLocaleString()}-${locus.end.toLocaleString()})`}
-                      title={`${locus.id}: ${locus.start.toLocaleString()}-${locus.end.toLocaleString()}${locus.product != null && locus.product !== "" ? ` - ${locus.product}` : ""}`}
-                      style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                      className={cn(
-                        "absolute top-1 bottom-1 rounded-sm transition-opacity hover:opacity-100",
-                        locus.strand === "-"
-                          ? "bg-warning"
-                          : "bg-[hsl(var(--kind-leaf))]",
-                        active ? "opacity-100 ring-2 ring-foreground" : "opacity-80",
-                      )}
-                    />
-                  );
-                })}
-              </div>
-
-              <ul className="flex flex-wrap gap-1.5 text-xs">
-                {group.loci.slice(0, 12).map((locus) => (
-                  <li key={locus.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLocus(locus)}
-                      className={cn(
-                        "rounded border px-2 py-0.5 transition-colors",
-                        selectedLocus?.id === locus.id
-                          ? "border-primary bg-primary/10 font-medium text-primary"
-                          : "border-border/70 text-foreground/85 hover:bg-muted/60",
-                      )}
-                    >
-                      {locus.geneName != null && locus.geneName !== ""
-                        ? locus.geneName
-                        : locus.id}
-                    </button>
-                  </li>
-                ))}
-                {group.loci.length > 12 && (
-                  <li className="px-1 py-0.5 text-muted-foreground tabular-nums">
-                    {`+${group.loci.length - 12} more`}
-                  </li>
-                )}
-              </ul>
-            </section>
-          );
-        })}
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-foreground/85 backdrop-blur">
+            <tr>
+              <th className="w-[12%] px-3 py-2 font-semibold whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("sourceId")}
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  <span>Sequence</span>
+                  {sortIcon("sourceId")}
+                </button>
+              </th>
+              <th className="w-[14%] px-3 py-2 font-semibold whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("organism")}
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  <span>Organism</span>
+                  {sortIcon("organism")}
+                </button>
+              </th>
+              <th className="w-[6%] px-3 py-2 font-semibold whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("chromosome")}
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  <span>Chr</span>
+                  {sortIcon("chromosome")}
+                </button>
+              </th>
+              <th className="w-[6%] px-3 py-2 text-right font-semibold whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("featureCount")}
+                  className="inline-flex items-center justify-end gap-1 whitespace-nowrap"
+                >
+                  <span>#Genes</span>
+                  {sortIcon("featureCount")}
+                </button>
+              </th>
+              <th className="w-[8%] px-3 py-2 text-right font-semibold whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => toggleSort("length")}
+                  className="inline-flex items-center justify-end gap-1 whitespace-nowrap"
+                >
+                  <span>Length</span>
+                  {sortIcon("length")}
+                </button>
+              </th>
+              <th className="w-[54%] px-3 py-2 font-semibold whitespace-nowrap">
+                Gene Locations
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/60">
+            {rows.map((seq) => (
+              <GenomeSequenceRow
+                key={`${seq.organism}:${seq.sourceId}`}
+                sequence={seq}
+                selectedFeatureId={selectedFeature?.sourceId ?? null}
+                onSelectFeature={setSelectedFeature}
+                onSelectCluster={(sequence, region) =>
+                  setActiveCluster({ sequence, region })
+                }
+              />
+            ))}
+          </tbody>
+        </table>
       </div>
+
+      <GenomeRegionDialog
+        sequence={activeCluster?.sequence ?? null}
+        region={activeCluster?.region ?? null}
+        open={activeCluster !== null}
+        onOpenChange={(open) => {
+          if (!open) setActiveCluster(null);
+        }}
+      />
     </div>
   );
 }

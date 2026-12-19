@@ -23,14 +23,18 @@ function formatParamValue(param: ParameterValue): string | null {
       return null;
     case "string":
     case "single-pick-vocabulary":
-    case "timestamp":
-      return param.value.trim() === "" ? null : truncateText(param.value.trim());
+    case "timestamp": {
+      if (typeof param.value !== "string") return null;
+      const trimmed = param.value.trim();
+      return trimmed === "" ? null : truncateText(trimmed);
+    }
     case "number":
       return param.value == null ? null : String(param.value);
-    case "date":
-      return param.value == null || param.value.trim() === ""
-        ? null
-        : param.value.trim();
+    case "date": {
+      if (typeof param.value !== "string") return null;
+      const trimmed = param.value.trim();
+      return trimmed === "" ? null : trimmed;
+    }
     case "number-range":
     case "date-range":
       if (param.min == null && param.max == null) return null;
@@ -46,10 +50,16 @@ function formatParamValue(param: ParameterValue): string | null {
       if (count === 0) return null;
       return `${count} ${count === 1 ? "filter" : "filters"}`;
     }
-    case "held":
-      return param.wire.trim() === "" ? null : truncateText(param.wire.trim());
-    case "input-dataset":
-      return param.datasetId.trim() === "" ? null : `dataset ${param.datasetId.trim()}`;
+    case "held": {
+      if (typeof param.wire !== "string") return null;
+      const trimmed = param.wire.trim();
+      return trimmed === "" ? null : truncateText(trimmed);
+    }
+    case "input-dataset": {
+      if (typeof param.datasetId !== "string") return null;
+      const trimmed = param.datasetId.trim();
+      return trimmed === "" ? null : `dataset ${trimmed}`;
+    }
   }
 }
 

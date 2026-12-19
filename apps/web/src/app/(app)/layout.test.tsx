@@ -32,7 +32,7 @@ vi.mock("@/app/hooks/useAutoCollapsePanels", () => ({
 vi.mock("@/app/hooks/useSidebarResize", () => ({
   useSidebarResize: () => ({
     layoutRef: { current: null },
-    sidebarWidth: 280,
+    sidebarWidth: 420,
     isDragging: false,
     startDragging: vi.fn(),
   }),

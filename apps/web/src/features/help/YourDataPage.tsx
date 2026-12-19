@@ -42,37 +42,34 @@ export function YourDataPage() {
 
       <Section id="sent" title="What goes to AI model providers">
         <p>
-          With your message and its files, Strategist sends the model your last few
-          messages and replies, a summary of the work so far (the strategy, the
-          assistant&apos;s notes, your saved preferences and any memory it looks up),
-          and what it read from VEuPathDB for this answer: search names, parameters,
-          counts, gene IDs and record fields. A file goes only with the message you
-          attach it to.
+          To answer your question, Strategist shares your message, any file attached to
+          that message, recent conversation context, your saved preferences, and the
+          VEuPathDB information read for that step (search names, parameter settings,
+          gene counts, IDs, and relevant record fields).
         </p>
         <p>
-          This goes to the model&apos;s provider: OpenAI by default, Anthropic for
-          Claude, or Google for Gemini. Python analysis runs in the provider&apos;s
-          isolated sandbox (not VEuPathDB servers); uploads cap at 10 MiB per file (20
-          MiB per message), and temporary provider files are deleted after the turn.
+          This goes to the provider of the model you choose: OpenAI (default), Anthropic
+          (Claude), or Google (Gemini). When Strategist runs Python for plots or custom
+          statistics, the code executes in the provider&apos;s isolated sandbox rather
+          than on VEuPathDB servers. Uploaded files are capped at 10 MiB per file (20
+          MiB per message), and temporary files on the provider&apos;s side are deleted
+          once the turn finishes.
         </p>
-        <p>Some requests go to OpenAI whichever model you pick:</p>
+        <p>
+          A few helper tasks always use OpenAI regardless of which conversation model
+          you pick:
+        </p>
         <InfoList>
+          <li>screening messages and tool results for hidden prompt instructions;</li>
+          <li>generating short conversation titles and summarizing long notes;</li>
           <li>
-            a check of your message, and of what the assistant&apos;s tools read, for
-            hidden instructions, unless the deployment turns it off;
+            matching your biological terms to the right VEuPathDB searches and parameter
+            options;
           </li>
-          <li>conversation titles and summaries of long notes;</li>
-          <li>
-            matching what the assistant looks for to the site&apos;s searches and
-            parameter values;
-          </li>
-          <li>
-            turning memories and search words into numbers for search, with the
-            text-embedding-3-large model.
-          </li>
+          <li>indexing and searching your saved memories.</li>
         </InfoList>
         <p>
-          Each provider&apos;s own terms say what it does with this data:{" "}
+          Each provider&apos;s policies govern how it handles API data:{" "}
           <ExternalLink href="https://openai.com/enterprise-privacy/">
             OpenAI enterprise privacy
           </ExternalLink>
@@ -83,8 +80,8 @@ export function YourDataPage() {
           ,{" "}
           <ExternalLink href="https://www.anthropic.com/legal/privacy">
             Anthropic privacy policy
-          </ExternalLink>{" "}
-          and{" "}
+          </ExternalLink>
+          , and{" "}
           <ExternalLink href="https://ai.google.dev/gemini-api/terms">
             Gemini API terms
           </ExternalLink>
@@ -94,114 +91,101 @@ export function YourDataPage() {
 
       <Section id="other-services" title="Other services">
         <p>
-          You sign in on VEuPathDB; Strategist receives your browser&apos;s sign-in
-          token (never your password) to run searches and save strategies. Counting may
-          create and delete a temporary strategy in your account.
+          You sign in directly through VEuPathDB. Strategist never sees your password;
+          it uses your active sign-in session solely to run searches, fetch counts, and
+          save strategies inside your VEuPathDB account.
         </p>
         <p>
-          If literature and web search are enabled, search queries go to our search
-          service (DuckDuckGo, Mojeek, Yahoo, Startpage, Google) and to Europe PMC,
-          Crossref, OpenAlex, Semantic Scholar, PubMed, arXiv, bioRxiv, and medRxiv.
+          When literature or web search is enabled, only your search query is sent to
+          public scholarly indexes (Europe PMC, PubMed, Crossref, OpenAlex, Semantic
+          Scholar, arXiv, bioRxiv, and medRxiv) and web search services.
         </p>
       </Section>
 
       <Section id="kept" title="What Strategist keeps, and who can see it">
         <p>
-          This deployment&apos;s database keeps your conversations with their files and
-          notes, the strategies Strategist built and their history, your gene sets,
-          control sets, scored runs, audits, memories and ratings, your sealed provider
-          keys, your monthly spend and the email address of your VEuPathDB account.
+          Strategist stores your conversations, attached files, notes, strategy history,
+          gene sets, control sets, scored analyses, saved memories, ratings, encrypted
+          provider keys, monthly credit usage, and the email tied to your VEuPathDB
+          account.
         </p>
         <p>
-          Each message you send, and each background task, waits in a queue with its
-          request, its files and your sign-in token. The queue entry is deleted when the
-          work ends. An audit keeps your sign-in token sealed while it runs and erases
-          it when it stops. A file you export can be downloaded for 10 minutes and is
-          then deleted.
+          Other researchers cannot view your conversations, gene sets, memories, or
+          exports unless you explicitly create a share link. Downloadable exports are
+          temporary and expire shortly after generation.
         </p>
         <p>
-          Server logs record your account ID with each event. If the deployment turns on
-          detailed traces, they hold your messages and replies.
-        </p>
-        <p>
-          Other researchers cannot open your conversations, gene sets, memories or
-          exports. This deployment&apos;s operators can read its database and logs.
-        </p>
-        <p>
-          Whatever you choose for learning, people on the Strategist team may read a
-          conversation, its strategy and the logs of its turns to find and fix a
-          problem, for example when a turn fails, an answer is wrong, or you report
-          something. Reading a conversation for this does not copy it, keep it as a test
-          case or share it.
+          To keep the service reliable, VEuPathDB operators maintain server logs and may
+          inspect a conversation or strategy when troubleshooting failed runs, wrong
+          answers, or bug reports, regardless of your learning preference. Viewing a
+          conversation for support does not copy or share it as a test case.
         </p>
       </Section>
 
       <Section id="deleting" title="Deleting your data">
         <p>
-          Delete a conversation from the conversation list. It moves to Recently
-          deleted, where you can restore it. Delete permanently, in Recently deleted,
-          removes its messages, files, notes, strategy history, ratings and any copy
-          waiting for review. It keeps the gene sets, control sets and audits made in
-          the conversation, your memories, and the strategy in your VEuPathDB account.
+          Delete any conversation from the left sidebar to move it to Recently deleted,
+          where you can restore it or delete it permanently. Permanent deletion removes
+          its messages, attached files, notes, strategy history, and ratings. Gene sets,
+          control sets, saved memories, and the strategy itself inside your VEuPathDB
+          account remain untouched unless you also delete them.
         </p>
         <p>
-          Ticking to also delete the site strategy deletes at once. Settings deletes
-          memories (<SettingsTabLink tab="memory">Memory</SettingsTabLink>), keys (
-          <SettingsTabLink tab="keys">Provider keys</SettingsTabLink>, keeping last 4
-          chars), or site data (<SettingsTabLink tab="data">Data</SettingsTabLink>). A
-          deleted memory leaves a fingerprint of its content, so that Strategist does
-          not save it again on its own. Monthly spend, email, logs, traces, and accepted
-          test cases remain.
+          You can also manage or remove saved memories under{" "}
+          <SettingsTabLink tab="memory">Memory</SettingsTabLink>, remove stored API keys
+          under <SettingsTabLink tab="keys">Provider keys</SettingsTabLink>, or clear
+          Strategist site data under <SettingsTabLink tab="data">Data</SettingsTabLink>.
+          Deleting a memory prevents Strategist from automatically recreating it later.
+          Basic operational records such as monthly credit totals, error logs, and
+          previously accepted de-identified test cases remain.
         </p>
       </Section>
 
       <Section id="learning" title="Learning from your strategies">
         <p>
-          This is your choice, set at sign-in and changeable under{" "}
-          <SettingsTabLink tab="privacy">Privacy</SettingsTabLink>. Nothing is copied
-          until you see this version&apos;s notice. When on, Strategist may use
-          anonymized copies of finished conversations (and disliked replies) to review
-          answers, fix bugs, build test cases, improve instructions and search
-          selection, share examples, and report aggregate findings. Copies never carry
-          your name, account, or conversation link, and are not sold or used to train
-          provider models. Emails and URL credentials are stripped before human review.
+          Sharing conversations to improve Strategist is optional. You choose at sign-in
+          and can change your setting anytime under{" "}
+          <SettingsTabLink tab="privacy">Privacy</SettingsTabLink>.
         </p>
         <p>
-          Any new use updates this page and re-prompts you. Turning learning off deletes
-          pending review copies; already-accepted copies stay without your account.
+          When turned on, de-identified copies of finished conversations and disliked
+          replies may be reviewed by the VEuPathDB team to fix bugs, sharpen search
+          selection, and build evaluation tests. Names, emails, account IDs, and share
+          links are stripped beforehand. Copies are never sold or used to train
+          third-party AI models. Turning learning off stops new copies and removes any
+          items still waiting for review.
         </p>
       </Section>
 
       <Section id="your-key" title="Using your own key">
         <p>
-          Add a key in Settings, on the{" "}
-          <SettingsTabLink tab="keys">Provider keys</SettingsTabLink> tab. Strategist
-          checks it with one short request, stores it sealed and never shows it again.
-          It opens the key only when a reply starts, in the part of Strategist that runs
-          the assistant, and only for that reply. It sends the key only to its provider.
+          Under <SettingsTabLink tab="keys">Provider keys</SettingsTabLink> in Settings,
+          you can connect your own OpenAI, Anthropic, or Google API key. Strategist
+          verifies the key once, stores it encrypted, never displays it again, and
+          unlocks it only while running a reply billed to that provider.
         </p>
         <p>
-          Your key pays for that provider&apos;s models. The check for hidden
-          instructions, the matching of searches and values, and the numbers for search
-          always run on the deployment&apos;s OpenAI account. If the provider refuses
-          your key, the reply stops. Strategist does not use its own key instead. Claude
-          Sonnet 5.5 and Claude Opus 5.5 run only on your own Anthropic key.
+          Models marked &quot;Bring your own key&quot; run exclusively on your personal
+          key, and using your own key consumes no monthly Strategist credits. If a
+          provider rejects your key, Strategist stops the reply rather than falling back
+          to shared deployment credits. Background helper tasks (search matching, safety
+          checks, titles, and memory search) continue using the deployment&apos;s OpenAI
+          account.
         </p>
       </Section>
 
       <Section id="declined" title="When a model declines">
         <p>
-          Provider safety filters sometimes block a legitimate research question.
-          Strategist then shows a Request declined notice and puts your words back in
-          the message box, so you can rephrase them or pick another model. No later turn
-          sends the declined message, but it was already sent once, and it stays in the
-          stored record until you delete the conversation.
+          Provider safety filters occasionally block legitimate infectious-disease or
+          pathogen questions. When that happens, Strategist shows a Request declined
+          notice and returns your text to the message box so you can rephrase it or try
+          another model. Declined prompts are not resent on later turns.
         </p>
       </Section>
 
       <Section id="contact" title="Questions or concerns">
         <p>
-          Write to the VEuPathDB team at{" "}
+          Email the VEuPathDB team at{" "}
           <a
             href="mailto:help@veupathdb.org"
             className="text-primary underline underline-offset-2"

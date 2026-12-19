@@ -197,6 +197,7 @@ function ChatViewBody({
             {hasStrategy && (
               <StrategyBottomDrawer
                 strategy={strategy}
+                conversationId={conversationId}
                 activeStepLabel={activeStepLabel}
                 {...(stepSelection !== undefined && { stepSelection })}
               />

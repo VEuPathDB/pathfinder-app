@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 import { useEventListener } from "usehooks-ts";
 
-import { MIN_CHAT_WIDTH_PX, SIDEBAR_SEPARATOR_PX } from "@/lib/layout/dock";
+import {
+  MAX_SIDEBAR_PX,
+  MIN_CHAT_WIDTH_PX,
+  MIN_SIDEBAR_PX,
+  SIDEBAR_SEPARATOR_PX,
+} from "@/lib/layout/dock";
 import { useLeftSidebarStore, useRightRailStore } from "@/state/useRightRailStore";
-
-const MIN_SIDEBAR_PX = 240;
-const MAX_SIDEBAR_PX = 420;
 
 export function useSidebarResize() {
   const sidebarWidth = useLeftSidebarStore((s) => s.width);

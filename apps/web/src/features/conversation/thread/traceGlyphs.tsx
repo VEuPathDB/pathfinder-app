@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
-  TriangleAlert,
   Wrench,
   X,
   XCircle,
@@ -19,6 +18,7 @@ import type { TraceRowStatus } from "@veupathdb/assistant-client";
 
 import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
 import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
+import { WarningSignIcon } from "@/lib/components/WarningSignIcon";
 
 import type { TimelineNodeTone } from "./TimelineRow";
 import type { ShownStatus } from "./workLines";
@@ -36,8 +36,8 @@ export interface TraceGlyph {
 export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
   running: { Icon: Loader2, className: "animate-spin text-primary" },
   ok: { Icon: StatusCheckIcon, className: "text-success" },
-  empty: { Icon: TriangleAlert, className: "text-warning" },
-  warn: { Icon: TriangleAlert, className: "text-warning" },
+  empty: { Icon: WarningSignIcon, className: "text-warning" },
+  warn: { Icon: WarningSignIcon, className: "text-warning" },
   error: { Icon: X, className: "text-destructive" },
   corrected: { Icon: RotateCcw, className: "text-foreground/75" },
   denied: { Icon: Ban, className: "text-muted-foreground" },
@@ -49,8 +49,8 @@ export const WORK_STATUS_GLYPHS: Record<ShownStatus, TraceGlyph> = {
   running: { Icon: Loader2, className: "animate-spin text-primary", label: "Running" },
   waiting: { Icon: Loader2, className: "animate-spin text-warning", label: "Waiting" },
   ok: { Icon: Wrench, className: "text-foreground/65", label: "Done" },
-  empty: { Icon: TriangleAlert, className: "text-warning", label: "No results" },
-  warn: { Icon: TriangleAlert, className: "text-warning", label: "Warning" },
+  empty: { Icon: WarningSignIcon, className: "text-warning", label: "No results" },
+  warn: { Icon: WarningSignIcon, className: "text-warning", label: "Warning" },
   corrected: { Icon: RotateCcw, className: "text-foreground/75", label: "Retried" },
   failed: { Icon: XCircle, className: "text-destructive", label: "Failed" },
   declined: { Icon: Ban, className: "text-warning", label: "Declined" },

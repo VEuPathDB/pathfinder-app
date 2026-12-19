@@ -1,10 +1,11 @@
 "use client";
 
 import type { SiteResponse } from "@strategist/shared";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
+import { WarningSignIcon } from "@/lib/components/WarningSignIcon";
 import { cn } from "@/lib/utils/cn";
 import { plainCombineVerb } from "@/lib/utils/operatorBadge";
 
@@ -104,7 +105,7 @@ function CombineTable({
                   : "border-warning/30 bg-warning/15 text-warning",
               )}
             >
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <WarningSignIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>{flag.message}</span>
             </p>
           ))}
@@ -139,7 +140,7 @@ function CheckStrategyDetails({
               key={`${mismatch.kind}-${idx}`}
               className="flex items-start gap-1.5 rounded border border-warning/30 bg-warning/15 px-2 py-1 text-warning"
             >
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <WarningSignIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>{mismatch.detail}</span>
             </p>
           ))}
@@ -168,7 +169,7 @@ export function WorkLineDetails({
     return (
       <ProbeDetailsTable
         probes={details.probes}
-        explanation={details.explanation ?? null}
+        referenceGenes={details.referenceGenes}
         activeSite={activeSite}
       />
     );

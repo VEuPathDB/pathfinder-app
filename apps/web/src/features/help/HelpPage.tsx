@@ -10,130 +10,126 @@ export function HelpPage({ siteId }: { siteId: string | null }) {
     <InfoPage title="Help">
       <InfoSection id="what" title="What Strategist does">
         <p>
-          Strategist helps you build search strategies on a VEuPathDB site. You describe
-          what you are looking for in your own words. The assistant finds the
-          site&apos;s searches, sets their parameters and combines them into a strategy.
-          You can then ask it to add, change or remove steps.
+          Strategist helps you design, test, and interpret VEuPathDB search strategies
+          in plain English. Describe the genes or biology you want to find, and
+          Strategist selects the right searches, tests candidate filters with real site
+          counts, and builds a live strategy inside your account.
         </p>
-        <p>It can also:</p>
+        <p>Beyond building strategies, it can also:</p>
         <InfoList>
           <li>
-            Check a strategy against genes you already know. You give it genes the
-            strategy should find and genes it should not find. It tells you how many of
-            each the strategy finds.
+            <strong>Compare searches with known genes:</strong> check whether candidate
+            filters keep expected positive controls and drop unrelated genes, with
+            explanations shown above each search table.
           </li>
           <li>
-            Look for searches that separate your known genes. It runs candidate searches
-            on the site, measures how well each one separates your genes, and offers you
-            the best strategy it found. This takes about five minutes.
+            <strong>Evaluate and refine strategies:</strong> score a step against your
+            control genes, find searches that separate positives from negatives, or tune
+            parameter cutoffs automatically in the background.
           </li>
           <li>
-            Try other settings for one search and score each setting against your known
-            genes. This takes about fifteen minutes.
+            <strong>Explore published studies:</strong> browse study variables in the
+            Studies panel, run comparisons or PCA, and turn a subset of genes directly
+            into a strategy step.
           </li>
           <li>
-            Explore study data. In the Studies panel, you can open a study that the site
-            publishes, analyze its data with the assistant, and add a group of genes
-            from it to your strategy as a step.
+            <strong>Run statistical analysis and plots:</strong> use built-in enrichment
+            tools or sandboxed Python code to visualize distributions, overlaps, and
+            uploaded tables.
           </li>
-          <li>Remember useful results from one conversation to the next.</li>
+          <li>
+            <strong>Search scientific literature:</strong> pull papers and links
+            alongside VEuPathDB evidence to ground choices and follow-up ideas.
+          </li>
         </InfoList>
       </InfoSection>
 
       <InfoSection id="sign-in" title="Signing in and your site">
         <p>
-          You sign in with your VEuPathDB account, on the VEuPathDB website. Strategist
-          does not work unless you are signed in.
-        </p>
-        <p>
-          Strategist works on the site whose website you are on: VEuPathDB or a
-          component site such as PlasmoDB or ToxoDB. Each conversation stays on the site
-          where you started it.
+          Sign in with your registered VEuPathDB account. Each conversation stays tied
+          to the VEuPathDB site where you started it (for example PlasmoDB, ToxoDB, or
+          VectorBase).
         </p>
         {siteId !== null && (
           <p>
-            Here, Strategist works on {siteShortName(siteId)}. If you open a
-            conversation that you started on another site, Strategist gives you a link
-            to open it on that site.
+            Here, Strategist works on {siteShortName(siteId)}. Opening a conversation
+            from another site gives you a direct link to continue there.
           </p>
         )}
       </InfoSection>
 
-      <InfoSection id="conversation" title="How a conversation works">
+      <InfoSection id="conversation" title="Working with a strategy">
         <p>
-          Before it builds, the assistant may ask you a few questions. Answer them, or
-          choose Skip these questions.
+          When a strategy exists, centered tabs let you switch between{" "}
+          <strong>Conversation</strong>, <strong>Gene results</strong> (a full-width
+          sortable table with CSV download), and <strong>Genome view</strong>{" "}
+          (chromosome-by-chromosome forward and reverse strand locations).
         </p>
-        <p>Some actions wait for your answer before they run:</p>
         <InfoList>
           <li>
-            When the assistant proposes a change to your strategy, or offers the
-            strategy a separation found, choose Yes or No.
+            <strong>Strategy drawer:</strong> opens horizontally at the bottom by
+            default. Drag its top edge up or down to resize, expand nested branches to
+            see how sub-strategies combine, and click any step&apos;s summary to view
+            its full parameters. Click <strong>Vertical view</strong> to switch to the
+            side panel anytime.
           </li>
           <li>
-            Before it deletes a step, replaces part of a strategy, clears a strategy,
-            tries other settings for a search, runs a separation or saves a preference,
-            it asks you to Approve or Deny.
+            <strong>Focus steps in conversation:</strong> click a step to focus it, or
+            hold Ctrl/Cmd or Shift to select multiple steps before asking a follow-up.
+          </li>
+          <li>
+            <strong>Clarifying questions &amp; approvals:</strong> when a request has
+            important scientific trade-offs, Strategist may ask a few multiple-choice
+            questions (which you can skip). Destructive actions like replacing or
+            clearing a strategy always ask for confirmation first.
+          </li>
+          <li>
+            <strong>Long-running tasks:</strong> control tests, separation runs, and
+            parameter tuning continue in the background even if you close the tab.
           </li>
         </InfoList>
-        <p>
-          To stop a reply while it is being written, choose Stop in the message box.
-        </p>
-        <p>
-          Longer tasks, such as checking known genes or a separation, keep running after
-          the reply ends. The Tasks panel on the right shows their progress. You can
-          close the page and come back later.
-        </p>
       </InfoSection>
 
       <InfoSection id="check" title="What to check">
         <p>
-          The searches, the results and the counts come from VEuPathDB itself, on the
-          site you are using. The assistant chooses and combines the searches and
-          explains them. Its reply is a short note. The counts, gene IDs and links of
-          each turn are shown with the reply, taken from the site&apos;s answers. The
-          model does not write them.
+          Counts, gene IDs, enrichment outputs, and chromosome views come directly from
+          VEuPathDB&apos;s own site queries, not from model memory. Still, an AI
+          assistant can pick the wrong search, organism, or threshold for your biology.
         </p>
         <p>
-          The assistant can still choose the wrong search or misread your question. Each
-          strategy it builds is a normal VEuPathDB strategy in your account. Choose Open
-          in, followed by the site name, to open it on the site. There you can look at
-          every step, change it and run it yourself.
+          Every strategy built here is a real strategy inside your VEuPathDB account.
+          Use the{" "}
+          <strong>Open in {siteId !== null ? siteShortName(siteId) : "site"}</strong>{" "}
+          link to inspect, edit, or re-run any step directly on the site.
         </p>
       </InfoSection>
 
       <InfoSection id="memory" title="Memory">
         <p>
-          Strategist can remember things from one conversation to the next. When the
-          result of a strategy checks out on the site, it saves a short memory of the
-          strategy and how it got there. It saves a preference only after you approve
-          it. You can also ask it to remember something.
-        </p>
-        <p>
-          To read, edit or delete your memories, open Settings and the{" "}
-          <SettingsTabLink tab="memory">Memory</SettingsTabLink> tab. A memory you
-          delete is not saved again automatically.
+          Strategist can remember verified strategies and preferences across
+          conversations. It saves a personal preference only when you approve it. View,
+          edit, or delete saved memories anytime under{" "}
+          <SettingsTabLink tab="memory">Memory</SettingsTabLink> in Settings.
         </p>
       </InfoSection>
 
-      <InfoSection id="models" title="Models">
+      <InfoSection id="models" title="Models, credits, and API keys">
         <p>
-          Unless you pick a model, Strategist uses the default model of the deployment,
-          which is an OpenAI model. To change it, open Settings and the{" "}
-          <SettingsTabLink tab="model">Model</SettingsTabLink> tab.
+          Pick a model or reasoning level in Settings under{" "}
+          <SettingsTabLink tab="model">Model</SettingsTabLink>. Each month includes a
+          credit allowance shown next to the message box (1,000 credits = $20).
         </p>
         <p>
-          In Settings, under <SettingsTabLink tab="keys">Provider keys</SettingsTabLink>
-          , you can add your own OpenAI, Anthropic or Google key. Your key unlocks
-          models that the deployment does not pay for, such as Claude Sonnet 5.5 and
-          Claude Opus 5.5. The model list marks these models &quot;needs your key&quot;.
+          To run without credit limits or unlock models labeled &quot;Bring your own
+          key&quot;, add your OpenAI, Anthropic, or Google key under{" "}
+          <SettingsTabLink tab="keys">Provider keys</SettingsTabLink>. Your key is
+          stored encrypted and used only for that provider&apos;s replies.
         </p>
       </InfoSection>
 
       <InfoSection id="declined" title="When a model declines">
         <p>
-          A provider&apos;s safety filters sometimes block a legitimate research
-          question. Read{" "}
+          Safety filters sometimes block legitimate pathogen or biology questions. See{" "}
           <InternalLink href={yourDataUrl("declined")}>
             what Strategist does when a model declines
           </InternalLink>
@@ -141,34 +137,28 @@ export function HelpPage({ siteId }: { siteId: string | null }) {
         </p>
       </InfoSection>
 
-      <InfoSection id="saving" title="Saving and exporting">
+      <InfoSection id="saving" title="Saving, sharing, and exporting">
         <InfoList>
           <li>
-            Click any step in the Strategy panel to focus that step or substrategy in
-            the composer, then ask Strategist to inspect, edit, or remember it across
-            conversations.
+            <strong>Share a conversation:</strong> use the share icon in the top-right
+            header to create a read-only link for colleagues.
           </li>
           <li>
-            A gene set appears as a card in the conversation. From the card you can
-            publish it to your VEuPathDB workspace or delete it.
+            <strong>Gene sets:</strong> publish saved gene sets to your VEuPathDB
+            workspace or delete them directly from their card in the conversation.
           </li>
           <li>
-            Type /export in the message box to download the current strategy (JSON),
-            this conversation (Markdown or JSON), or your latest gene set on this site
-            (CSV or TXT).
-          </li>
-          <li>
-            Type /import in the message box to make a gene set from gene IDs you paste.
-          </li>
-          <li>
-            Audits, in the sidebar footer, lists the gene-model audits on your account.
+            <strong>Slash commands:</strong> type <code>/export</code> to download your
+            strategy, conversation, or gene set, and <code>/import</code> to create a
+            gene set from pasted gene IDs.
           </li>
         </InfoList>
       </InfoSection>
 
       <InfoSection id="your-data" title="Your data">
         <p>
-          What Strategist sends to model providers, what it keeps, and how to delete it:{" "}
+          For full details on what goes to AI providers, how deletion works, and how
+          optional learning works, read{" "}
           <InternalLink href={yourDataUrl()}>Your data in Strategist</InternalLink>.
         </p>
       </InfoSection>

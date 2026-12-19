@@ -5,10 +5,11 @@ import type {
   DraftSampleRecord,
   DraftStepSummary,
 } from "@strategist/shared";
-import { AlertCircle, AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertCircle, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
+import { WarningSignIcon } from "@/lib/components/WarningSignIcon";
 import { cn } from "@/lib/utils/cn";
 import { humanizeParamKey } from "@/lib/utils/humanizeParamKey";
 
@@ -27,7 +28,8 @@ function formatDraftParams(
 ): string | null {
   if (parameters == null) return null;
   const entries = Object.entries(parameters).filter(
-    ([k, v]) => !HIDDEN_DRAFT_PARAM_KEYS.has(k) && v.trim() !== "",
+    ([k, v]) =>
+      !HIDDEN_DRAFT_PARAM_KEYS.has(k) && typeof v === "string" && v.trim() !== "",
   );
   if (entries.length === 0) return null;
   const shown = entries
@@ -67,7 +69,7 @@ function FlagLine({ flag }: { flag: DraftFlag }) {
       {isError ? (
         <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       ) : (
-        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        <WarningSignIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       )}
       <span>{flag.message}</span>
     </p>

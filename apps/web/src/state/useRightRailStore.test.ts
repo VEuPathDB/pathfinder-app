@@ -220,8 +220,8 @@ describe("the side opened last", () => {
 
 describe("useLeftSidebarStore", () => {
   it("keeps the sidebar's width", () => {
-    useLeftSidebarStore.getState().setWidth(280);
-    expect(useLeftSidebarStore.getState().width).toBe(280);
+    useLeftSidebarStore.getState().setWidth(420);
+    expect(useLeftSidebarStore.getState().width).toBe(420);
   });
 
   it("toggles and sets collapsed", () => {

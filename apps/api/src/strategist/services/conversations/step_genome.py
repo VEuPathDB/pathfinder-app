@@ -8,13 +8,21 @@ from typing import Final, Literal
 from uuid import UUID
 
 from assistant_core.platform.pydantic_base import CamelModel
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from veupathdb import strip_html_tags
+from veupathdb.errors import WDKError
 from veupathdb.wdk import WDKRecordInstance, get_strategy_api
 from veupathdb_mcp.wdk import view_filters_for
 
 from strategist.persistence.repositories import ConversationRepository
+from strategist.services.conversations.step_genome_summary import (
+    GENOME_SUMMARY_REPORTS,
+    GenomeFeature,
+    GenomeRegion,
+    GenomeSequence,
+    parse_wdk_genome_summary,
+)
 from strategist.services.conversations.step_results import (
     record_link,
     resolve_step,
@@ -27,6 +35,7 @@ _LOCATION_RE: Final = re.compile(
     re.IGNORECASE,
 )
 _NATURAL_CHUNK_RE: Final = re.compile(r"(\d+)")
+_FALLBACK_STATUSES: Final = frozenset({400, 404, 422})
 _GENOMIC_CANDIDATES: Final[tuple[str, ...]] = (
     "organism",
     "chromosome",
@@ -78,8 +87,11 @@ class StepGenomeViewResponse(CamelModel):
     sampled_records: int
     mapped_loci: int
     truncated: bool
+    display_limit_exceeded: bool = False
+    max_length: int = 0
     wdk_url: str | None = None
     chromosomes: list[ChromosomeGroup]
+    sequences: list[GenomeSequence] = Field(default_factory=list)
 
 
 def _parse_int(value: str | None) -> int | None:
@@ -180,6 +192,60 @@ def group_loci_by_chromosome(loci: list[GenomeLocus]) -> list[ChromosomeGroup]:
     return chromosomes
 
 
+def _chromosomes_to_sequences(
+    site_id: str, chromosomes: list[ChromosomeGroup]
+) -> tuple[int, list[GenomeSequence]]:
+    """Project fallback chromosome groups into VEuPathDB GenomeSequence shape."""
+    max_len = max((group.max_end for group in chromosomes), default=0)
+    if max_len <= 0:
+        return (0, [])
+    sequences: list[GenomeSequence] = []
+    for group in chromosomes:
+        seq_pct = round((group.max_end / max_len) * 100.0, 3)
+        regions: list[GenomeRegion] = []
+        for idx, locus in enumerate(group.loci):
+            is_fwd = locus.strand != "-"
+            pct_start = round((locus.start / max_len) * 100.0, 3)
+            pct_len = round((max(1, locus.end - locus.start) / max_len) * 100.0, 3)
+            feat = GenomeFeature(
+                source_id=locus.id,
+                url=locus.url,
+                is_forward=is_fwd,
+                sequence_id=group.chromosome,
+                start=locus.start,
+                end=locus.end,
+                percent_start=pct_start,
+                percent_length=pct_len,
+                context="",
+                description=locus.product or locus.gene_name or "",
+            )
+            regions.append(
+                GenomeRegion(
+                    id=f"{group.chromosome}:{idx}:{locus.start}-{locus.end}",
+                    is_forward=is_fwd,
+                    start=locus.start,
+                    end=locus.end,
+                    percent_start=pct_start,
+                    percent_length=pct_len,
+                    feature_count=1,
+                    features=[feat],
+                )
+            )
+        sequences.append(
+            GenomeSequence(
+                source_id=group.chromosome,
+                url=record_link(site_id, "genomic-sequence", group.chromosome),
+                chromosome=group.chromosome,
+                organism=group.organism or "",
+                length=group.max_end,
+                percent_length=seq_pct,
+                feature_count=len(group.loci),
+                regions=regions,
+            )
+        )
+    return (max_len, sequences)
+
+
 async def read_step_genome_view(
     session: AsyncSession,
     conversation_id: UUID,
@@ -190,6 +256,59 @@ async def read_step_genome_view(
     resolved = await resolve_step(
         ConversationRepository(session), conversation_id, user_id, step
     )
+    report_name = GENOME_SUMMARY_REPORTS.get(resolved.record_class)
+    if report_name is not None:
+        try:
+            raw_report = await get_strategy_api(resolved.site_id).run_step_report(
+                resolved.wdk_step_id, report_name, {}
+            )
+        except WDKError as exc:
+            if exc.status not in _FALLBACK_STATUSES:
+                raise
+        else:
+            is_trunc, max_len, sequences, mapped = parse_wdk_genome_summary(
+                raw_report, resolved.site_id, resolved.record_class
+            )
+            total = resolved.step.estimated_size or mapped
+            if is_trunc:
+                return StepGenomeViewResponse(
+                    wdk_step_id=resolved.wdk_step_id,
+                    step_name=resolved.step_name,
+                    record_class=resolved.record_class or None,
+                    site_id=resolved.site_id,
+                    supported=True,
+                    total_records=total,
+                    sampled_records=0,
+                    mapped_loci=0,
+                    truncated=True,
+                    display_limit_exceeded=True,
+                    max_length=max_len,
+                    wdk_url=resolved.wdk_url,
+                    chromosomes=[],
+                    sequences=[],
+                )
+            return StepGenomeViewResponse(
+                wdk_step_id=resolved.wdk_step_id,
+                step_name=resolved.step_name,
+                record_class=resolved.record_class or None,
+                site_id=resolved.site_id,
+                supported=bool(sequences),
+                unsupported_reason=(
+                    None
+                    if sequences
+                    else "No genomic sequences returned for this step."
+                ),
+                total_records=total,
+                sampled_records=mapped,
+                mapped_loci=mapped,
+                truncated=False,
+                display_limit_exceeded=False,
+                max_length=max_len,
+                wdk_url=resolved.wdk_url,
+                chromosomes=[],
+                sequences=sequences,
+            )
+
     offered = {field.name for field in resolved.fields}
     attrs = [name for name in _GENOMIC_CANDIDATES if name in offered]
     has_chrom = "chromosome" in attrs or "sequence_id" in attrs
@@ -210,6 +329,7 @@ async def read_step_genome_view(
             truncated=False,
             wdk_url=resolved.wdk_url,
             chromosomes=[],
+            sequences=[],
         )
 
     record_id_col = resolved.record_type.record_id_attribute_name
@@ -228,6 +348,7 @@ async def read_step_genome_view(
         is not None
     ]
     chromosomes = group_loci_by_chromosome(loci)
+    max_len, sequences = _chromosomes_to_sequences(resolved.site_id, chromosomes)
     return StepGenomeViewResponse(
         wdk_step_id=resolved.wdk_step_id,
         step_name=resolved.step_name,
@@ -243,8 +364,10 @@ async def read_step_genome_view(
         sampled_records=len(answer.records),
         mapped_loci=len(loci),
         truncated=total > len(answer.records),
+        max_length=max_len,
         wdk_url=resolved.wdk_url,
         chromosomes=chromosomes,
+        sequences=sequences,
     )
 
 

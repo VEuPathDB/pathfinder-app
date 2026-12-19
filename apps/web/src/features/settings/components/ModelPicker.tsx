@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ModelCatalogEntry } from "@strategist/shared";
 import { ModelCatalogModal } from "@/features/settings/components/ModelCatalogModal";
+import { ProviderIcon } from "@/lib/components/ProviderIcon";
 
 interface ModelPickerProps {
   models: ModelCatalogEntry[];
@@ -27,7 +28,8 @@ export function ModelPicker({
     serverDefaultId != null && serverDefaultId !== ""
       ? models.find((m) => m.id === serverDefaultId)
       : null;
-  const displayName = selectedModel?.name ?? serverDefaultModel?.name ?? "Default";
+  const activeModel = selectedModel ?? serverDefaultModel ?? null;
+  const displayName = activeModel?.name ?? "Default";
 
   return (
     <>
@@ -35,17 +37,25 @@ export function ModelPicker({
         type="button"
         disabled={(disabled ?? false) || models.length === 0}
         onClick={() => setCatalogOpen(true)}
-        className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium text-foreground transition hover:border-input hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-input hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         aria-label={`Select model: ${displayName}`}
       >
-        <span className="max-w-[140px] truncate">{displayName}</span>
-        <ChevronDown className="h-3 w-3 text-muted-foreground" aria-hidden />
+        {activeModel !== null && (
+          <ProviderIcon
+            provider={activeModel.provider}
+            size={16}
+            className="shrink-0 text-foreground"
+          />
+        )}
+        <span className="max-w-[160px] truncate">{displayName}</span>
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
       </button>
 
       <ModelCatalogModal
         open={catalogOpen}
         onOpenChange={setCatalogOpen}
         onSelect={onSelect}
+        selectedModelId={activeModel?.id ?? null}
       />
     </>
   );

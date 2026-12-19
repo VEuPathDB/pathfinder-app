@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: VEuPathDB Strategist API
   description: VEuPathDB Strategy Builder Chatbot API
-  version: 0.9.1a65
+  version: 0.9.1a66
 paths:
   /health:
     get:
@@ -8344,6 +8344,52 @@ components:
       - yeast_mitochondrial
       - invertebrate_mitochondrial
       title: GeneticCode
+    GenomeFeature:
+      properties:
+        sourceId:
+          type: string
+          title: Sourceid
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        isForward:
+          type: boolean
+          title: Isforward
+        sequenceId:
+          type: string
+          title: Sequenceid
+        start:
+          type: integer
+          title: Start
+        end:
+          type: integer
+          title: End
+        percentStart:
+          type: number
+          title: Percentstart
+        percentLength:
+          type: number
+          title: Percentlength
+        context:
+          type: string
+          title: Context
+          default: ''
+        description:
+          type: string
+          title: Description
+          default: ''
+      type: object
+      required:
+      - sourceId
+      - isForward
+      - sequenceId
+      - start
+      - end
+      - percentStart
+      - percentLength
+      title: GenomeFeature
     GenomeLocus:
       properties:
         id:
@@ -8461,6 +8507,85 @@ components:
       - unresolvedByStatus
       - unresolved
       title: GenomeRate
+    GenomeRegion:
+      properties:
+        id:
+          type: string
+          title: Id
+        isForward:
+          type: boolean
+          title: Isforward
+        start:
+          type: integer
+          title: Start
+        end:
+          type: integer
+          title: End
+        percentStart:
+          type: number
+          title: Percentstart
+        percentLength:
+          type: number
+          title: Percentlength
+        featureCount:
+          type: integer
+          title: Featurecount
+        features:
+          items:
+            $ref: '#/components/schemas/GenomeFeature'
+          type: array
+          title: Features
+      type: object
+      required:
+      - id
+      - isForward
+      - start
+      - end
+      - percentStart
+      - percentLength
+      - featureCount
+      - features
+      title: GenomeRegion
+    GenomeSequence:
+      properties:
+        sourceId:
+          type: string
+          title: Sourceid
+        url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Url
+        chromosome:
+          type: string
+          title: Chromosome
+        organism:
+          type: string
+          title: Organism
+        length:
+          type: integer
+          title: Length
+        percentLength:
+          type: number
+          title: Percentlength
+        featureCount:
+          type: integer
+          title: Featurecount
+        regions:
+          items:
+            $ref: '#/components/schemas/GenomeRegion'
+          type: array
+          title: Regions
+      type: object
+      required:
+      - sourceId
+      - chromosome
+      - organism
+      - length
+      - percentLength
+      - featureCount
+      - regions
+      title: GenomeSequence
     GenomeSource:
       properties:
         site:
@@ -12010,6 +12135,14 @@ components:
         truncated:
           type: boolean
           title: Truncated
+        displayLimitExceeded:
+          type: boolean
+          title: Displaylimitexceeded
+          default: false
+        maxLength:
+          type: integer
+          title: Maxlength
+          default: 0
         wdkUrl:
           anyOf:
           - type: string
@@ -12020,6 +12153,11 @@ components:
             $ref: '#/components/schemas/ChromosomeGroup'
           type: array
           title: Chromosomes
+        sequences:
+          items:
+            $ref: '#/components/schemas/GenomeSequence'
+          type: array
+          title: Sequences
       type: object
       required:
       - wdkStepId
@@ -15095,6 +15233,7 @@ components:
       - read_cap_exceeded
       - count_drift
       - no_anchors_held
+      - required_anchor_dropped
       type: string
     DraftSampleRecord:
       description: One sample gene record shown on a drafted step.

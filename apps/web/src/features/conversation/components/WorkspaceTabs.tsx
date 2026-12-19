@@ -20,18 +20,17 @@ const TABS: readonly {
 export function WorkspaceTabs({
   activeTab,
   onChange,
-  activeStepLabel,
 }: {
   activeTab: WorkspaceTab;
   onChange: (tab: WorkspaceTab) => void;
   activeStepLabel?: string | null;
 }): ReactElement {
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-border/70 bg-card px-4 pr-36 max-[900px]:pr-4">
+    <div className="flex shrink-0 items-center justify-center bg-card px-4 py-2">
       <nav
         role="tablist"
         aria-label="Workspace view"
-        className="flex items-center gap-1"
+        className="inline-flex items-center gap-0.5 rounded-lg border border-border/70 bg-muted/50 p-0.5"
       >
         {TABS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
@@ -44,31 +43,18 @@ export function WorkspaceTabs({
               aria-selected={active}
               onClick={() => onChange(id)}
               className={cn(
-                "relative inline-flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
-                active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all",
+                active
+                  ? "bg-card text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon className="size-4 shrink-0" aria-hidden />
+              <Icon className="size-3.5 shrink-0" aria-hidden />
               <span>{label}</span>
-              {active && (
-                <span
-                  aria-hidden
-                  className="absolute right-2 bottom-0 left-2 h-0.5 rounded-full bg-primary"
-                />
-              )}
             </button>
           );
         })}
       </nav>
-      {activeStepLabel != null && activeStepLabel !== "" && (
-        <span
-          data-testid="workspace-active-step"
-          className="ml-auto hidden max-w-60 truncate rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground/80 sm:inline-block"
-          title={activeStepLabel}
-        >
-          {activeStepLabel}
-        </span>
-      )}
     </div>
   );
 }

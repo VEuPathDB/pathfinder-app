@@ -47,6 +47,7 @@ export function RightRail({ source }: { source: RailSource }) {
   if (
     shouldAutoOpenRail({
       hasCommittedStrategy: (source.strategy?.steps.length ?? 0) > 0,
+      isSharedView: source.owner === null,
       conversationId: source.key,
       autoOpenedConversation,
       autoOpenChecked,

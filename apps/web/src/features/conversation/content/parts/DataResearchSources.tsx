@@ -5,11 +5,12 @@ import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 
 import { Figure } from "@/features/conversation/thread/Figure";
+import { safeTrim } from "@/lib/utils/safeTrim";
 
 const SOURCE_PREVIEW_LIMIT = 5;
 
-function normalizedUrlKey(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
+function normalizedUrlKey(rawUrl: string | null | undefined): string {
+  const trimmed = (rawUrl ?? "").trim();
   if (trimmed === "") return "";
   try {
     const parsed = new URL(trimmed);
@@ -38,9 +39,11 @@ export function dedupeResearchSources(
   return unique;
 }
 
-function sourceHost(rawUrl: string): string {
+function sourceHost(rawUrl: string | null | undefined): string {
+  const value = (rawUrl ?? "").trim();
+  if (value === "") return "";
   try {
-    return new URL(rawUrl).hostname.replace(/^www\./, "");
+    return new URL(value).hostname.replace(/^www\./, "");
   } catch {
     return "";
   }
@@ -77,20 +80,19 @@ export function DataResearchSources({ data }: { data: ResearchSourcesPayload }) 
           </thead>
           <tbody className="divide-y divide-border/50">
             {visible.map((source, idx) => {
-              const title =
-                source.title === undefined || source.title.trim() === ""
-                  ? source.url
-                  : source.title;
-              const host = sourceHost(source.url);
+              const url = safeTrim(source.url);
+              const trimmedTitle = safeTrim(source.title);
+              const title = trimmedTitle === "" ? url : trimmedTitle;
+              const host = sourceHost(url);
               return (
-                <tr key={source.id || `${source.url}-${String(idx)}`}>
+                <tr key={source.id || `${url}-${String(idx)}`}>
                   <td className="px-3 py-2 align-top">
                     <div className="flex items-baseline gap-2">
                       <span className="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                         {`${idx + 1}.`}
                       </span>
                       <a
-                        href={source.url}
+                        href={url}
                         target="_blank"
                         rel="noreferrer noopener"
                         className="min-w-0 font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"

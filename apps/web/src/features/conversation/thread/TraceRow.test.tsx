@@ -55,18 +55,21 @@ describe("TraceRow", () => {
     );
   });
 
-  it("shares the amber warning triangle for empty and warn and gives other statuses distinct glyphs", () => {
+  it("shares the solid yellow warning triangle for empty and warn and gives other statuses distinct glyphs", () => {
     const seen = GLYPHS.map(([status]) => {
       render(<TraceRow row={row({ status })} nameFor={label} />);
       const glyph = screen.getAllByTestId("trace-row-status").at(-1);
-      return [status, glyph?.getAttribute("class") ?? ""] as const;
+      return [
+        status,
+        glyph?.getAttribute("data-icon") ?? glyph?.getAttribute("class") ?? "",
+      ] as const;
     });
     const byStatus = new Map(seen);
-    expect(byStatus.get("empty")).toContain("lucide-triangle-alert");
+    expect(byStatus.get("empty")).toBe("warning-sign");
     expect(byStatus.get("empty")).toBe(byStatus.get("warn"));
     const uniqueNonEmpty = seen
       .filter(([status]) => status !== "empty")
-      .map(([, cls]) => cls);
+      .map(([, id]) => id);
     expect(new Set(uniqueNonEmpty).size).toBe(GLYPHS.length - 1);
   });
 

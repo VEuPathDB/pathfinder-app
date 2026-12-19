@@ -12,9 +12,7 @@ describe("the data statement in brief", () => {
 
   it("states seven points a reader can take in at a glance", () => {
     expect(YOUR_DATA_IN_BRIEF).toHaveLength(7);
-    expect(YOUR_DATA_IN_BRIEF[0]).toMatch(/^Your messages, the files you attach/);
-    expect(YOUR_DATA_IN_BRIEF.at(-1)).toBe(
-      "Questions or concerns: write to help@veupathdb.org.",
-    );
+    expect(YOUR_DATA_IN_BRIEF[0]).toMatch(/^When you send a message/);
+    expect(YOUR_DATA_IN_BRIEF.at(-1)).toMatch(/bring your own/i);
   });
 });

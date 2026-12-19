@@ -30,7 +30,7 @@ const TOXODB: SiteResponse = {
 describe("GenomeViewTab", () => {
   afterEach(cleanup);
 
-  it("renders chromosome locus tracks and updates selected gene details", async () => {
+  it("renders native WDK genome summary sequences, opens single locus details and cluster dialogs, and toggles empty chromosomes", async () => {
     server.use(
       http.get("http://localhost:3000/strategist/api/v1/sites", () =>
         HttpResponse.json([TOXODB]),
@@ -45,29 +45,90 @@ describe("GenomeViewTab", () => {
             siteId: "toxodb",
             supported: true,
             unsupportedReason: null,
-            totalRecords: 1,
-            sampledRecords: 1,
-            mappedLoci: 1,
+            totalRecords: 3,
+            sampledRecords: 3,
+            mappedLoci: 3,
             truncated: false,
+            displayLimitExceeded: false,
+            maxLength: 1000000,
             wdkUrl: null,
-            chromosomes: [
+            chromosomes: [],
+            sequences: [
               {
-                chromosome: "TGME49_chrVIII",
+                sourceId: "TGME49_chrVIII",
                 organism: "Toxoplasma gondii ME49",
-                maxEnd: 500000,
-                loci: [
+                chromosome: "VIII",
+                length: 1000000,
+                percentLength: 100,
+                featureCount: 3,
+                url: "https://qa.toxodb.org/toxo.qa/app/record/genomic-sequence/TGME49_chrVIII",
+                regions: [
                   {
-                    id: "TGME49_217490",
-                    url: "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_217490",
-                    geneName: "LCCL",
-                    product: "LCCL domain protein",
-                    organism: "Toxoplasma gondii ME49",
-                    chromosome: "TGME49_chrVIII",
+                    id: "r1",
+                    isForward: true,
                     start: 100000,
                     end: 105000,
-                    strand: "+",
+                    percentStart: 10,
+                    percentLength: 0.5,
+                    featureCount: 1,
+                    features: [
+                      {
+                        sourceId: "TGME49_217490",
+                        sequenceId: "TGME49_chrVIII",
+                        description: "LCCL domain protein",
+                        start: 100000,
+                        end: 105000,
+                        isForward: true,
+                        percentStart: 10,
+                        percentLength: 0.5,
+                        url: "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_217490",
+                      },
+                    ],
+                  },
+                  {
+                    id: "r2",
+                    isForward: false,
+                    start: 400000,
+                    end: 420000,
+                    percentStart: 40,
+                    percentLength: 2,
+                    featureCount: 2,
+                    features: [
+                      {
+                        sourceId: "TGME49_200001",
+                        sequenceId: "TGME49_chrVIII",
+                        description: "Hypothetical protein A",
+                        start: 400000,
+                        end: 405000,
+                        isForward: false,
+                        percentStart: 40,
+                        percentLength: 0.5,
+                        url: "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_200001",
+                      },
+                      {
+                        sourceId: "TGME49_200002",
+                        sequenceId: "TGME49_chrVIII",
+                        description: "Hypothetical protein B",
+                        start: 412000,
+                        end: 420000,
+                        isForward: false,
+                        percentStart: 41.2,
+                        percentLength: 0.8,
+                        url: "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_200002",
+                      },
+                    ],
                   },
                 ],
+              },
+              {
+                sourceId: "TGME49_chrIb",
+                organism: "Toxoplasma gondii ME49",
+                chromosome: "Ib",
+                length: 500000,
+                percentLength: 50,
+                featureCount: 0,
+                url: null,
+                regions: [],
               },
             ],
           }),
@@ -78,8 +139,10 @@ describe("GenomeViewTab", () => {
       wrapper: Wrapper,
     });
 
-    expect(await screen.findByTestId("genome-chr-TGME49_chrVIII")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "LCCL" }));
+    expect(await screen.findByTestId("genome-chr-VIII")).toBeVisible();
+    expect(screen.queryByTestId("genome-chr-Ib")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /TGME49_217490/ }));
     expect(screen.getByTestId("genome-locus-detail")).toHaveTextContent(
       "LCCL domain protein",
     );
@@ -87,6 +150,16 @@ describe("GenomeViewTab", () => {
       "href",
       "https://qa.toxodb.org/toxo.qa/app/record/gene/TGME49_217490",
     );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /2 genes in VIII:400000-420000/ }),
+    );
+    expect(await screen.findByText("Hypothetical protein A")).toBeVisible();
+    expect(screen.getByText("Hypothetical protein B")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByLabelText("Show empty chromosomes"));
+    expect(screen.getByTestId("genome-chr-Ib")).toBeVisible();
   });
 
   it("shows a fallback state when coordinates are unsupported", async () => {

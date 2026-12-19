@@ -6,6 +6,8 @@ import type { EdaDistributionSeries, EdaSubsetPreview } from "@strategist/shared
 import { HistogramChart } from "@/lib/components/charts/HistogramChart";
 import { Figure } from "@/features/conversation/thread/Figure";
 
+import { safeTrim } from "@/lib/utils/safeTrim";
+
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { studyNameFor } from "./analysisStateParts";
 import { entityCountCaption } from "./entityCounts";
@@ -23,11 +25,11 @@ function distributionTitle(
   series: EdaDistributionSeries,
   entityCounts: EdaSubsetPreview["entityCounts"],
 ): string {
-  const display = series.variableDisplayName.trim();
-  const raw = (display.length > 0 ? display : series.variableId).trim();
+  const display = safeTrim(series.variableDisplayName);
+  const raw = display.length > 0 ? display : safeTrim(series.variableId);
   if (/[A-Z]/.test(raw)) return raw;
   const cleaned = raw.replace(/_/g, " ").replace(/\s+/g, " ").trim();
-  const entity = entityCounts[0]?.entityDisplayName.trim() ?? "";
+  const entity = (entityCounts[0]?.entityDisplayName ?? "").trim();
   if (entity.length > 0 && !cleaned.toLowerCase().startsWith(entity.toLowerCase())) {
     return `${entity} ${cleaned}`;
   }

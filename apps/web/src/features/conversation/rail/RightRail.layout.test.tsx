@@ -4,7 +4,7 @@
 import type { Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("next/navigation", () => ({
@@ -277,13 +277,12 @@ describe("RightRail auto-open", () => {
     expect(screen.queryByTestId("rail-panel")).toBe(null);
   });
 
-  it("opens Strategy once when the conversation holds a committed strategy", async () => {
+  it("stays closed on owner threads even when a committed strategy exists, leaving strategy to the bottom drawer", async () => {
     setViewportWidth(1440);
     renderRail("conv-1", [], COMMITTED_STRATEGY);
 
-    await waitFor(() => {
-      expect(useRightRailStore.getState().openPanel).toBe("strategy");
-    });
-    expect(screen.getByTestId("rail-panel")).toBeInTheDocument();
+    await Promise.resolve();
+    expect(useRightRailStore.getState().openPanel).toBe(null);
+    expect(screen.queryByTestId("rail-panel")).toBe(null);
   });
 });

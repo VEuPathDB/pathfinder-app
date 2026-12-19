@@ -20,6 +20,7 @@ type DraftFlagKind = Literal[
     "read_cap_exceeded",
     "count_drift",
     "no_anchors_held",
+    "required_anchor_dropped",
 ]
 
 _NEAR_WHOLE_GENOME_PERCENT = 85.0

@@ -8,6 +8,7 @@ import { turnFactsSchema } from "@strategist/shared/generated/zod/turnFactsSchem
 
 import { cn } from "@/lib/utils/cn";
 import { countNoun } from "@/lib/utils/countNoun";
+import { safeTrim } from "@/lib/utils/safeTrim";
 
 import {
   LATEST_ONLY,
@@ -48,7 +49,7 @@ function mergedSourcesSection(
 ): Section | null {
   const deduped = dedupeResearchSources(items.flatMap((item) => item.sources ?? []));
   if (deduped.length === 0) return null;
-  const query = items.map((item) => item.query).find((q) => q.trim() !== "") ?? "";
+  const query = items.map((item) => safeTrim(item.query)).find((q) => q !== "") ?? "";
   return {
     kind: "data-research.sources",
     data: { query, sources: deduped } satisfies ResearchSourcesPayload,

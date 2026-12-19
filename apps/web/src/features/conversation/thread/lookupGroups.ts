@@ -97,7 +97,7 @@ type MessagePart = UIMessage["parts"][number];
 function isQuietBetweenWorkParts(part: MessagePart): boolean {
   if (part.type === "step-start") return true;
   if (part.type === "text" || part.type === "reasoning") {
-    return part.text.trim() === "";
+    return typeof part.text !== "string" || part.text.trim() === "";
   }
   if (SILENT_DATA_TYPES.has(part.type)) return true;
   if (part.type.startsWith("tool-")) {

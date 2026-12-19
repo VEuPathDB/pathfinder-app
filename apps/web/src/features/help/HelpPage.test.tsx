@@ -17,12 +17,12 @@ afterEach(() => {
 const HEADINGS = [
   "What Strategist does",
   "Signing in and your site",
-  "How a conversation works",
+  "Working with a strategy",
   "What to check",
   "Memory",
-  "Models",
+  "Models, credits, and API keys",
   "When a model declines",
-  "Saving and exporting",
+  "Saving, sharing, and exporting",
   "Your data",
 ];
 
@@ -47,14 +47,14 @@ describe("HelpPage", () => {
 
     expect(
       [...section(container, "what").querySelectorAll("li")].map(
-        (item) => item.textContent.split(".")[0],
+        (item) => item.textContent.split(":")[0],
       ),
     ).toEqual([
-      "Check a strategy against genes you already know",
-      "Look for searches that separate your known genes",
-      "Try other settings for one search and score each setting against your known genes",
-      "Explore study data",
-      "Remember useful results from one conversation to the next",
+      "Compare searches with known genes",
+      "Evaluate and refine strategies",
+      "Explore published studies",
+      "Run statistical analysis and plots",
+      "Search scientific literature",
     ]);
   });
 
@@ -71,20 +71,18 @@ describe("HelpPage", () => {
     const { container } = render(<HelpPage siteId={null} />);
 
     expect(section(container, "sign-in")).toHaveTextContent(
-      "Each conversation stays on the site where you started it.",
+      "Each conversation stays tied to the VEuPathDB site where you started it",
     );
     expect(container).not.toHaveTextContent("Here, Strategist works on");
   });
 
-  it("names the answers each card waits for and the stop control", () => {
+  it("describes tabs, drawer, vertical switch, and confirmations", () => {
     const { container } = render(<HelpPage siteId="plasmodb" />);
 
     const conversation = section(container, "conversation");
-    expect(conversation).toHaveTextContent("choose Yes or No");
-    expect(conversation).toHaveTextContent("it asks you to Approve or Deny");
-    expect(conversation).toHaveTextContent(
-      "To stop a reply while it is being written, choose Stop in the message box.",
-    );
+    expect(conversation).toHaveTextContent("Genome view");
+    expect(conversation).toHaveTextContent("Vertical view");
+    expect(conversation).toHaveTextContent("confirmation first");
   });
 
   it("links to the data statement from its own section", () => {
@@ -127,11 +125,10 @@ describe("HelpPage", () => {
     expect(useSettingsModalStore.getState()).toMatchObject({ isOpen: true, tab });
   });
 
-  it("names Settings as the only way to the model", () => {
+  it("names Settings as the way to pick a model and add own keys", () => {
     const { container } = render(<HelpPage siteId="plasmodb" />);
 
-    expect(section(container, "models")).toHaveTextContent(
-      "To change it, open Settings and the Model tab.",
-    );
+    expect(section(container, "models")).toHaveTextContent("Bring your own key");
+    expect(section(container, "models")).toHaveTextContent("1,000 credits = $20");
   });
 });

@@ -133,7 +133,7 @@ describe("YourDataPage", () => {
     const { container } = render(<YourDataPage />);
 
     expect(container.querySelector("section#kept")).toHaveTextContent(
-      "your gene sets, control sets, scored runs, audits, memories and ratings",
+      "your conversations, attached files, notes, strategy history, gene sets, control sets, scored analyses, saved memories, ratings",
     );
   });
 
@@ -141,11 +141,12 @@ describe("YourDataPage", () => {
     const { container } = render(<YourDataPage />);
 
     const deleting = container.querySelector("section#deleting");
+    expect(deleting).toHaveTextContent("Recently deleted");
     expect(deleting).toHaveTextContent(
-      "It moves to Recently deleted, where you can restore it. Delete permanently, in Recently deleted, removes its messages, files, notes, strategy history, ratings and any copy waiting for review.",
+      "Permanent deletion removes its messages, attached files, notes, strategy history, and ratings.",
     );
     expect(deleting).toHaveTextContent(
-      "It keeps the gene sets, control sets and audits made in the conversation, your memories, and the strategy in your VEuPathDB account.",
+      "Gene sets, control sets, saved memories, and the strategy itself inside your VEuPathDB account remain untouched unless you also delete them.",
     );
   });
 
@@ -153,7 +154,7 @@ describe("YourDataPage", () => {
     const { container } = render(<YourDataPage />);
 
     expect(container.querySelector("section#deleting")).toHaveTextContent(
-      "A deleted memory leaves a fingerprint of its content, so that Strategist does not save it again on its own.",
+      "Deleting a memory prevents Strategist from automatically recreating it later.",
     );
   });
 
@@ -164,10 +165,10 @@ describe("YourDataPage", () => {
     expect(
       [...(sent?.querySelectorAll("li") ?? [])].map((li) => li.textContent),
     ).toEqual([
-      "a check of your message, and of what the assistant's tools read, for hidden instructions, unless the deployment turns it off;",
-      "conversation titles and summaries of long notes;",
-      "matching what the assistant looks for to the site's searches and parameter values;",
-      "turning memories and search words into numbers for search, with the text-embedding-3-large model.",
+      "screening messages and tool results for hidden prompt instructions;",
+      "generating short conversation titles and summarizing long notes;",
+      "matching your biological terms to the right VEuPathDB searches and parameter options;",
+      "indexing and searching your saved memories.",
     ]);
   });
 
@@ -175,7 +176,7 @@ describe("YourDataPage", () => {
     const { container } = render(<YourDataPage />);
 
     expect(container.querySelector("section#your-key")).toHaveTextContent(
-      "It opens the key only when a reply starts, in the part of Strategist that runs the assistant, and only for that reply.",
+      "unlocks it only while running a reply billed to that provider.",
     );
   });
 

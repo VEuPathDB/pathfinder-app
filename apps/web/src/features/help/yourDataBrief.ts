@@ -10,11 +10,11 @@ export const YOUR_DATA_LAST_UPDATED = new Date(
 });
 
 export const YOUR_DATA_IN_BRIEF: readonly string[] = [
-  "Your messages, the files you attach, and VEuPathDB data read for your answer go to the chosen AI provider (OpenAI by default). Python analysis runs in that provider's sandbox (10 MiB per file, temp files deleted post-turn). Injection checks, search matching, titles, and memory search always use OpenAI.",
-  "Results and counts come from VEuPathDB's own searches. Each strategy Strategist builds is a normal VEuPathDB strategy in your account, which you can open on the site and check.",
-  "The AI can be wrong. It can choose the wrong search or misread your question.",
-  "Strategist keeps your conversations, gene sets and memories until you delete them. You can delete them in the conversation list and in Settings. The team may read a conversation to find and fix a problem, whatever you choose for learning.",
-  "Learning from your strategies is your choice. If it is on, Strategist may use copies of your conversations and strategies to improve Strategist for everyone: people on the team read them, and parts can become test cases or shared examples the assistant draws on when helping other researchers. Shared copies never carry your name or account. You can change this at any time in Settings, on the Privacy tab.",
-  "You can use your own OpenAI, Anthropic or Google key. Strategist stores it sealed and sends it only to its provider.",
-  "Questions or concerns: write to help@veupathdb.org.",
+  "When you send a message, it goes to the AI provider you selected along with any files you attach and the VEuPathDB search context needed for that reply. Python analyses run in the provider's isolated sandbox (up to 10 MiB per file), and temporary files are removed after the reply finishes.",
+  "A few behind-the-scenes helpers (matching your question to site searches, safety checks, conversation titles, and memory search) always run on OpenAI.",
+  "Every count, gene set, and strategy comes directly from VEuPathDB. Strategies you build are saved as normal strategies in your VEuPathDB account, where you can inspect and re-run them anytime.",
+  "AI assistants can still make mistakes, such as choosing an overly broad search or misreading a cutoff. Always double-check important gene sets and strategy steps.",
+  "Your conversations, gene sets, and memories stay private to your account until you delete them in the sidebar or Settings. The VEuPathDB team may inspect a conversation when diagnosing bugs or support requests.",
+  "Optional learning is off unless you turn it on under Privacy. If enabled, de-identified copies of finished conversations may be used to improve search accuracy and test cases. Your name and account are never included.",
+  "You can bring your own OpenAI, Anthropic, or Google API key in Settings. Keys are stored encrypted and sent only to their provider.",
 ];

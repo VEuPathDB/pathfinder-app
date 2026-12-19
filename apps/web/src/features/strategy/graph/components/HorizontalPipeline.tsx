@@ -1,6 +1,7 @@
 "use client";
 
 import type { Step, StepMark, Strategy } from "@strategist/shared";
+import { Fragment } from "react";
 
 import type { StepSelection } from "@/features/strategy/graph/components/CompactRows";
 import { HorizontalNestedBranch } from "@/features/strategy/graph/components/HorizontalNestedBranch";
@@ -26,60 +27,18 @@ function countTreeSteps(node: TreeNode): number {
   return 1 + node.children.reduce((sum, child) => sum + countTreeSteps(child), 0);
 }
 
-function HorizontalStem({ flexible = false }: { flexible?: boolean }) {
+function HorizontalArrow() {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 24 12"
-      preserveAspectRatio="none"
-      className={cn(
-        "h-3 text-muted-foreground",
-        flexible ? "min-w-4 flex-1" : "w-5 shrink-0",
-      )}
+      width="36"
+      height="12"
+      viewBox="0 0 36 12"
+      className="shrink-0 text-muted-foreground"
     >
-      <line
-        x1="0"
-        y1="6"
-        x2="24"
-        y2="6"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        vectorEffect="non-scaling-stroke"
-      />
+      <line x1="0" y1="6" x2="29" y2="6" stroke="currentColor" strokeWidth="1.75" />
+      <polygon points="28,1.5 36,6 28,10.5" fill="currentColor" />
     </svg>
-  );
-}
-
-function HorizontalIncomingArrow({ flexible = false }: { flexible?: boolean }) {
-  return (
-    <div
-      aria-hidden
-      className={cn("flex items-center", flexible ? "min-w-5 flex-1" : "w-7 shrink-0")}
-    >
-      <svg
-        viewBox="0 0 20 12"
-        preserveAspectRatio="none"
-        className="h-3 min-w-2 flex-1 text-muted-foreground"
-      >
-        <line
-          x1="0"
-          y1="6"
-          x2="20"
-          y2="6"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <svg
-        width="8"
-        height="12"
-        viewBox="0 0 8 12"
-        className="-ml-px shrink-0 text-muted-foreground"
-      >
-        <polygon points="0,1.5 8,6 0,10.5" fill="currentColor" />
-      </svg>
-    </div>
   );
 }
 
@@ -101,7 +60,7 @@ function DownwardArrow() {
 function StepFooter({ stepNumber }: { stepNumber: number | null }) {
   if (stepNumber === null) return null;
   return (
-    <span className="pointer-events-none absolute top-full mt-1.5 whitespace-nowrap text-xs font-medium tabular-nums text-muted-foreground">
+    <span className="pointer-events-none absolute top-full mt-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums">
       Step {String(stepNumber)}
     </span>
   );
@@ -125,25 +84,59 @@ function StageStrip({
   const verticalFallback = depth > 2;
   const isTopLevel = depth === 0;
 
+  if (verticalFallback) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        {stages.map((stage) => {
+          const step =
+            stage.kind === "combine"
+              ? stage.combine
+              : stage.kind === "start"
+                ? stage.node.step
+                : stage.step;
+          return (
+            <HorizontalStepBox
+              key={step.id}
+              step={step}
+              fallbackRecordType={fallbackRecordType}
+              showDetails={showDetails}
+              {...(marks !== undefined && {
+                mark: marks.get(step.id) ?? "kept",
+              })}
+              {...(stepSelection !== undefined && { stepSelection })}
+            />
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={cn(
-        "flex",
-        verticalFallback ? "flex-col items-start gap-2" : "flex-row items-end",
-        isTopLevel && !verticalFallback && "pb-7",
-      )}
+      className={cn("inline-grid items-center", isTopLevel && "pb-7")}
+      style={{ gridTemplateRows: "auto auto" }}
     >
       {stages.map((stage, idx) => {
-        const showIncoming = idx > 0 && !verticalFallback;
-        const showOutgoing = idx < stages.length - 1 && !verticalFallback;
+        const col = idx * 2 + 1;
         const stepNumber = isTopLevel ? idx + 1 : null;
+        const hasIncomingArrow = idx > 0;
 
         if (stage.kind === "start" || stage.kind === "transform") {
           const step = stage.kind === "start" ? stage.node.step : stage.step;
           return (
-            <div key={step.id} className="flex items-center">
-              {showIncoming && <HorizontalIncomingArrow />}
-              <div className="relative flex flex-col items-center">
+            <Fragment key={step.id}>
+              {hasIncomingArrow && (
+                <div
+                  className="row-start-2 flex items-center justify-center"
+                  style={{ gridColumn: col - 1 }}
+                >
+                  <HorizontalArrow />
+                </div>
+              )}
+              <div
+                className="relative row-start-2 flex flex-col items-center self-center"
+                style={{ gridColumn: col }}
+              >
                 <HorizontalStepBox
                   step={step}
                   fallbackRecordType={fallbackRecordType}
@@ -155,8 +148,7 @@ function StageStrip({
                 />
                 <StepFooter stepNumber={stepNumber} />
               </div>
-              {showOutgoing && <HorizontalStem />}
-            </div>
+            </Fragment>
           );
         }
 
@@ -195,34 +187,38 @@ function StageStrip({
         );
 
         return (
-          <div key={stage.combine.id} className="flex shrink-0 flex-col items-center">
-            {branchContent}
-            <DownwardArrow />
-            <div className="flex w-full items-center">
-              {showIncoming ? (
-                <HorizontalIncomingArrow flexible />
-              ) : (
-                <div aria-hidden className="flex-1" />
-              )}
-              <div className="relative flex flex-col items-center">
-                <HorizontalStepBox
-                  step={stage.combine}
-                  fallbackRecordType={fallbackRecordType}
-                  showDetails={showDetails}
-                  {...(marks !== undefined && {
-                    mark: marks.get(stage.combine.id) ?? "kept",
-                  })}
-                  {...(stepSelection !== undefined && { stepSelection })}
-                />
-                <StepFooter stepNumber={stepNumber} />
+          <Fragment key={stage.combine.id}>
+            {hasIncomingArrow && (
+              <div
+                className="row-start-2 flex items-center justify-center"
+                style={{ gridColumn: col - 1 }}
+              >
+                <HorizontalArrow />
               </div>
-              {showOutgoing ? (
-                <HorizontalStem flexible />
-              ) : (
-                <div aria-hidden className="flex-1" />
-              )}
+            )}
+            <div
+              className="row-start-1 flex flex-col items-center justify-end self-end"
+              style={{ gridColumn: col }}
+            >
+              {branchContent}
+              <DownwardArrow />
             </div>
-          </div>
+            <div
+              className="relative row-start-2 flex flex-col items-center self-center"
+              style={{ gridColumn: col }}
+            >
+              <HorizontalStepBox
+                step={stage.combine}
+                fallbackRecordType={fallbackRecordType}
+                showDetails={showDetails}
+                {...(marks !== undefined && {
+                  mark: marks.get(stage.combine.id) ?? "kept",
+                })}
+                {...(stepSelection !== undefined && { stepSelection })}
+              />
+              <StepFooter stepNumber={stepNumber} />
+            </div>
+          </Fragment>
         );
       })}
     </div>
@@ -240,17 +236,15 @@ export function HorizontalPipeline({
 
   return (
     <div className="flex flex-col gap-3">
-      <div data-testid="horizontal-strategy-pipeline" className="overflow-x-auto pb-2">
-        <div className="flex min-w-max items-end px-2 py-3">
-          <StageStrip
-            stages={stages}
-            fallbackRecordType={strategy.recordType ?? "gene"}
-            depth={0}
-            showDetails={showDetails}
-            {...(marks !== undefined && { marks })}
-            {...(stepSelection !== undefined && { stepSelection })}
-          />
-        </div>
+      <div data-testid="horizontal-strategy-pipeline" className="min-w-max px-2 py-2">
+        <StageStrip
+          stages={stages}
+          fallbackRecordType={strategy.recordType ?? "gene"}
+          depth={0}
+          showDetails={showDetails}
+          {...(marks !== undefined && { marks })}
+          {...(stepSelection !== undefined && { stepSelection })}
+        />
       </div>
       {orphans.length > 0 && (
         <p className="text-xs text-muted-foreground">

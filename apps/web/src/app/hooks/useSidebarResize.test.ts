@@ -13,7 +13,7 @@ function container(width: number): HTMLDivElement {
 }
 
 beforeEach(() => {
-  useLeftSidebarStore.setState({ collapsed: false, width: 280 });
+  useLeftSidebarStore.setState({ collapsed: false, width: 420 });
   useRightRailStore.setState({ openPanel: "strategy" });
 });
 

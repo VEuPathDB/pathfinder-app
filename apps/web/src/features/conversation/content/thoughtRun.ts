@@ -13,12 +13,16 @@ import { toolPartDrawsNothing } from "./parts/ToolApprovalControls";
 
 type Part = ThreadAssistantMessagePart | ThreadUserMessagePart;
 
+function nonEmptyText(value: unknown): boolean {
+  return typeof value === "string" && value.trim() !== "";
+}
+
 export function drawsNothing(part: Part, messages: UIMessage[]): boolean {
   switch (part.type) {
     case "text":
-      return part.text.trim() === "" || isWithdrawnText(part.providerMetadata);
+      return !nonEmptyText(part.text) || isWithdrawnText(part.providerMetadata);
     case "reasoning":
-      return part.text.trim() === "";
+      return !nonEmptyText(part.text);
     case "tool-call":
       return toolPartDrawsNothing(messages, part.toolName, part.toolCallId);
     case "data":
@@ -35,7 +39,7 @@ export function drawsNothing(part: Part, messages: UIMessage[]): boolean {
 }
 
 function settledThought(part: Part, at: number, running: number): string | null {
-  return part.type === "reasoning" && part.text.trim() !== "" && at !== running
+  return part.type === "reasoning" && nonEmptyText(part.text) && at !== running
     ? part.text
     : null;
 }
@@ -73,7 +77,7 @@ export function isLatestThoughtRun(
   for (let at = index + 1; at < parts.length; at += 1) {
     const part = parts[at];
     if (part === undefined) continue;
-    if (part.type === "reasoning" && part.text.trim() !== "") {
+    if (part.type === "reasoning" && nonEmptyText(part.text)) {
       end = at;
     } else if (!quiet(part)) {
       break;
@@ -81,7 +85,7 @@ export function isLatestThoughtRun(
   }
   for (let at = end + 1; at < parts.length; at += 1) {
     const part = parts[at];
-    if (part?.type === "reasoning" && part.text.trim() !== "") return false;
+    if (part?.type === "reasoning" && nonEmptyText(part.text)) return false;
   }
   return true;
 }

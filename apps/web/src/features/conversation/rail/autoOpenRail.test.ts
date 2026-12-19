@@ -4,13 +4,20 @@ import { shouldAutoOpenRail } from "./autoOpenRail";
 
 const COMMITTED_CONVERSATION = {
   hasCommittedStrategy: true,
+  isSharedView: true,
   conversationId: "c1",
   autoOpenedConversation: null,
   autoOpenChecked: null,
 };
 
 describe("shouldAutoOpenRail", () => {
-  it("opens Strategy when the conversation has a committed strategy", () => {
+  it("stays closed on owner threads where the horizontal bottom drawer is default", () => {
+    expect(shouldAutoOpenRail({ ...COMMITTED_CONVERSATION, isSharedView: false })).toBe(
+      false,
+    );
+  });
+
+  it("opens Strategy on shared views when the conversation has a committed strategy", () => {
     expect(shouldAutoOpenRail(COMMITTED_CONVERSATION)).toBe(true);
   });
 
