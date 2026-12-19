@@ -132,3 +132,24 @@ async def test_staging_uploads_tsv_caches_and_reports_truncation(
     assert trunc.truncated is True
     assert trunc.row_count < 5
     assert "TRUNCATED" in trunc.note
+
+
+async def test_staging_refuses_id_only_result_when_columns_omitted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sandbox_staging, "is_mock_deployment", lambda: False)
+    monkeypatch.setattr(
+        sandbox_staging,
+        "_fetch_page",
+        AsyncMock(return_value=_answer([("DS_1", {}), ("DS_2", {})], total=2)),
+    )
+    upload = AsyncMock()
+    monkeypatch.setattr(sandbox_staging, "upload_sandbox_file", upload)
+    ctx = lead_run_context()
+    ctx.deps.sandbox_model_id = "openai:gpt-5.4-mini"
+
+    with pytest.raises(ModelRetry, match="list_columns"):
+        await stage_table_for_sandbox(ctx, site_id="hostdb", wdk_step_id=10, columns=[])
+
+    upload.assert_not_awaited()
+    assert ctx.deps.sandbox_files_staged == 0

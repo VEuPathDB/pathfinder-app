@@ -82,7 +82,7 @@ def _check_staging_allowed(ctx: RunContext[LeadDeps], columns: Sequence[str]) ->
         )
         raise ModelRetry(msg)
     if any(col.strip() == "*" for col in columns):
-        msg = "Do not pass wildcard '*' columns; omit columns for WDK defaults or name up to 100."
+        msg = "Do not pass wildcard '*' columns; name up to 100 columns from list_columns."
         raise ModelRetry(msg)
     if len(columns) > MAX_STAGED_COLUMNS:
         msg = f"At most {MAX_STAGED_COLUMNS} columns can be staged per call (got {len(columns)})."
@@ -207,6 +207,12 @@ async def _collect_tsv(
                     if answer.records
                     else []
                 )
+                if answer.records and not cols:
+                    msg = (
+                        "No metadata columns were returned because columns was omitted. "
+                        "Call list_columns first and pass explicit column names."
+                    )
+                    raise ModelRetry(msg)
                 header = ["record_id", *cols]
                 writer.writerow(header)
                 previews.append("\t".join(header))

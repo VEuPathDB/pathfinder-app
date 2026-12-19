@@ -129,7 +129,7 @@ def _strategy_summary(graph: StrategyGraph | None) -> str | None:
 def _follow_up_prompt(request: FollowUpRequest) -> str:
     sections = [
         f"Researcher's message:\n{request.user_prompt.strip()}",
-        f"Assistant's reply:\n{request.reply.strip()[:2500]}",
+        f"Assistant's reply:\n{request.reply.strip()}",
     ]
     if request.strategy_summary:
         sections.append(f"Current strategy: {request.strategy_summary}")

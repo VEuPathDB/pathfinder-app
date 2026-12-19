@@ -297,3 +297,45 @@ async def test_maybe_offer_post_reply_follow_ups_skips_ineligible_turns(
 
     assert ran == 0
     assert emitted == []
+
+
+async def test_generate_follow_up_questions_passes_full_reply_without_truncating() -> (
+    None
+):
+    seen_prompts: list[str] = []
+    tail = "CLOSING_CHART_SENTENCE_VISIBLE"
+    long_reply = ("Row details. " * 400) + tail
+
+    def _respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        seen_prompts.extend(
+            str(part.content)
+            for part in messages[-1].parts
+            if isinstance(part, UserPromptPart)
+        )
+        return ModelResponse(
+            parts=[
+                ToolCallPart(
+                    FOLLOW_UP_VERDICT,
+                    {"questions": ["Compare with murine studies"]},
+                )
+            ]
+        )
+
+    out = await generate_follow_up_questions(
+        FollowUpRequest(
+            user_prompt="Compare all human RNA-seq entries",
+            reply=long_reply,
+            model_id="openai:gpt-5.4-mini",
+            limit=2,
+            model_override=_follow_up_model(_respond),
+        ),
+        meter=_meter(),
+    )
+
+    assert out == ("Compare with murine studies",)
+    assert seen_prompts == [
+        (
+            "Researcher's message:\nCompare all human RNA-seq entries\n\n"
+            f"Assistant's reply:\n{long_reply}"
+        )
+    ]
