@@ -1,6 +1,6 @@
 Find Plasmodium falciparum 3D7 genes with a predicted signal peptide and no ortholog in any fungal genome.
 [Copy] | [Edit]
-[Hide activity]
+[Hide reasoning and actions]
 [Searching for peptide patterns]
 I need to explore how to build and search for signal peptides while excluding fungal genomes. I wonder if I should look into PlasmoDB since it's relevant, though it might not be the clearest option for conversation. It seems like I need to identify the tools for conducting these searches and find the appropriate record types. Overall, there's a lot to uncover in this process!
 [Explored available searches | 5 lookups]

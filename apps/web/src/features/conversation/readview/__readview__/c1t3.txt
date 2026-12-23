@@ -1,6 +1,6 @@
 Compare SignalP-5.0 with SignalP-6.0
 [Copy] | [Edit]
-[Hide activity]
+[Hide reasoning and actions]
 Read the strategy | 2 steps, 498 genes
 Read the current strategy and SignalP step settings for the comparison
 [Comparing configurations]

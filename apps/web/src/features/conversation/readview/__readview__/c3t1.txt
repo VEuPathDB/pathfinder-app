@@ -1,6 +1,6 @@
 Genes in Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 and a signal peptide.
 [Copy] | [Edit]
-[Hide activity]
+[Hide reasoning and actions]
 [Constructing strategy for ToxoDB]
 I need to identify the site, specifically if it's ToxoDB, but it's currently unspecified. I should record the types of records and searches involved. It might be worthwhile to check the current strategy first before moving forward. The user is asking to build a strategy based on specific criteria. I'll also need to search for names on the current site to determine if it's possibly the ToxoDB site and gather the relevant record types.
 Read the record types | 24 record types

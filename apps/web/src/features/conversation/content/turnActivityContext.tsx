@@ -56,7 +56,11 @@ export function summarizeTurnActivity(
     }
   }
 
-  return { hasTrace: hasWork || hasThought, hasReply, label: "Show activity" };
+  return {
+    hasTrace: hasWork || hasThought,
+    hasReply,
+    label: "Show reasoning and actions",
+  };
 }
 
 export function CollapsibleTraceItem({

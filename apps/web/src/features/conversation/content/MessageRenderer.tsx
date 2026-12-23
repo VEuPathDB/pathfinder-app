@@ -250,7 +250,9 @@ export function AssistantMessage() {
                   activityOpen && "rotate-180",
                 )}
               />
-              <span>{activityOpen ? "Hide activity" : activity.label}</span>
+              <span>
+                {activityOpen ? "Hide reasoning and actions" : activity.label}
+              </span>
             </button>
           )}
           <TurnActivityProvider value={{ collapsed: collapsible && !activityOpen }}>
