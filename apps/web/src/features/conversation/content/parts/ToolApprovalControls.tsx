@@ -151,7 +151,8 @@ export function ToolApprovalControls({
   toolCallId: string;
 }): ReactElement | null {
   const chat = useChatHelpers();
-  if (isOpenCard(chat.messages, toolCallId)) return null;
+  const isRunning = chat.status === "submitted" || chat.status === "streaming";
+  if (isRunning && isOpenCard(chat.messages, toolCallId)) return null;
   return <ToolApprovalCard toolCallId={toolCallId} />;
 }
 

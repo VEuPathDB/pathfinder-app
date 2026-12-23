@@ -28,10 +28,9 @@ import {
   ComposerAttachmentList,
   useAttachmentRefusal,
 } from "./ComposerAttachments";
-import { DockedCardView } from "./DockedCardView";
 import { FocusedStepChip } from "./FocusedStepChip";
 import { PaymentBanners, useComposerBlock } from "./QuotaExhaustedBanner";
-import { useDockedCard } from "./useDockedCard";
+import { useOpenCard } from "./useOpenCard";
 import { SIGN_IN_TO_BUILD, useVeupathdbSignedIn } from "./useVeupathdbSignedIn";
 import { SpendRing } from "./SpendRing";
 
@@ -110,7 +109,7 @@ export function Composer({
   const blocked = payment.blocked || !signedIn;
   const attachmentRefusal = useAttachmentRefusal();
   const isRunning = useAuiState((s) => s.thread.isRunning);
-  const docked = useDockedCard();
+  const openCard = useOpenCard();
   const lastSendAt = useRef(0);
   const requestServerCancel = (): void => {
     stopTurn(conversationId);
@@ -135,7 +134,7 @@ export function Composer({
     <ComposerPrimitive.Root
       data-testid="message-composer"
       onSubmit={(event) => {
-        if (docked.answerTyped()) event.preventDefault();
+        if (openCard.answerTyped()) event.preventDefault();
       }}
       className={cn(THREAD_COLUMN, "relative flex flex-col gap-1 bg-card pb-2 pt-2")}
     >
@@ -159,7 +158,6 @@ export function Composer({
         onCancel={slash.cancel}
       />
       <PaymentBanners conversationId={conversationId} />
-      <DockedCardView docked={docked} />
       <FocusedStepChip
         conversationId={conversationId}
         steps={conversationDetail?.steps ?? []}
@@ -175,7 +173,7 @@ export function Composer({
             !signedIn
               ? SIGN_IN_TO_BUILD
               : (payment.placeholder ??
-                (docked.card === null ? DEFAULT_PLACEHOLDER : ANSWER_PLACEHOLDER))
+                (openCard.hasOpenCard ? ANSWER_PLACEHOLDER : DEFAULT_PLACEHOLDER))
           }
           className="max-h-36 w-full resize-none overflow-y-auto bg-transparent px-3.5 pt-3 pb-1 text-sm outline-none disabled:cursor-not-allowed"
           autoFocus
@@ -231,7 +229,7 @@ export function Composer({
                   aria-label="Send"
                   {...((blocked || attachmentRefusal !== null) && { disabled: true })}
                   onClick={(event) => {
-                    if (slash.refuseUnknown() || docked.answerTyped()) {
+                    if (slash.refuseUnknown() || openCard.answerTyped()) {
                       event.preventDefault();
                       return;
                     }

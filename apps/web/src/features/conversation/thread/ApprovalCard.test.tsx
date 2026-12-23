@@ -34,11 +34,11 @@ describe("ApprovalCard", () => {
     );
   });
 
-  it("separates itself from the trace above with the one paragraph gap", () => {
+  it("leaves outer spacing to its container with no symmetric margins", () => {
     draw({});
     const tokens = screen.getByTestId("approval-card").className.split(/\s+/);
-    expect(tokens).toContain("mt-3");
     expect(tokens.filter((token) => token.startsWith("my-"))).toEqual([]);
+    expect(tokens.filter((token) => token.startsWith("mt-"))).toEqual([]);
   });
 
   it("offers both answers and keeps the controls testid the thread carried", () => {
@@ -85,14 +85,16 @@ describe("ApprovalCard", () => {
     expect(denied.getByTestId("tool-approval-decision")).toHaveTextContent("Denied");
   });
 
-  it("is the one place in the thread that still draws a bordered box", () => {
+  it("uses the unified inline prompt shell for pending approvals", () => {
     draw({});
-    expect(screen.getByTestId("approval-card")).toHaveClass(
-      "rounded-md",
+    const card = screen.getByTestId("approval-card");
+    expect(card).toHaveTextContent("Needs your approval");
+    expect(card.lastElementChild).toHaveClass(
+      "rounded-xl",
       "border",
-      "border-warning/40",
-      "bg-warning/10",
-      "p-3",
+      "border-border",
+      "bg-card/80",
+      "p-4",
     );
   });
 });

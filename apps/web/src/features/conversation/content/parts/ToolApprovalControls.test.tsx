@@ -77,8 +77,11 @@ function renderControls(
   );
 }
 
-function renderInThread(parts: UIMessage["parts"]) {
-  const chat = makeChat([assistantMessage(parts)], () => {});
+function renderInThread(
+  parts: UIMessage["parts"],
+  status: ChatHelpers["status"] = "ready",
+) {
+  const chat = { ...makeChat([assistantMessage(parts)], () => {}), status };
   return render(
     <ChatHelpersProvider value={chat}>
       <ToolApprovalControls toolCallId="call-1" />
@@ -386,9 +389,12 @@ describe("ToolApprovalControls", () => {
         data: { ...AUDIT_START, toolCallId: "call-2" },
       },
     ]);
-    expect(screen.getByTestId("approval-card").textContent).toBe(
-      "Start this audit? Deny Approve",
+    expect(screen.getByTestId("approval-card-title")).toHaveTextContent(
+      "Start this audit?",
     );
+    expect(screen.queryByTestId("approval-card-details")).toBeNull();
+    expect(screen.getByTestId("tool-approval-deny")).toHaveTextContent("Deny");
+    expect(screen.getByTestId("tool-approval-approve")).toHaveTextContent("Approve");
   });
 
   it("keeps the asked line on a replayed card after the step is gone", () => {
@@ -508,8 +514,15 @@ describe("ToolApprovalControls", () => {
 });
 
 describe("ToolApprovalControls in the thread", () => {
-  it("leaves an open card to the composer dock", () => {
-    renderInThread([pendingPart("tool-delete_step")]);
+  it("renders an open card inline once the turn is settled", () => {
+    renderInThread([pendingPart("tool-delete_step")], "ready");
+    expect(screen.getByTestId("approval-card")).toBeInTheDocument();
+    expect(screen.getByTestId("tool-approval-approve")).toBeInTheDocument();
+    expect(screen.getByTestId("tool-approval-deny")).toBeInTheDocument();
+  });
+
+  it("hides an open card while the turn is still streaming", () => {
+    renderInThread([pendingPart("tool-delete_step")], "streaming");
     expect(screen.queryByTestId("approval-card")).not.toBeInTheDocument();
     expect(screen.queryByTestId("tool-approval-decision")).not.toBeInTheDocument();
   });

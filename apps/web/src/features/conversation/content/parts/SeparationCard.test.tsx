@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import type { UIMessage } from "ai";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { SeparationReport } from "@strategist/shared";
 
@@ -14,9 +14,12 @@ import {
 import { findAdoption } from "./separationCardData";
 import { chatHelpersFor, threadPart, type ThreadPart } from "./threadFixture";
 
+let mockIsRunning = false;
+
 vi.mock("@assistant-ui/react", () => ({
-  useAuiState: (select: (s: { message: { id: string } }) => unknown) =>
-    select({ message: { id: "m1" } }),
+  useAuiState: (
+    select: (s: { message: { id: string }; thread: { isRunning: boolean } }) => unknown,
+  ) => select({ message: { id: "m1" }, thread: { isRunning: mockIsRunning } }),
 }));
 
 import { SeparationCard, SeparationCardView } from "./SeparationCard";
@@ -73,6 +76,10 @@ function renderCard(
     </ChatHelpersProvider>,
   );
 }
+
+beforeEach(() => {
+  mockIsRunning = false;
+});
 
 afterEach(() => cleanup());
 
@@ -139,7 +146,20 @@ describe.skipIf(recorded === null)("the separation card", () => {
     expect(screen.queryByRole("button", { name: "Yes" })).toBeNull();
   });
 
-  it("leaves an open card to the composer dock and draws nothing in the thread", () => {
+  it("renders an open card inline when the turn is settled", () => {
+    render(
+      <ChatHelpersProvider value={chatHelpersFor(messages(PENDING))}>
+        <SeparationCard toolCallId={CALL_ID} />
+      </ChatHelpersProvider>,
+    );
+
+    expect(screen.getByTestId("separation-question")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Yes" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "No" })).toBeEnabled();
+  });
+
+  it("hides an open card while the turn is still running", () => {
+    mockIsRunning = true;
     const { container } = render(
       <ChatHelpersProvider value={chatHelpersFor(messages(PENDING))}>
         <SeparationCard toolCallId={CALL_ID} />

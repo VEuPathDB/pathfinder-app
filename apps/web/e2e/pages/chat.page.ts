@@ -17,7 +17,6 @@ const COMPOSER_BUDGET_MS = replayBudget(15_000, 60_000);
 
 export class ChatPage {
   readonly composer: Locator;
-  readonly dockedCard: Locator;
   readonly messageInput: Locator;
   readonly sendButton: Locator;
   readonly stopButton: Locator;
@@ -28,7 +27,6 @@ export class ChatPage {
   constructor(private page: Page) {
     this.conversationReads = conversationReadsInFlight(page);
     this.composer = page.getByTestId("message-composer");
-    this.dockedCard = this.composer.getByTestId("docked-card");
     this.messageInput = page.getByTestId("message-input");
     this.sendButton = page.getByTestId("send-button");
     this.stopButton = page.getByTestId("stop-button");
@@ -106,7 +104,7 @@ export class ChatPage {
 
   /** Approve the card that is waiting, and wait out the turn it resumes. */
   async approveCard() {
-    const card = this.dockedCard.getByTestId("approval-card");
+    const card = this.page.getByTestId("approval-card");
     const approve = card.getByRole("button", { name: "Approve", exact: true });
     await this.answerCard(() => approve.click());
   }
@@ -365,7 +363,7 @@ export class ChatPage {
   /** Answer every consult-carousel slide by picking its opening option,
    *  advancing with Next, and submitting on the last slide. */
   async answerConsultCarousel() {
-    const carousel = this.dockedCard.getByTestId("consult-carousel");
+    const carousel = this.page.getByTestId("consult-carousel");
     await expect(carousel).toBeVisible({ timeout: COMPOSER_BUDGET_MS });
     const slide = carousel.getByTestId("consult-slide");
     const submit = carousel.getByTestId("consult-submit");

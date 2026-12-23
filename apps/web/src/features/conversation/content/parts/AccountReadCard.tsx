@@ -1,12 +1,13 @@
 "use client";
 
-import { ShieldAlert } from "lucide-react";
 import { useId, useState, type ReactElement } from "react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { allowInThisConversation, setAlwaysAllowed } from "@/lib/api/accountReads";
+
+import { InlinePromptShell } from "../../thread/InlinePromptShell";
 
 export const ACCOUNT_READ_TOOL = "ask_to_read_the_account";
 
@@ -27,7 +28,7 @@ function AllowanceBox({
 }): ReactElement {
   const id = useId();
   return (
-    <div className="flex items-center gap-2 text-xs">
+    <div className="flex items-center gap-2 text-sm text-foreground">
       <Checkbox
         id={id}
         checked={checked}
@@ -59,31 +60,33 @@ export function AccountReadCard({
   };
 
   return (
-    <div
-      data-testid="account-read-card"
-      className="mt-3 space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3"
-    >
-      <p className="flex items-center gap-1.5 text-xs font-medium">
-        <ShieldAlert className="size-3.5 text-warning" aria-hidden />
+    <InlinePromptShell badge="Needs your approval" testId="account-read-card">
+      <p className="text-[0.9375rem] leading-snug font-semibold text-foreground">
         Let Strategist read your strategies, other conversations or gene sets?
       </p>
-      <p data-testid="account-read-what" className="text-xs text-muted-foreground">
+      <p
+        data-testid="account-read-what"
+        className="text-sm leading-relaxed text-muted-foreground"
+      >
         {what}
       </p>
-      <AllowanceBox
-        label="Always allow in this conversation"
-        checked={thisConversation}
-        onChange={setThisConversation}
-      />
-      <AllowanceBox
-        label="Always allow in all conversations"
-        checked={everyConversation}
-        onChange={setEveryConversation}
-      />
-      <div className="flex justify-end gap-2">
+      <div className="space-y-1.5">
+        <AllowanceBox
+          label="Always allow in this conversation"
+          checked={thisConversation}
+          onChange={setThisConversation}
+        />
+        <AllowanceBox
+          label="Always allow in all conversations"
+          checked={everyConversation}
+          onChange={setEveryConversation}
+        />
+      </div>
+      <div className="flex justify-end gap-2 pt-1">
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
+          className="text-muted-foreground hover:text-foreground"
           disabled={sending}
           onClick={() => onAnswer(false)}
         >
@@ -93,6 +96,6 @@ export function AccountReadCard({
           Allow
         </Button>
       </div>
-    </div>
+    </InlinePromptShell>
   );
 }

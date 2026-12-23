@@ -116,7 +116,7 @@ function ConsultUserToolPart({ toolCallId }: ToolPartProps) {
   );
 }
 
-// The separation card renders where its adoption call sits, the same way.
+// Pending and decided separation cards render inline where the adoption call sits.
 function AdoptSeparationToolPart({ toolCallId }: ToolPartProps) {
   return (
     <>

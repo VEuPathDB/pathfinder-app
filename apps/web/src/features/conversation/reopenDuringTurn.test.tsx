@@ -272,12 +272,12 @@ describe("a thread reopened while its turn runs", () => {
     renderThread();
 
     expect(await screen.findByText("build a kinase strategy")).toBeInTheDocument();
-    expect(screen.queryByTestId("docked-card")).toBeNull();
+    expect(screen.queryByTestId("consult-carousel")).toBeNull();
 
     releaseTail();
 
     expect(await screen.findByTestId("consult-recap")).toHaveTextContent(ANSWER);
-    expect(screen.queryByTestId("docked-card")).toBeNull();
+    expect(screen.queryByTestId("consult-carousel")).toBeNull();
   });
 
   it("refetches the snapshot when the tail answers 204 after a consult turn finished in flight", async () => {
@@ -372,7 +372,7 @@ describe("a thread reopened while its turn runs", () => {
     renderThread();
 
     expect(await screen.findByTestId("consult-recap")).toHaveTextContent(ANSWER);
-    expect(screen.queryByTestId("docked-card")).toBeNull();
+    expect(screen.queryByTestId("consult-carousel")).toBeNull();
     expect(snapshotCalls).toBe(2);
   });
 });

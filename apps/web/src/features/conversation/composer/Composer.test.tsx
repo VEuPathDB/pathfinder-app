@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
 import type { ReactNode } from "react";
 import type { UIMessage } from "ai";
@@ -458,25 +458,21 @@ function typeAndSend(value: string): void {
   fireEvent.click(screen.getByTestId("send-button"));
 }
 
-describe("a card waiting on the researcher docks on the composer", () => {
+describe("a card waiting on the researcher adjusts the composer", () => {
   beforeEach(() => {
     useConsultAnswersStore.setState({ byApprovalId: {} });
     useConsultDraftStore.setState({ byApprovalId: {} });
   });
 
-  it("shows the open card above an input that asks for the researcher's own answer", () => {
+  it("never docks an approval card and prompts for the researcher's own answer", () => {
     renderComposer(true, { messages: [DELETE_ASKS] });
-    const dock = screen.getByTestId("docked-card");
-    expect(screen.getByTestId("message-composer")).toContainElement(dock);
-    expect(within(dock).getByTestId("approval-card-title")).toHaveTextContent(
-      "Delete step needs your approval before it runs.",
-    );
+    expect(screen.queryByTestId("docked-card")).toBeNull();
     const input = screen.getByTestId("message-input");
     expect(input).toBeEnabled();
     expect(input).toHaveAttribute("placeholder", "Or type your own answer");
   });
 
-  it("docks nothing once the card is answered", () => {
+  it("restores the default placeholder once the card is answered", () => {
     renderComposer(true, {
       messages: [
         DELETE_ASKS,
@@ -590,7 +586,7 @@ describe("a card waiting on the researcher docks on the composer", () => {
     expect(screen.getByTestId("send-button")).toBeEnabled();
   });
 
-  it("hides the docked card while the thread is running", async () => {
+  it("restores the default placeholder while the thread is running", async () => {
     renderComposer(true, { hangingRuntime: true, messages: [DELETE_ASKS] });
     fireEvent.change(screen.getByTestId("message-input"), {
       target: { value: "still running" },
@@ -598,5 +594,9 @@ describe("a card waiting on the researcher docks on the composer", () => {
     fireEvent.click(screen.getByTestId("send-button"));
     await waitFor(() => expect(screen.getByTestId("stop-button")).toBeInTheDocument());
     expect(screen.queryByTestId("docked-card")).toBeNull();
+    expect(screen.getByTestId("message-input")).toHaveAttribute(
+      "placeholder",
+      "Ask about strategies, genes, or data... (try /help)",
+    );
   });
 });

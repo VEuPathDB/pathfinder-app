@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, MessageSquare, ShieldAlert, X } from "lucide-react";
+import { MessageSquare, X } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { ToolInput } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
 import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
+
+import { InlinePromptShell } from "./InlinePromptShell";
 
 export type ApprovalDecision = "pending" | "approved" | "denied" | "answered";
 
@@ -51,7 +53,7 @@ function Decision({
   );
 }
 
-/** The one bordered box the thread still draws, because the user must act. */
+/** Inline prompt card shown where a pending approval action sits. */
 export function ApprovalCard({
   prompt,
   input,
@@ -66,30 +68,27 @@ export function ApprovalCard({
     return <Decision decision={decision} subject={subject} />;
   }
   return (
-    <div
-      data-testid="approval-card"
-      className="mt-3 space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3"
-    >
+    <InlinePromptShell badge="Needs your approval" testId="approval-card">
       <p
         data-testid="approval-card-title"
-        className="flex items-center gap-1.5 text-xs font-medium"
+        className="text-[0.9375rem] leading-snug font-semibold text-foreground"
       >
-        <ShieldAlert className="size-3.5 text-warning" aria-hidden />
         {prompt}
       </p>
       {details === null ? null : (
         <div data-testid="approval-card-details">{details}</div>
       )}
       {showRaw && <ToolInput input={input} className="p-0" />}
-      <div data-testid="tool-approval-controls" className="flex justify-end gap-2">
+      <div data-testid="tool-approval-controls" className="flex justify-end gap-2 pt-1">
         <Button
           type="button"
           size="sm"
-          variant="outline"
+          variant="ghost"
+          className="text-muted-foreground hover:text-foreground"
           onClick={onDeny}
           data-testid="tool-approval-deny"
         >
-          <X className="mr-1 size-3.5" aria-hidden /> Deny
+          Deny
         </Button>
         <Button
           type="button"
@@ -97,9 +96,9 @@ export function ApprovalCard({
           onClick={onApprove}
           data-testid="tool-approval-approve"
         >
-          <Check className="mr-1 size-3.5" aria-hidden /> Approve
+          Approve
         </Button>
       </div>
-    </div>
+    </InlinePromptShell>
   );
 }
