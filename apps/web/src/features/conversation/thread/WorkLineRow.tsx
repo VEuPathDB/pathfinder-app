@@ -121,28 +121,34 @@ export function WorkLineRow({
   ) : null;
 
   const badgeText = canToggleLookup
-    ? formatLookupBadge(localSearches.length, related.length) || result
+    ? formatLookupBadge(
+        localSearches.length,
+        related.length,
+        activeSite?.isPortal !== true,
+      ) || result
     : research !== null
       ? formatResearchBadge(research)
       : inlineResult
         ? result
         : "";
 
+  const trailingTone =
+    status === "ok" || status === "running" || status === "corrected"
+      ? "text-muted-foreground"
+      : tone.result;
+
   const trailing =
     badgeText !== "" || statusBadge !== null ? (
       <>
+        {statusBadge}
         {badgeText !== "" && (
           <span
             data-testid="work-line-result"
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
-              tone.pill,
-            )}
+            className={cn("text-xs font-normal tabular-nums", trailingTone)}
           >
             {badgeText}
           </span>
         )}
-        {statusBadge}
       </>
     ) : null;
 

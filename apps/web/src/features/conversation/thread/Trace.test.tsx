@@ -454,7 +454,7 @@ describe("a group of a turn's work", () => {
     const local = screen.getByTestId("trace-row-local-searches");
     expect(local).toHaveTextContent("Predicted Signal Peptide");
     const otherSites = screen.getByTestId("trace-row-other-sites");
-    expect(otherSites).toHaveTextContent("Datasets on other sites (2)");
+    expect(otherSites).toHaveTextContent("Found 2 related datasets on other sites");
     expect(otherSites).toHaveTextContent("HostDB");
     expect(otherSites).not.toHaveTextContent("HostDB (Hosts)");
     expect(otherSites).toHaveTextContent(

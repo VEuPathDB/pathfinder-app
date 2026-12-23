@@ -6,8 +6,9 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 vi.mock("@assistant-ui/react", () => ({
-  useAuiState: (select: (s: { message: { id: string } }) => unknown) =>
-    select({ message: { id: "m1" } }),
+  useAuiState: (
+    select: (s: { message: { id: string }; thread: { isRunning: boolean } }) => unknown,
+  ) => select({ message: { id: "m1" }, thread: { isRunning: false } }),
 }));
 
 import { ChatHelpersProvider } from "../../runtime/chatHelpersContext";

@@ -74,8 +74,13 @@ export function RightRail({ source }: { source: RailSource }) {
           aria-orientation="vertical"
           aria-label="Resize panel"
           onMouseDown={startDragging}
-          className="relative w-px shrink-0 cursor-col-resize bg-border transition-colors after:absolute after:inset-y-0 after:-left-1.5 after:w-3 after:content-[''] hover:bg-primary/40"
-        />
+          className="group relative flex w-px shrink-0 cursor-col-resize items-center justify-center bg-border transition-colors after:absolute after:inset-y-0 after:-left-1.5 after:w-3 after:content-[''] hover:bg-primary/40"
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none z-10 h-10 w-1 rounded-full bg-border/80 transition-colors group-hover:bg-primary/60"
+          />
+        </div>
       )}
       <AnimatePresence initial={false}>
         {openPanel != null && (

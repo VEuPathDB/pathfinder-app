@@ -18,9 +18,9 @@ _REASON_SCHEMA: Final[dict[str, Any]] = {
     "maxLength": _REASON_LIMIT,
     "description": (
         "Short plain-English goal for the researcher, phrased as a concise action "
-        "(for example, 'Find secretion and localization gene searches', not "
-        "first-person 'I am ...'). Name real searches or biological goals, never "
-        "internal handles or jargon."
+        "(for example, 'Discover PlasmoDB searches for secretion and localization', "
+        "not first-person 'I am ...'). Use plain biological wording, never jargon "
+        "like 'gene-search criteria' or internal handles."
     ),
 }
 _ARGS: Final = TypeAdapter(dict[str, Any])

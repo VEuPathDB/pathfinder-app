@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { Shimmer } from "@/components/ai-elements/shimmer";
@@ -28,9 +28,9 @@ export function WorkLineToggle({
       aria-label={label}
       className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
     >
-      <ChevronRight
+      <ChevronDown
         strokeWidth={2.5}
-        className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
+        className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
       />
       {children}
     </button>
@@ -63,11 +63,20 @@ export function callCount(count: number): string {
   return count === 1 ? "1 call" : `${String(count)} calls`;
 }
 
-export function formatLookupBadge(localCount: number, otherCount: number): string {
+export function formatLookupBadge(
+  localCount: number,
+  otherCount: number,
+  linksToPortal = true,
+): string {
   const parts: string[] = [];
   if (localCount > 0) parts.push(`${localCount} ${countNoun("search", localCount)}`);
   if (otherCount > 0) {
-    parts.push(`${otherCount} ${countNoun("other site", otherCount)}`);
+    const noun = countNoun("dataset", otherCount);
+    parts.push(
+      linksToPortal
+        ? `+${otherCount} ${noun} on VEuPathDB`
+        : `+${otherCount} ${noun} on other sites`,
+    );
   }
   return parts.join(", ");
 }

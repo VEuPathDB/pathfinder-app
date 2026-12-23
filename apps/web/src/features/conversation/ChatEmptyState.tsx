@@ -62,7 +62,6 @@ export function ChatEmptyState({ assistantId }: { assistantId: string }) {
   return (
     <AuiIf condition={(s) => s.thread.isEmpty}>
       <div className="@container flex min-h-[55vh] flex-1 flex-col items-center justify-center px-4 py-8 text-center">
-        <EmptyStateCredits siteId={siteId} assistantId={assistantId} />
         {assistantId !== DEFAULT_ASSISTANT_ID && (
           <div
             data-testid="chat-assistant-label"
@@ -88,6 +87,7 @@ export function ChatEmptyState({ assistantId }: { assistantId: string }) {
             {choice.blurb(siteShortName(siteId))}
           </motion.p>
         )}
+        <EmptyStateCredits siteId={siteId} assistantId={assistantId} />
 
         {suggestions.length > 0 && (
           <div
@@ -190,7 +190,7 @@ function EmptyStateCreditsLoaded({
     return (
       <div
         data-testid="empty-state-credits"
-        className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success"
+        className="mt-2 inline-flex items-center gap-1.5 text-xs text-success"
       >
         <span>Using your own API key · Unlimited</span>
       </div>
@@ -204,16 +204,16 @@ function EmptyStateCreditsLoaded({
   const remaining = remainingCredits(used, limit);
   const toneClass =
     share >= 1
-      ? "border-destructive/30 bg-destructive/10 text-destructive"
+      ? "text-destructive"
       : share >= 0.8
-        ? "border-warning/30 bg-warning/10 text-warning"
-        : "border-border/70 bg-muted/50 text-foreground/80";
+        ? "text-warning"
+        : "text-muted-foreground";
 
   return (
     <div
       data-testid="empty-state-credits"
       className={cn(
-        "mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tabular-nums",
+        "mt-2 inline-flex items-center gap-1.5 text-xs tabular-nums",
         toneClass,
       )}
     >

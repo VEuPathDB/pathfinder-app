@@ -72,6 +72,11 @@ describe("scrollbars", () => {
     }
   }
 
+  it("uses a grabbable scrollbar track width", () => {
+    expect(ruleBody("  ::-webkit-scrollbar")).toMatch(/width:\s*12px;/);
+    expect(ruleBody("  ::-webkit-scrollbar")).toMatch(/height:\s*12px;/);
+  });
+
   it("gives Firefox a visible thumb through the standard properties", () => {
     const start = CSS.indexOf("@supports not selector(::-webkit-scrollbar)");
     expect(start).toBeGreaterThan(-1);
@@ -79,7 +84,7 @@ describe("scrollbars", () => {
     expect(block).toMatch(
       /scrollbar-color:\s*hsl\(var\(--muted-foreground\)\s*\/\s*[\d.]+\)\s+transparent;/,
     );
-    expect(block).toMatch(/scrollbar-width:\s*thin;/);
+    expect(block).toMatch(/scrollbar-width:\s*auto;/);
   });
 
   it("keeps the utility that hides a scrollbar on purpose", () => {

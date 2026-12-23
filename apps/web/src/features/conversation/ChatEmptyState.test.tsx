@@ -220,17 +220,25 @@ describe("ChatEmptyState", () => {
     );
   }
 
-  it("shows monthly credits remaining and reset date above the heading", async () => {
+  it("shows monthly credits remaining and reset date below the blurb", async () => {
     renderWithQuota({ openai: "deployment" });
-    expect(await screen.findByTestId("empty-state-credits")).toHaveTextContent(
+    const credits = await screen.findByTestId("empty-state-credits");
+    expect(credits).toHaveTextContent(
       "437 credits remaining this month · Resets Dec 1",
     );
+    const blurb = screen.getByTestId("chat-empty-blurb");
+    expect(
+      blurb.compareDocumentPosition(credits) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it("shows creditless unlimited billing above the heading on the researcher's key", async () => {
+  it("shows creditless unlimited billing below the blurb on the researcher's key", async () => {
     renderWithQuota({ openai: "user" });
-    expect(await screen.findByTestId("empty-state-credits")).toHaveTextContent(
-      "Using your own API key · Unlimited",
-    );
+    const credits = await screen.findByTestId("empty-state-credits");
+    expect(credits).toHaveTextContent("Using your own API key · Unlimited");
+    const blurb = screen.getByTestId("chat-empty-blurb");
+    expect(
+      blurb.compareDocumentPosition(credits) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

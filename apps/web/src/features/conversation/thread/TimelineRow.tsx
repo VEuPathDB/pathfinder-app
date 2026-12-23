@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { cn } from "@/lib/utils/cn";
@@ -81,13 +81,16 @@ export function TimelineRow({
       <div className={cn("min-w-0", hasSpine ? "pb-3" : "pb-0.5")}>
         <div className="flex min-h-7 w-full items-center gap-2">
           {onToggle === undefined ? (
-            <div className="flex min-h-7 min-w-0 flex-1 items-center gap-2 py-0.5">
+            <div className="flex min-h-7 min-w-0 flex-1 items-center gap-3 py-0.5">
               <span className="min-w-0 flex-1 text-sm leading-snug font-medium">
                 {title}
               </span>
               {hasTrail && (
-                <span className="flex shrink-0 items-center gap-2">{trailing}</span>
+                <span className="flex shrink-0 items-center justify-end gap-1.5 text-right">
+                  {trailing}
+                </span>
               )}
+              <span aria-hidden className="w-4 shrink-0" />
             </div>
           ) : (
             <button
@@ -95,20 +98,22 @@ export function TimelineRow({
               aria-expanded={open}
               aria-label={toggleAriaLabel}
               onClick={onToggle}
-              className="-ml-2 flex min-h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-0.5 text-left transition-colors hover:bg-muted/50"
+              className="-ml-2 flex min-h-7 min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-0.5 text-left transition-colors hover:bg-muted/50"
             >
               <span className="min-w-0 flex-1 text-sm leading-snug font-medium">
                 {title}
               </span>
               {hasTrail && (
-                <span className="flex shrink-0 items-center gap-2">{trailing}</span>
+                <span className="flex shrink-0 items-center justify-end gap-1.5 text-right">
+                  {trailing}
+                </span>
               )}
-              <ChevronRight
+              <ChevronDown
                 aria-hidden
                 strokeWidth={2.5}
                 className={cn(
                   "size-4 shrink-0 text-foreground/75 transition-transform",
-                  open && "rotate-90",
+                  open && "rotate-180",
                 )}
               />
             </button>

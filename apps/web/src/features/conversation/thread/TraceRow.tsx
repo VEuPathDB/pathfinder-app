@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import { ToolInput, ToolOutput } from "@/components/ai-elements/tool";
@@ -74,9 +74,9 @@ export function TraceRow({ row, nameFor }: TraceRowProps): ReactElement {
           aria-label="Raw"
           className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
         >
-          <ChevronRight
+          <ChevronDown
             strokeWidth={2.5}
-            className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
+            className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")}
           />
         </button>
       </div>

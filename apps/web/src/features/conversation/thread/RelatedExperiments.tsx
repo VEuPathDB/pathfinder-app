@@ -7,6 +7,7 @@ import { useState, type ReactElement } from "react";
 import { sitesOptions } from "@/lib/api/sites";
 import { resolveSite } from "@/lib/sites/currentSite";
 import { siteSearchUrl } from "@/lib/sites/siteAppUrl";
+import { countNoun } from "@/lib/utils/countNoun";
 import { useSessionStore } from "@/state/useSessionStore";
 
 import {
@@ -54,8 +55,8 @@ export function RelatedExperiments({
         >
           <h4 className="bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground/75">
             {siteLabel !== null && siteLabel !== ""
-              ? `${siteLabel} searches (${localSearches.length})`
-              : `Matching searches (${localSearches.length})`}
+              ? `Found ${localSearches.length} relevant ${siteLabel} ${countNoun("search", localSearches.length)}`
+              : `Found ${localSearches.length} relevant ${countNoun("search", localSearches.length)}`}
           </h4>
           <ol className="divide-y divide-border/50 text-sm text-foreground">
             {visibleLocal.map((match, idx) => (
@@ -102,7 +103,7 @@ export function RelatedExperiments({
           <div className="overflow-hidden rounded-md border border-border/60 bg-background">
             <div className="bg-muted/40 px-3 py-1.5">
               <h4 className="text-xs font-medium text-foreground/75">
-                {`Datasets on other sites (${experiments.length})`}
+                {`Found ${experiments.length} related ${countNoun("dataset", experiments.length)} on other sites`}
               </h4>
               <p className="mt-0.5 text-xs text-foreground/75">
                 To take advantage of similar datasets across sites, start a conversation

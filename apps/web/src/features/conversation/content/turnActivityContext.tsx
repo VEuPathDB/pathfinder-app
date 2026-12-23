@@ -2,8 +2,6 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-import { countNoun } from "@/lib/utils/countNoun";
-
 import { protocolPart, type StructuralPart } from "../parts";
 
 export interface TurnActivityState {
@@ -27,8 +25,8 @@ export interface TurnActivitySummary {
 export function summarizeTurnActivity(
   content: readonly StructuralPart[],
 ): TurnActivitySummary {
-  let workCount = 0;
-  let thoughtCount = 0;
+  let hasWork = false;
+  let hasThought = false;
   let hasReply = false;
 
   for (const part of content) {
@@ -46,7 +44,7 @@ export function summarizeTurnActivity(
       typeof part.text === "string" &&
       part.text.trim() !== ""
     ) {
-      thoughtCount += 1;
+      hasThought = true;
     } else if (
       type === "data-work-lines" &&
       data !== null &&
@@ -54,19 +52,11 @@ export function summarizeTurnActivity(
       "lines" in data
     ) {
       const lines = (data as { lines?: unknown }).lines;
-      if (Array.isArray(lines)) workCount += lines.length;
+      if (Array.isArray(lines) && lines.length > 0) hasWork = true;
     }
   }
 
-  const hasTrace = workCount > 0 || thoughtCount > 0;
-  const segments: string[] = [];
-  if (workCount > 0) segments.push(`${workCount} ${countNoun("step", workCount)}`);
-  if (thoughtCount > 0) {
-    segments.push(`${thoughtCount} ${countNoun("thought", thoughtCount)}`);
-  }
-  const label =
-    segments.length > 0 ? `Show work · ${segments.join(" · ")}` : "Show work";
-  return { hasTrace, hasReply, label };
+  return { hasTrace: hasWork || hasThought, hasReply, label: "Show activity" };
 }
 
 export function CollapsibleTraceItem({

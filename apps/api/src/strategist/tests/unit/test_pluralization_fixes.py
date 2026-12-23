@@ -16,7 +16,8 @@ from strategist.tests.unit.ai.tools.conftest import summary_chunks
 def test_memory_recalled_return_pluralizes_memory() -> None:
     empty = recalled_return(lead_run_context(tool_call_id="c1"), [])
     [chunk] = summary_chunks(list(empty.metadata or []))
-    assert chunk.data["result"] == "0 memories"
+    assert chunk.data["result"] == "No matching memories"
+    assert chunk.data["status"] == "ok"
 
 
 def test_domain_and_service_pluralizers_handle_y_and_ch() -> None:

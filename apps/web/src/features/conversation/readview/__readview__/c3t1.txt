@@ -1,6 +1,6 @@
 Genes in Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 and a signal peptide.
 [Copy] | [Edit]
-[Show work · 15 steps · 10 thoughts]
+[Hide activity]
 [Constructing strategy for ToxoDB]
 I need to identify the site, specifically if it's ToxoDB, but it's currently unspecified. I should record the types of records and searches involved. It might be worthwhile to check the current strategy first before moving forward. The user is asking to build a strategy based on specific criteria. I'll also need to search for names on the current site to determine if it's possibly the ToxoDB site and gather the relevant record types.
 Read the record types | 24 record types
@@ -8,30 +8,30 @@ Identify gene record type on this site
 [Searching ToxoDB for genes]
 I think I’m looking into ToxoDB since I'm focused on the target Toxo genes. I should explore my search options further. I need to check for an organism search and see if there’s a way to find SignalP and ortholog information. This could definitely help me narrow down my search and get more targeted results for what I'm studying! Let's dig into those resources and see what I can find.
 [Explored available searches | 2 lookups]
-[Looked up searches on ToxoDB for genes from Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 | 10 searches, 1 other site]
+[Looked up searches on ToxoDB for genes from Toxoplasma gondii ME49 with orthologs in Plasmodium falciparum 3D7 | 10 searches, +1 dataset on VEuPathDB]
 Find organism filter and ortholog gene searches
-Matching searches (10)
+Found 10 relevant searches
 1. | Transform by Orthology
 2. | T. gondii ME49 Stage-specific RNA-sequencing in Toxoplasma gondii RNA-Seq (percentile)
 3. | T. gondii ME49 Full life-cycle transcriptome of T. gondii changes in sense and antisense transcripts
 4. | T. gondii ME49 Full life-cycle transcriptome of T. gondii RNA-Seq (percentile)
 5. | T. gondii ME49 Comparative proteomics of 4 SAG1 KO clones by iTop3 Proteomics (direct confidence comparison)
 [Show all 10 searches]
-Datasets on other sites (1)
+Found 1 related dataset on other sites
 To take advantage of similar datasets across sites, start a conversation in VEuPathDB Strategist.
 Site | Dataset
 PlasmoDB | Gene ID Mapping File (VEuPathDB) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_ec4e781af7>
 Plasmodium berghei ANKA and 11 more | Genomes and Annotation
-[Looked up searches on ToxoDB for signal peptide prediction | 10 searches, 1 other site]
+[Looked up searches on ToxoDB for signal peptide prediction | 10 searches, +1 dataset on VEuPathDB]
 Find signal peptide gene search
-Matching searches (10)
+Found 10 relevant searches
 1. | Predicted Signal Peptide
 2. | AlphaFold Predictions
 3. | Epitope Presence (IEDB)
 4. | Transmembrane Domain Count
 5. | TgPRU delta KU80 Nanopore RNA-Seq
 [Show all 10 searches]
-Datasets on other sites (1)
+Found 1 related dataset on other sites
 To take advantage of similar datasets across sites, start a conversation in VEuPathDB Strategist.
 Site | Dataset
 PlasmoDB | HT motif for protein export to the erythrocyte membrane. (Kasturi Haldar) <https://qa.plasmodb.org/plasmo.qa/app/record/dataset/DS_619dc832de>

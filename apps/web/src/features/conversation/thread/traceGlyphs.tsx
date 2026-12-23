@@ -163,51 +163,42 @@ export interface LineTone {
   mark: string;
   text: string;
   result: string;
-  pill: string;
 }
 
 const PLAIN = "text-foreground";
 const READABLE = "text-foreground/80";
 const MUTED = "text-muted-foreground";
-const NEUTRAL_PILL = "bg-muted text-foreground/80";
-const WARN_PILL = "bg-warning/15 text-warning";
-const ERROR_PILL = "bg-destructive/15 text-destructive";
 
 export const LINE_TONES: Record<ShownStatus, LineTone> = {
   running: {
     mark: "animate-pulse text-primary",
     text: PLAIN,
     result: READABLE,
-    pill: NEUTRAL_PILL,
   },
   waiting: {
     mark: "animate-pulse text-warning",
     text: PLAIN,
     result: READABLE,
-    pill: WARN_PILL,
   },
-  ok: { mark: "text-foreground/65", text: PLAIN, result: READABLE, pill: NEUTRAL_PILL },
-  empty: { mark: "text-warning", text: PLAIN, result: "text-warning", pill: WARN_PILL },
-  warn: { mark: "text-warning", text: PLAIN, result: "text-warning", pill: WARN_PILL },
+  ok: { mark: "text-foreground/65", text: PLAIN, result: READABLE },
+  empty: { mark: "text-warning", text: PLAIN, result: "text-warning" },
+  warn: { mark: "text-warning", text: PLAIN, result: "text-warning" },
   corrected: {
     mark: "text-foreground/75",
     text: PLAIN,
     result: READABLE,
-    pill: NEUTRAL_PILL,
   },
   failed: {
     mark: "text-destructive",
     text: "text-destructive",
     result: "text-destructive",
-    pill: ERROR_PILL,
   },
   declined: {
     mark: "text-warning",
     text: "text-warning",
     result: "text-warning",
-    pill: WARN_PILL,
   },
-  stopped: { mark: MUTED, text: MUTED, result: MUTED, pill: NEUTRAL_PILL },
+  stopped: { mark: MUTED, text: MUTED, result: MUTED },
 };
 
 export const TIMELINE_TONES: Record<ShownStatus, TimelineNodeTone> = {

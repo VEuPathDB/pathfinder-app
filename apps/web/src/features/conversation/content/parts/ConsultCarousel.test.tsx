@@ -19,9 +19,12 @@ import { ConsultRecord } from "./ConsultRecap";
 import { EMPTY_DRAFT } from "./consultDraft";
 import { findPendingConsult, type PendingConsult } from "./consultData";
 
+let mockIsRunning = false;
+
 vi.mock("@assistant-ui/react", () => ({
-  useAuiState: (select: (s: { message: { id: string } }) => unknown) =>
-    select({ message: { id: "m1" } }),
+  useAuiState: (
+    select: (s: { message: { id: string }; thread: { isRunning: boolean } }) => unknown,
+  ) => select({ message: { id: "m1" }, thread: { isRunning: mockIsRunning } }),
 }));
 
 const COMBINE_PROMPT = "How should I combine the two gene sets?";
@@ -123,7 +126,24 @@ describe("a consult the researcher answered by typing", () => {
 });
 
 describe("an open consult in the thread", () => {
-  it("draws nothing there, because the composer docks it", () => {
+  beforeEach(() => {
+    mockIsRunning = false;
+  });
+
+  it("renders inline in the message thread when the turn is settled", () => {
+    render(
+      <ChatHelpersProvider value={{ ...chatStub(), messages: [pendingMessage()] }}>
+        <ConsultRecord toolCallId="call_kQ8zvR2mTf" />
+      </ChatHelpersProvider>,
+    );
+
+    expect(screen.getByTestId("consult-carousel")).toBeInTheDocument();
+    expect(screen.getByTestId("consult-slide")).toHaveTextContent(COMBINE_PROMPT);
+    expect(screen.getByTestId("consult-place")).toHaveTextContent("1 of 2");
+  });
+
+  it("hides the inline card while the thread is still running", () => {
+    mockIsRunning = true;
     const { container } = render(
       <ChatHelpersProvider value={{ ...chatStub(), messages: [pendingMessage()] }}>
         <ConsultRecord toolCallId="call_kQ8zvR2mTf" />
@@ -251,7 +271,7 @@ describe("the consult card can be skipped", () => {
     const addToolApprovalResponse = vi.fn();
     renderCarousel({ ...chatStub(), addToolApprovalResponse });
 
-    fireEvent.click(screen.getByRole("button", { name: "Skip these questions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
 
     expect(addToolApprovalResponse.mock.calls).toEqual([
       [{ id: "approval-1", approved: false, reason: CONSULT_SKIP_REASON }],
@@ -323,9 +343,7 @@ describe("one-click recommended defaults", () => {
 
   it("hides Use recommended when an unanswered question has no recommended default", () => {
     renderCarousel();
-    expect(screen.getByTestId("consult-skip")).toHaveTextContent(
-      "Skip these questions",
-    );
+    expect(screen.getByTestId("consult-skip")).toHaveTextContent("Skip");
     expect(screen.queryByTestId("consult-use-recommended")).toBe(null);
   });
 

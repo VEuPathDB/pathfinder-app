@@ -404,8 +404,8 @@
   }
 
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 12px;
+    height: 12px;
   }
 
   ::-webkit-scrollbar-track {
@@ -414,17 +414,21 @@
 
   ::-webkit-scrollbar-thumb {
     background: hsl(var(--muted-foreground) / 0.75);
+    background-clip: content-box;
+    border: 3px solid transparent;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.9);
+    background-clip: content-box;
+    border: 2px solid transparent;
   }
 
   @supports not selector(::-webkit-scrollbar) {
     * {
       scrollbar-color: hsl(var(--muted-foreground) / 0.75) transparent;
-      scrollbar-width: thin;
+      scrollbar-width: auto;
     }
   }
 

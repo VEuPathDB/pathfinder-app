@@ -142,9 +142,9 @@ def recalled_return(
     return with_summary(
         found,
         action="Searched memories",
-        result=count_noun(len(found), "memory"),
+        result=count_noun(len(found), "memory") if found else "No matching memories",
         ctx=ctx,
-        status="ok" if found else "empty",
+        status="ok",
     )
 
 

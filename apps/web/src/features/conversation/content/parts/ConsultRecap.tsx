@@ -8,6 +8,7 @@ import type { UserQuestionAnswer } from "@strategist/shared/generated/types/User
 
 import { useChatHelpers } from "../../runtime/chatHelpersContext";
 import { answeredInALaterMessage, isOpenCard } from "./cardAnswers";
+import { ConsultCarousel } from "./ConsultCarousel";
 import {
   type ConsultRecap,
   findConsultRecap,
@@ -15,14 +16,30 @@ import {
   findSkippedConsult,
   isConsultCall,
 } from "./consultData";
+import { draftForApproval, useConsultDraftStore } from "./useConsultDraftStore";
 
 export function ConsultRecord({ toolCallId }: { toolCallId: string }) {
   const currentId = useAuiState((s) => s.message.id);
+  const isRunning = useAuiState((s) => s.thread.isRunning);
   const chat = useChatHelpers();
+  const drafts = useConsultDraftStore((s) => s.byApprovalId);
+  const setDraft = useConsultDraftStore((s) => s.setDraft);
   const message = chat.messages.find((m) => m.id === currentId);
   if (message?.role !== "assistant") return null;
   if (message.parts.find(isConsultCall)?.toolCallId !== toolCallId) return null;
-  if (isOpenCard(chat.messages, toolCallId)) return null;
+  if (isOpenCard(chat.messages, toolCallId)) {
+    if (isRunning) return null;
+    const pending = findPendingConsult(message);
+    if (pending === null || pending.questions.length === 0) return null;
+    return (
+      <ConsultCarousel
+        pending={pending}
+        chat={chat}
+        draft={draftForApproval(drafts, pending.approvalId)}
+        onDraft={(next) => setDraft(pending.approvalId, next)}
+      />
+    );
+  }
   const skipped = findSkippedConsult(message, chat.messages);
   if (skipped !== null) {
     return <ConsultSkippedView questions={skipped} />;
@@ -56,10 +73,10 @@ export function ConsultRecapView({ recap }: { recap: ConsultRecap }) {
   return (
     <div
       data-testid="consult-recap"
-      className="space-y-2.5 rounded-xl border border-border bg-card p-4"
+      className="space-y-2.5 rounded-xl border border-border/80 bg-muted/25 px-4 py-3"
     >
-      <div className="flex items-center gap-2 text-sm font-medium">
-        <HelpCircle className="size-4 text-muted-foreground" aria-hidden />
+      <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <HelpCircle className="size-3.5" aria-hidden />
         Your answers
       </div>
       <ul data-testid="consult-recap-pairs" className="space-y-3 text-sm">

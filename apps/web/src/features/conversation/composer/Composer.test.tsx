@@ -18,6 +18,8 @@ vi.mock("next/navigation", () => ({
 import { authStatusOptions } from "@/lib/api/veupathdb-auth";
 import { createTestWrapper } from "@/lib/query/testing";
 import { useConsultAnswersStore } from "@/state/useConsultAnswersStore";
+
+import { useConsultDraftStore } from "../content/parts/useConsultDraftStore";
 import { useSessionStore } from "@/state/useSessionStore";
 import {
   ChatHelpersProvider,
@@ -459,6 +461,7 @@ function typeAndSend(value: string): void {
 describe("a card waiting on the researcher docks on the composer", () => {
   beforeEach(() => {
     useConsultAnswersStore.setState({ byApprovalId: {} });
+    useConsultDraftStore.setState({ byApprovalId: {} });
   });
 
   it("shows the open card above an input that asks for the researcher's own answer", () => {
@@ -487,12 +490,13 @@ describe("a card waiting on the researcher docks on the composer", () => {
     );
   });
 
-  it("shows a consult one question at a time and names its place", () => {
+  it("does not dock a consult card above the composer because it renders inline", () => {
     renderComposer(true, { messages: [CONSULT_ASKS] });
-    const dock = screen.getByTestId("docked-card");
-    expect(within(dock).getByTestId("consult-slide")).toHaveTextContent(COMBINE_PROMPT);
-    expect(within(dock).getByTestId("consult-place")).toHaveTextContent("1 of 2");
-    expect(within(dock).queryByText(ELSE_PROMPT)).toBeNull();
+    expect(screen.queryByTestId("docked-card")).toBeNull();
+    expect(screen.getByTestId("message-input")).toHaveAttribute(
+      "placeholder",
+      "Or type your own answer",
+    );
   });
 
   it("answers the current consult question with the typed words and sends no message", async () => {
@@ -502,10 +506,9 @@ describe("a card waiting on the researcher docks on the composer", () => {
 
     typeAndSend("Intersect, syntenic orthologs only");
 
-    const dock = screen.getByTestId("docked-card");
-    expect(await within(dock).findByTestId("consult-place")).toHaveTextContent(
-      "2 of 2",
-    );
+    expect(
+      useConsultDraftStore.getState().byApprovalId["approval-consult"]?.index,
+    ).toBe(1);
     expect(screen.getByTestId("message-input")).toHaveValue("");
     expect(respond).not.toHaveBeenCalled();
 
@@ -537,8 +540,8 @@ describe("a card waiting on the researcher docks on the composer", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(
-      await within(screen.getByTestId("docked-card")).findByTestId("consult-place"),
-    ).toHaveTextContent("2 of 2");
+      useConsultDraftStore.getState().byApprovalId["approval-consult"]?.index,
+    ).toBe(1);
     expect(runCalls).toBe(0);
   });
 
@@ -549,8 +552,8 @@ describe("a card waiting on the researcher docks on the composer", () => {
     typeAndSend("/clear");
 
     expect(
-      within(screen.getByTestId("docked-card")).getByTestId("consult-place"),
-    ).toHaveTextContent("1 of 2");
+      useConsultDraftStore.getState().byApprovalId["approval-consult"]?.index ?? 0,
+    ).toBe(0);
     expect(useConsultAnswersStore.getState().byApprovalId).toEqual({});
     expect(respond).not.toHaveBeenCalled();
   });

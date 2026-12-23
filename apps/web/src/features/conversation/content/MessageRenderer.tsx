@@ -10,7 +10,7 @@ import {
 } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
-import { Check, ChevronRight, Copy, Pencil, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Pencil, X } from "lucide-react";
 import { useState } from "react";
 
 import { BranchMessageAction } from "./BranchMessageAction";
@@ -106,8 +106,7 @@ function ToolApprovalPart({ toolCallId }: ToolPartProps) {
   return <ToolApprovalControls toolCallId={toolCallId} />;
 }
 
-// An answered card renders its record where its tool part sits; an open card
-// docks on the composer.
+// Pending and answered consult cards render inline where the tool part sits.
 function ConsultUserToolPart({ toolCallId }: ToolPartProps) {
   return (
     <>
@@ -243,15 +242,15 @@ export function AssistantMessage() {
               onClick={() => setActivityOpen(!activityOpen)}
               className="inline-flex h-8 w-fit items-center gap-2 rounded-md px-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted/50 hover:text-foreground"
             >
-              <ChevronRight
+              <ChevronDown
                 aria-hidden
                 strokeWidth={2.5}
                 className={cn(
                   "size-4 shrink-0 text-foreground/75 transition-transform",
-                  activityOpen && "rotate-90",
+                  activityOpen && "rotate-180",
                 )}
               />
-              <span>{activity.label}</span>
+              <span>{activityOpen ? "Hide activity" : activity.label}</span>
             </button>
           )}
           <TurnActivityProvider value={{ collapsed: collapsible && !activityOpen }}>
