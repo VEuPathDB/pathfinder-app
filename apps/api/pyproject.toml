@@ -1,6 +1,6 @@
 [project]
 name = "strategist-api"
-version = "0.9.1a75"
+version = "0.9.1a76"
 description = "VEuPathDB Strategy Builder Chatbot API"
 requires-python = ">=3.14"
 dependencies = [
@@ -15,8 +15,8 @@ dependencies = [
     "httpx>=0.28.1",
     "pydantic-ai>=2.63.0,<3",
     "fastmcp-slim[server]>=3.3.0,<4",
-    "langgraph==1.2.14",
-    "langgraph-checkpoint-postgres==3.1.3", # CVE-2026-115883
+    "langgraph==1.3.6",
+    "langgraph-checkpoint-postgres==3.3.0", # CVE-2026-115883, PYSEC-2026-4403..4406
     "psycopg[binary]>=3.2.0",
     "langfuse>=4.0.0",
     "opentelemetry-sdk>=1.44.0",
@@ -46,8 +46,8 @@ constraint-dependencies = [
     "aiohttp>=3.14.0",  # CVE-2026-34993, CVE-2026-47265
     "click>=8.3.3",  # PYSEC-2026-2132
     "cryptography>=50.0.0",  # PYSEC-2026-3552/3553/3554, GHSA-537c-gmf6-5ccf
-    "langgraph-sdk>=0.4.6",  # PYSEC-2026-2194, PYSEC-2026-2575, CVE-2026-118667
-    "langsmith>=0.8.18",  # GHSA-f4xh-w4cj-qxq8
+    "langgraph-sdk>=0.4.16",  # PYSEC-2026-2194, PYSEC-2026-2575, CVE-2026-118667, PYSEC-2026-4403..4406
+    "langsmith>=0.16.11",  # GHSA-f4xh-w4cj-qxq8, PYSEC-2026-4403..4406
     "mako>=1.4.2",  # GHSA-5639-2j2p-m4mx
     "mcp>=1.28.1,<2",  # PYSEC-2026-3481/3482/3483; the served-tools and http tests import mcp.types on the mcp 1 shapes
     "msgpack>=1.2.3",  # PYSEC-2026-3625
@@ -57,7 +57,7 @@ constraint-dependencies = [
     "docutils>=0.23.1",  # CVE-2026-144963, CVE-2026-144966
 ]
 [tool.uv.sources]
-assistant-core = { git = "https://github.com/VEuPathDB/ai-assistant-platform", subdirectory = "packages/assistant-core", tag = "v0.9.0b30" }
+assistant-core = { git = "https://github.com/VEuPathDB/ai-assistant-platform", subdirectory = "packages/assistant-core", tag = "v0.9.0b31" }
 veupathdb-py = { git = "https://github.com/VEuPathDB/ai-veupathdb-client", tag = "v0.9.0b40" }
 veupathdb-mcp = { git = "https://github.com/VEuPathDB/ai-wdk-mcp", tag = "v0.9.0-b59" }
 veupathdb-mcp-conformance = { git = "https://github.com/VEuPathDB/ai-assistant-platform", subdirectory = "packages/mcp-conformance", tag = "v0.9.0b21" }
