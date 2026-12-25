@@ -90,10 +90,27 @@ export function readChartTokens(): ChartTokens {
 }
 
 let themeVersion = 0;
+let lastObservedSig = "";
 const themeListeners = new Set<() => void>();
 let rootObserver: MutationObserver | null = null;
 let cachedSignature = "";
 let cachedTokens: ChartTokens = CHART_TOKEN_FALLBACKS;
+
+function visualThemeSignature(): string {
+  if (typeof document === "undefined") return "";
+  const root = document.documentElement;
+  const style = root.style;
+  return [
+    root.getAttribute("data-theme") ?? "",
+    root.getAttribute("data-contrast") ?? "",
+    root.getAttribute("data-palette") ?? "",
+    style.fontSize,
+    style.getPropertyValue("--chart-positive"),
+    style.getPropertyValue("--chart-negative"),
+    style.getPropertyValue("--chart-1"),
+    style.getPropertyValue("--primary"),
+  ].join("|");
+}
 
 function subscribeThemeChanges(listener: () => void): () => void {
   themeListeners.add(listener);
@@ -102,7 +119,11 @@ function subscribeThemeChanges(listener: () => void): () => void {
     typeof MutationObserver !== "undefined" &&
     rootObserver === null
   ) {
+    lastObservedSig = visualThemeSignature();
     rootObserver = new MutationObserver(() => {
+      const nextSig = visualThemeSignature();
+      if (nextSig === lastObservedSig) return;
+      lastObservedSig = nextSig;
       themeVersion += 1;
       for (const fn of themeListeners) fn();
     });
@@ -129,20 +150,7 @@ function getServerThemeVersion(): number {
 }
 
 function themeSignature(): string {
-  if (typeof document === "undefined") return "";
-  const root = document.documentElement;
-  const style = root.style;
-  return [
-    String(themeVersion),
-    root.getAttribute("data-theme") ?? "",
-    root.getAttribute("data-contrast") ?? "",
-    root.getAttribute("data-palette") ?? "",
-    style.fontSize,
-    style.getPropertyValue("--chart-positive"),
-    style.getPropertyValue("--chart-negative"),
-    style.getPropertyValue("--chart-1"),
-    style.getPropertyValue("--primary"),
-  ].join("|");
+  return `${String(themeVersion)}|${visualThemeSignature()}`;
 }
 
 function getCachedChartTokens(): ChartTokens {

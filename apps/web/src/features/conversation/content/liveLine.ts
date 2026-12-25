@@ -33,14 +33,23 @@ function turnStatusData(part: StructuralPart): TurnStatusPayload | null {
 }
 
 function statusLabel(content: readonly LivePart[]): string {
-  const said: string[] = [];
-  for (const part of content) {
+  let depth = 0;
+  for (let i = content.length - 1; i >= 0; i -= 1) {
+    const part = content[i];
+    if (part === undefined || part.type === "text" || part.type === "reasoning") {
+      continue;
+    }
     const data = turnStatusData(part);
     if (data === null) continue;
-    if (data.label.length === 0) said.pop();
-    else said.push(data.label);
+    if (data.label.length === 0) {
+      depth += 1;
+    } else if (depth === 0) {
+      return data.label;
+    } else {
+      depth -= 1;
+    }
   }
-  return said.at(-1) ?? THINKING_LABEL;
+  return THINKING_LABEL;
 }
 
 function streamsLast(content: readonly LivePart[], type: string): boolean {
@@ -50,11 +59,19 @@ function streamsLast(content: readonly LivePart[], type: string): boolean {
 }
 
 function aWorkLineRuns(content: readonly LivePart[]): boolean {
-  return content.some(
-    (part) =>
+  for (let i = content.length - 1; i >= 0; i -= 1) {
+    const part = content[i];
+    if (part === undefined || part.type === "text" || part.type === "reasoning") {
+      continue;
+    }
+    if (
       protocolPart(part).type === "data-work-lines" &&
-      linesOf(part.data).some((line) => line.status === "running"),
-  );
+      linesOf(part.data).some((line) => line.status === "running")
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function liveLineOf(m: LiveMessage | undefined): LiveLine {

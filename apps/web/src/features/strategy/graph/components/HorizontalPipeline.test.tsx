@@ -101,4 +101,16 @@ describe("HorizontalPipeline", () => {
       expect(screen.queryByTestId("horizontal-nested-expanded")).toBeNull();
     });
   });
+
+  it("uses the record type noun on nested branches instead of hardcoding genes", () => {
+    const compoundStrategy: Strategy = {
+      ...NESTED_STRATEGY,
+      recordType: "compound",
+      steps: NESTED_STRATEGY.steps.map((s) => ({ ...s, recordType: "compound" })),
+    };
+    render(<HorizontalPipeline strategy={compoundStrategy} />);
+    expect(screen.getByTestId("horizontal-nested-toggle")).toHaveTextContent(
+      "450 compounds",
+    );
+  });
 });

@@ -305,4 +305,20 @@ describe("buildPipelineStages", () => {
       expect(rootStage.isSavedSubstrategy).toBe(false);
     }
   });
+
+  it("keeps shared diamond inputs in both branches and flips RMINUS operands", () => {
+    const steps = [
+      search("shared", "Shared"),
+      search("a", "A"),
+      search("b", "B"),
+      combine("left", "UNION", "a", "shared"),
+      combine("right", "RMINUS", "b", "shared"),
+      combine("root", "INTERSECT", "left", "right"),
+    ];
+
+    const root = buildStrategyTree(steps, "root")[0];
+    expect(root?.children[0]?.children.map((n) => n.step.id)).toEqual(["a", "shared"]);
+    expect(root?.children[1]?.children.map((n) => n.step.id)).toEqual(["b", "shared"]);
+    expect(root?.step.operandNames).toEqual(["(A ∪ Shared)", "(Shared - B)"]);
+  });
 });

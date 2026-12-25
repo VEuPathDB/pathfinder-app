@@ -3,6 +3,7 @@
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import type { UIMessage } from "ai";
+import dynamic from "next/dynamic";
 import { redirect } from "next/navigation";
 import { useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -31,10 +32,15 @@ import { RailToggle } from "./rail/RailToggle";
 import { RightRail } from "./rail/RightRail";
 import { useOwnerRailSource } from "./rail/useOwnerRailSource";
 import { useStrategyStepSelection } from "./rail/useStrategyStepSelection";
-import { GeneResultsTab } from "./results/GeneResultsTab";
-import { GenomeViewTab } from "./results/GenomeViewTab";
 import { ChatHelpersProvider } from "./runtime/chatHelpersContext";
 import { useChatRuntime } from "./runtime/useChatRuntime";
+
+const GeneResultsTab = dynamic(() =>
+  import("./results/GeneResultsTab").then((module) => module.GeneResultsTab),
+);
+const GenomeViewTab = dynamic(() =>
+  import("./results/GenomeViewTab").then((module) => module.GenomeViewTab),
+);
 
 export function ChatView({
   conversationId,
@@ -56,7 +62,7 @@ export function ChatView({
   const detailQuery = useConversationDetail(conversationId);
   const messagesQuery = useQuery({
     ...conversationSnapshotOptions(conversationId),
-    enabled: !mountedAsDraft && detailQuery.data != null,
+    enabled: !mountedAsDraft,
   });
 
   if (!mountedAsDraft && detailQuery.isFetched && detailQuery.data === null) {

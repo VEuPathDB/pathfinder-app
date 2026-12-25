@@ -24,9 +24,11 @@ export interface ExhibitNote {
   body: ReactNode;
 }
 
-interface ExhibitTableProps {
+interface ExhibitTableProps<T = unknown> {
   columns: readonly ExhibitColumn[];
-  rows: readonly ExhibitRow[];
+  rows?: readonly ExhibitRow[];
+  items?: readonly T[];
+  renderRow?: (item: T, index: number) => ExhibitRow;
   /** Read under the table, the way a paper's table notes are. */
   notes?: readonly ExhibitNote[];
   testId?: string;
@@ -42,19 +44,31 @@ function align(column: ExhibitColumn): string {
 
 /** A table in the reading flow of a paper: rules above the head, under it and
  * under the body, no rules between columns, and the numbers in the body font. */
-export function ExhibitTable({
+export function ExhibitTable<T = unknown>({
   columns,
-  rows,
+  rows = [],
+  items,
+  renderRow,
   notes = [],
   testId,
   pageSize,
-}: ExhibitTableProps): ReactElement {
+}: ExhibitTableProps<T>): ReactElement {
   const [page, setPage] = useState(0);
-  const size = pageSize ?? rows.length;
-  const pages = Math.max(1, Math.ceil(rows.length / Math.max(size, 1)));
+  const total =
+    items !== undefined && renderRow !== undefined ? items.length : rows.length;
+  const size = pageSize ?? total;
+  const pages = Math.max(1, Math.ceil(total / Math.max(size, 1)));
   const current = Math.min(page, pages - 1);
+  const start = current * size;
+  const end = (current + 1) * size;
   const shown =
-    pageSize === undefined ? rows : rows.slice(current * size, (current + 1) * size);
+    items !== undefined && renderRow !== undefined
+      ? (pageSize === undefined ? items : items.slice(start, end)).map((item, i) =>
+          renderRow(item, (pageSize === undefined ? 0 : start) + i),
+        )
+      : pageSize === undefined
+        ? rows
+        : rows.slice(start, end);
   return (
     <div>
       <div
@@ -99,9 +113,8 @@ export function ExhibitTable({
           className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground"
         >
           <span className="tabular-nums">
-            {(current * size + 1).toLocaleString()}-
-            {Math.min((current + 1) * size, rows.length).toLocaleString()} of{" "}
-            {rows.length.toLocaleString()}
+            {(start + 1).toLocaleString()}-{Math.min(end, total).toLocaleString()} of{" "}
+            {total.toLocaleString()}
           </span>
           <Button
             type="button"

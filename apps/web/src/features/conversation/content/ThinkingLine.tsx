@@ -5,11 +5,17 @@ import {
   useAuiState,
   type ReasoningMessagePartComponent,
 } from "@assistant-ui/react";
+import dynamic from "next/dynamic";
 import { useState, type ReactElement } from "react";
 import { z } from "zod";
 
-import { MessageResponse } from "@/components/ai-elements/message";
 import { textOnlyRemarkPlugins } from "@/lib/markdown/htmlAsText";
+
+const MessageResponse = dynamic(() =>
+  import("@/components/ai-elements/message-response").then(
+    (module) => module.MessageResponse,
+  ),
+);
 
 import { TimelineRow } from "../thread/TimelineRow";
 import { selectThoughtLive, THINKING_LABEL } from "./liveLine";

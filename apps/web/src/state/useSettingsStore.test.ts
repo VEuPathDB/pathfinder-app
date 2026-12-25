@@ -182,6 +182,23 @@ describe("state/useSettingsStore", () => {
     expect(s.firstRunHintDismissed).toBe(true);
   });
 
+  it("ignores corrupt persisted settings instead of throwing", async () => {
+    window.localStorage.setItem(
+      "strategist-settings-20260625",
+      JSON.stringify({
+        state: {
+          showRawToolCalls: "not-a-boolean",
+          phaseModels: 42,
+        },
+        version: 0,
+      }),
+    );
+
+    await expect(useSettingsStore.persist.rehydrate()).resolves.toBeUndefined();
+    expect(useSettingsStore.getState().showRawToolCalls).toBe(false);
+    expect(useSettingsStore.getState().phaseModels).toEqual({});
+  });
+
   it("resetAllPersistedSettings removes the stored model picks", () => {
     useSettingsStore.getState().setPhaseModel("explore", OPENAI_FLAGSHIP.id);
     expect(window.localStorage.getItem("strategist-settings-20260625")).toContain(

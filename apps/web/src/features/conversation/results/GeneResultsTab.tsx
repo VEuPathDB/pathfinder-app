@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowUp,
@@ -42,14 +42,16 @@ export function GeneResultsTab({
     setSortDir("ASC");
   }
 
-  const query = useQuery(
-    stepResultsOptions(conversationId, {
+  const query = useQuery({
+    ...stepResultsOptions(conversationId, {
       ...(stepId !== null && { step: stepId }),
       offset,
       limit: pageSize,
       ...(sortBy !== undefined && { sortBy, sortDir }),
     }),
-  );
+    placeholderData: keepPreviousData,
+    meta: { shownInline: true },
+  });
 
   function toggleSort(colName: string) {
     setOffset(0);

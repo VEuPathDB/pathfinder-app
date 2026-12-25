@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useIsomorphicLayoutEffect } from "usehooks-ts";
 import type { EChartsType } from "echarts/core";
 import type { EChartsOption } from "echarts";
 
 import { useChartThemeVersion } from "./chartTheme";
-import { initChart } from "./echartsRegistry";
 
 export interface EChartProps {
   option: EChartsOption;
@@ -18,20 +18,43 @@ export function EChart({ option, height, ariaLabel, testId }: EChartProps) {
   const themeVersion = useChartThemeVersion();
   const [instance, setInstance] = useState<EChartsType | null>(null);
   const [applied, setApplied] = useState<EChartsOption | null>(null);
+  const latestOption = useRef(option);
+  useIsomorphicLayoutEffect(() => {
+    latestOption.current = option;
+  }, [option]);
 
   // The ref callback closes over setters only, so its identity is stable and
   // React never re-attaches it.
   const [mount] = useState(() => (node: HTMLDivElement | null) => {
     if (node === null) return undefined;
-    const chart = initChart(node);
-    setInstance(chart);
-    const observer = new ResizeObserver(() => {
-      if (!chart.isDisposed()) chart.resize();
+    let cancelled = false;
+    let chart: EChartsType | null = null;
+    let observer: ResizeObserver | null = null;
+    let rafId: number | null = null;
+
+    void import("./echartsRegistry").then(({ initChart }) => {
+      if (cancelled) return;
+      const initialized = initChart(node);
+      chart = initialized;
+      const initialOption = latestOption.current;
+      initialized.setOption(initialOption, { notMerge: true });
+      setApplied(initialOption);
+      setInstance(initialized);
+      observer = new ResizeObserver(() => {
+        if (rafId !== null) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          if (!initialized.isDisposed()) initialized.resize();
+        });
+      });
+      observer.observe(node);
     });
-    observer.observe(node);
+
     return () => {
-      observer.disconnect();
-      chart.dispose();
+      cancelled = true;
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      chart?.dispose();
       setInstance(null);
       setApplied(null);
     };

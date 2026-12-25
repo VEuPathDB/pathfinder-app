@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
-import { render as renderBare, screen } from "@testing-library/react";
+import { act, render as renderBare, screen } from "@testing-library/react";
 
 const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
 vi.mock("@/lib/components/charts/echartsRegistry", () => ({
@@ -21,7 +21,10 @@ import { DataEdaPca } from "./DataEdaPca";
 import { EDA_ANALYSIS_STATE_FIXTURE, EDA_PCA_FIXTURE } from "./edaPartFixtures";
 import { chatHelpersFor, threadOf, threadPart } from "./threadFixture";
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 type ScatterOption = {
   legend?: object;

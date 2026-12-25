@@ -8,14 +8,22 @@ import type { GenomeRegion } from "@strategist/shared/generated/types/GenomeRegi
 import type { GenomeSequence } from "@strategist/shared/generated/types/GenomeSequence";
 import { getStepGenomeViewQueryOptions } from "@strategist/shared/generated/hooks/useGetStepGenomeView";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
 
 import { GenomeRegionDialog } from "./GenomeRegionDialog";
 import { GenomeSequenceRow } from "./GenomeSequenceRow";
+import {
+  GenomeViewError,
+  GenomeViewLimit,
+  GenomeViewLoading,
+  GenomeViewPager,
+  GenomeViewUnsupported,
+} from "./GenomeViewParts";
 
 type SortCol = "sourceId" | "organism" | "chromosome" | "featureCount" | "length";
+
+const PAGINATE_AFTER = 100;
+const GENOME_PAGE_SIZE = 50;
 
 function compareSequences(
   a: GenomeSequence,
@@ -42,19 +50,30 @@ export function GenomeViewTab({
   const [sortCol, setSortCol] = useState<SortCol>("featureCount");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [showEmpty, setShowEmpty] = useState(false);
+  const [page, setPage] = useState(0);
+  const [prevStepId, setPrevStepId] = useState(stepId);
   const [selectedFeature, setSelectedFeature] = useState<GenomeFeature | null>(null);
   const [activeCluster, setActiveCluster] = useState<{
     sequence: GenomeSequence;
     region: GenomeRegion;
   } | null>(null);
 
-  const query = useQuery(
-    getStepGenomeViewQueryOptions(conversationId, {
+  if (prevStepId !== stepId) {
+    setPrevStepId(stepId);
+    setPage(0);
+    setSelectedFeature(null);
+    setActiveCluster(null);
+  }
+
+  const query = useQuery({
+    ...getStepGenomeViewQueryOptions(conversationId, {
       ...(stepId !== null && { step: stepId }),
     }),
-  );
+    meta: { shownInline: true },
+  });
 
   function toggleSort(col: SortCol) {
+    setPage(0);
     if (sortCol === col) {
       setSortDir(sortDir === "asc" ? "desc" : "asc");
     } else {
@@ -72,68 +91,20 @@ export function GenomeViewTab({
     );
   }
 
-  if (query.isPending) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8">
-        <Spinner className="size-5" />
-      </div>
-    );
-  }
-
-  if (query.isError) {
-    return (
-      <div
-        data-testid="genome-view-error"
-        className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-destructive"
-      >
-        <p className="font-medium">Could not load genome view.</p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void query.refetch();
-          }}
-        >
-          Retry
-        </Button>
-      </div>
-    );
-  }
+  if (query.isPending) return <GenomeViewLoading />;
+  if (query.isError) return <GenomeViewError onRetry={() => void query.refetch()} />;
 
   const data = query.data;
   if (!data.supported) {
-    return (
-      <div
-        data-testid="genome-view-unsupported"
-        className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center"
-      >
-        <Dna className="size-7 text-muted-foreground" aria-hidden />
-        <p className="text-sm font-medium text-foreground">
-          Genome view unavailable for this step
-        </p>
-        <p className="max-w-md text-xs text-muted-foreground">
-          {data.unsupportedReason ??
-            "This step's record type does not expose genomic coordinates."}
-        </p>
-      </div>
-    );
+    return <GenomeViewUnsupported reason={data.unsupportedReason} />;
   }
-
   if (data.displayLimitExceeded === true) {
     return (
-      <div
-        data-testid="genome-view-limit"
-        className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"
-      >
-        <Dna className="size-7 text-muted-foreground" aria-hidden />
-        <p className="max-w-md text-sm text-foreground">
-          {`This step has ${data.totalRecords.toLocaleString()} records, which exceeds VEuPathDB's Genome View display limit (10,000 IDs).`}
-        </p>
-        {data.wdkUrl != null && data.wdkUrl !== "" && (
-          <OpenInSiteLink href={data.wdkUrl} siteId={siteId} opens="strategy" />
-        )}
-      </div>
+      <GenomeViewLimit
+        totalRecords={data.totalRecords}
+        wdkUrl={data.wdkUrl}
+        siteId={siteId}
+      />
     );
   }
 
@@ -142,7 +113,28 @@ export function GenomeViewTab({
     ? allSequences
     : allSequences.filter((seq) => seq.featureCount > 0);
   const rows = [...filtered].sort((a, b) => compareSequences(a, b, sortCol, sortDir));
+  const paginated = rows.length > PAGINATE_AFTER;
+  const pageCount = paginated ? Math.ceil(rows.length / GENOME_PAGE_SIZE) : 1;
+  const currentPage = Math.min(page, Math.max(0, pageCount - 1));
+  const visibleRows = paginated
+    ? rows.slice(currentPage * GENOME_PAGE_SIZE, (currentPage + 1) * GENOME_PAGE_SIZE)
+    : rows;
   const nonEmptyCount = allSequences.filter((seq) => seq.featureCount > 0).length;
+
+  const sortHeader = (col: SortCol, label: string, alignRight = false) => (
+    <button
+      type="button"
+      onClick={() => toggleSort(col)}
+      className={
+        alignRight
+          ? "inline-flex items-center justify-end gap-1 whitespace-nowrap"
+          : "inline-flex items-center gap-1 whitespace-nowrap"
+      }
+    >
+      <span>{label}</span>
+      {sortIcon(col)}
+    </button>
+  );
 
   return (
     <div data-testid="genome-view-tab" className="flex min-h-0 flex-1 flex-col bg-card">
@@ -172,7 +164,10 @@ export function GenomeViewTab({
           <input
             type="checkbox"
             checked={showEmpty}
-            onChange={(event) => setShowEmpty(event.target.checked)}
+            onChange={(event) => {
+              setPage(0);
+              setShowEmpty(event.target.checked);
+            }}
             className="size-3.5 accent-primary"
           />
           <span>Show empty chromosomes</span>
@@ -227,54 +222,19 @@ export function GenomeViewTab({
           <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-foreground/85 backdrop-blur">
             <tr>
               <th className="w-[12%] px-3 py-2 font-semibold whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => toggleSort("sourceId")}
-                  className="inline-flex items-center gap-1 whitespace-nowrap"
-                >
-                  <span>Sequence</span>
-                  {sortIcon("sourceId")}
-                </button>
+                {sortHeader("sourceId", "Sequence")}
               </th>
               <th className="w-[14%] px-3 py-2 font-semibold whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => toggleSort("organism")}
-                  className="inline-flex items-center gap-1 whitespace-nowrap"
-                >
-                  <span>Organism</span>
-                  {sortIcon("organism")}
-                </button>
+                {sortHeader("organism", "Organism")}
               </th>
               <th className="w-[6%] px-3 py-2 font-semibold whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => toggleSort("chromosome")}
-                  className="inline-flex items-center gap-1 whitespace-nowrap"
-                >
-                  <span>Chr</span>
-                  {sortIcon("chromosome")}
-                </button>
+                {sortHeader("chromosome", "Chr")}
               </th>
               <th className="w-[6%] px-3 py-2 text-right font-semibold whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => toggleSort("featureCount")}
-                  className="inline-flex items-center justify-end gap-1 whitespace-nowrap"
-                >
-                  <span>#Genes</span>
-                  {sortIcon("featureCount")}
-                </button>
+                {sortHeader("featureCount", "#Genes", true)}
               </th>
               <th className="w-[8%] px-3 py-2 text-right font-semibold whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => toggleSort("length")}
-                  className="inline-flex items-center justify-end gap-1 whitespace-nowrap"
-                >
-                  <span>Length</span>
-                  {sortIcon("length")}
-                </button>
+                {sortHeader("length", "Length", true)}
               </th>
               <th className="w-[54%] px-3 py-2 font-semibold whitespace-nowrap">
                 Gene Locations
@@ -282,7 +242,7 @@ export function GenomeViewTab({
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {rows.map((seq) => (
+            {visibleRows.map((seq) => (
               <GenomeSequenceRow
                 key={`${seq.organism}:${seq.sourceId}`}
                 sequence={seq}
@@ -296,6 +256,16 @@ export function GenomeViewTab({
           </tbody>
         </table>
       </div>
+
+      {paginated && (
+        <GenomeViewPager
+          currentPage={currentPage}
+          pageSize={GENOME_PAGE_SIZE}
+          pageCount={pageCount}
+          totalRows={rows.length}
+          onPageChange={setPage}
+        />
+      )}
 
       <GenomeRegionDialog
         sequence={activeCluster?.sequence ?? null}

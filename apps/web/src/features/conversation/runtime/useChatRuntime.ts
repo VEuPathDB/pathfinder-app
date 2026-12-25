@@ -2,7 +2,8 @@
 
 import { useChat } from "@ai-sdk/react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useIsomorphicLayoutEffect } from "usehooks-ts";
 import {
   type UIMessage,
   lastAssistantMessageIsCompleteWithApprovalResponses,
@@ -23,6 +24,8 @@ import { buildUrl, getAuthHeaders } from "@/lib/api/http";
 import { useSettingsStore } from "@/state/useSettingsStore";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { refetchStrategy, strategyQueryOptions } from "@/lib/api/strategy";
+import { inferStepKind } from "@/features/strategy/graph/kind";
+import { countStrategySteps } from "@/lib/strategy/stepCount";
 import { getMyQuotaQueryKey } from "@strategist/shared/generated/hooks/useGetMyQuota";
 import { listScratchpadNotesQueryOptions } from "@strategist/shared/generated/hooks/useListScratchpadNotes";
 import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
@@ -54,6 +57,10 @@ export const THREAD_STOPPED_FOLLOWING =
 
 function reattachKey(conversationId: string): string[] {
   return ["conversations", conversationId, "reattach"];
+}
+
+function isStillMounted(ref: { readonly current: boolean }): boolean {
+  return ref.current;
 }
 
 interface UseChatRuntimeArgs {
@@ -148,6 +155,7 @@ export function useChatRuntime({
 
   const chatApi = useChat<UIMessage>({
     id: conversationId,
+    throttle: 50,
     generateId: () => crypto.randomUUID(),
     ...(initialMessages !== undefined && { messages: initialMessages }),
     transport,
@@ -163,36 +171,57 @@ export function useChatRuntime({
           });
           break;
         case "data-graph-snapshot": {
-          const snapshot = graphSnapshotSchema.parse(dataPart.data);
+          const parsed = graphSnapshotSchema.safeParse(dataPart.data);
+          if (!parsed.success) {
+            console.warn("Ignoring malformed data-graph-snapshot", parsed.error);
+            break;
+          }
           void refetchStrategy(queryClient, conversationId);
-          if (snapshot.nodes.length > 0 && railMayOpenItself(leftDrawn)) {
+          if (parsed.data.nodes.length > 0 && railMayOpenItself(leftDrawn)) {
             useRightRailStore.getState().openPanelId(conversationId, "strategy", {
-              strategyStepCount: snapshot.nodes.length,
+              strategyStepCount: countStrategySteps(
+                parsed.data.nodes.map((node) => ({ kind: inferStepKind(node) })),
+              ),
             });
           }
           break;
         }
-        case "data-graph-cleared":
-          graphClearedSchema.parse(dataPart.data);
+        case "data-graph-cleared": {
+          const parsed = graphClearedSchema.safeParse(dataPart.data);
+          if (!parsed.success) {
+            console.warn("Ignoring malformed data-graph-cleared", parsed.error);
+            break;
+          }
           void refetchStrategy(queryClient, conversationId);
           break;
+        }
         case "data-turn-withdrawn": {
-          const { messageId } = turnWithdrawnPayloadSchema.parse(dataPart.data);
+          const parsed = turnWithdrawnPayloadSchema.safeParse(dataPart.data);
+          if (!parsed.success) {
+            console.warn("Ignoring malformed data-turn-withdrawn", parsed.error);
+            break;
+          }
+          const { messageId } = parsed.data;
           if (messageId === undefined || messageId === null) break;
-          chatApi.setMessages((messages) => {
-            const withdrawn = withdrawPrompt(messages, messageId);
-            if (withdrawn.text !== null) {
-              runtime.thread.composer.setText(withdrawn.text);
-              useFirstMessageStore
-                .getState()
-                .forgetWithdrawnMessage(conversationId, withdrawn.text);
-            }
-            return withdrawn.messages;
-          });
+          const withdrawn = withdrawPrompt(chatApi.messages, messageId);
+          chatApi.setMessages(
+            (messages) => withdrawPrompt(messages, messageId).messages,
+          );
+          if (withdrawn.text !== null) {
+            runtime.thread.composer.setText(withdrawn.text);
+            useFirstMessageStore
+              .getState()
+              .forgetWithdrawnMessage(conversationId, withdrawn.text);
+          }
           break;
         }
         case "data-turn-usage": {
-          const usage = turnUsageSchema.parse(dataPart.data);
+          const parsed = turnUsageSchema.safeParse(dataPart.data);
+          if (!parsed.success) {
+            console.warn("Ignoring malformed data-turn-usage", parsed.error);
+            break;
+          }
+          const usage = parsed.data;
           const detailKey = strategyQueryOptions(conversationId).queryKey;
           queryClient.setQueryData<Strategy | null>(detailKey, (prev) =>
             prev == null
@@ -238,6 +267,14 @@ export function useChatRuntime({
   );
   const following = useIsFetching({ queryKey: reattachKey(conversationId) }) > 0;
 
+  const mounted = useRef(true);
+  useIsomorphicLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   // A tail on an idle thread ends a turn started meanwhile, so a thread reads
   // only while it holds no stream of its own.
   const reattachQuery = useQuery({
@@ -245,9 +282,11 @@ export function useChatRuntime({
     queryFn: async () => {
       const before = conversationCursors.read(conversationId);
       await resumeDurableThread(chatApi, transport);
+      if (!isStillMounted(mounted)) return turnToFollow;
       let after = conversationCursors.read(conversationId);
       if (after === before && refetchSnapshot !== undefined) {
         const fresh = await refetchSnapshot();
+        if (!isStillMounted(mounted)) return turnToFollow;
         if (fresh.cursor > before) {
           chatApi.setMessages(fresh.messages);
           after = fresh.cursor;

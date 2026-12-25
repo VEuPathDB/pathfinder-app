@@ -75,6 +75,8 @@ describe("retiredPanel", () => {
       strategyActivityCount: 0,
       studyCount: 1,
     });
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    expect(useLeftSidebarStore.getState().collapsed).toBe(true);
   });
 });
 

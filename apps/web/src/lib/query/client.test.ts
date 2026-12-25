@@ -196,6 +196,34 @@ describe("global query error handler", () => {
     await runFailingQuery(client, new Error("boom"));
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it("surfaces unhandled mutation errors via the global handler", async () => {
+    const { client, notices } = setup();
+    await client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: () => Promise.reject(new Error("mutation failed")),
+      })
+      .execute(undefined)
+      .catch(() => {});
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.message).toBe("mutation failed");
+  });
+
+  it("does not double-report mutations that provide their own onError handler", async () => {
+    const { client, notices } = setup();
+    const localError = vi.fn();
+    await client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: () => Promise.reject(new Error("handled locally")),
+        onError: localError,
+      })
+      .execute(undefined)
+      .catch(() => {});
+    expect(localError).toHaveBeenCalledTimes(1);
+    expect(notices).toHaveLength(0);
+  });
 });
 
 describe("default retry policy", () => {

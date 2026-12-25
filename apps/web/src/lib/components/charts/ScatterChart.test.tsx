@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 
 const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
 vi.mock("./echartsRegistry", () => ({
@@ -21,7 +21,10 @@ import {
   DISTINCT_CHART_TOKENS,
 } from "./__fixtures__/chartTokens";
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 const props = {
   series: [

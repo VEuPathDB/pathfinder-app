@@ -73,7 +73,9 @@ function describeOperand(
     byId,
     depth - 1,
   );
-  return `(${left} ${symbol} ${right})`;
+  return step.operator === "RMINUS"
+    ? `(${right} ${symbol} ${left})`
+    : `(${left} ${symbol} ${right})`;
 }
 
 function operandNames(
@@ -144,16 +146,17 @@ export function buildStrategyTree(
   const stepNumbers = new Map<string, number>();
   ordered.forEach((s, i) => stepNumbers.set(s.id, i + 1));
 
-  // A cycle would make the expansion below run forever; `seen` keeps a
-  // malformed graph rendering as a truncated tree instead of hanging the tab.
+  // A cycle would make the expansion below run forever; cloning `seen` per
+  // path stops cycles while keeping shared diamond inputs in both branches.
   function expand(id: string, seen: Set<string>): TreeNode | undefined {
     const step = byId.get(id);
     if (step == null || seen.has(id)) return undefined;
-    seen.add(id);
+    const branchSeen = new Set(seen);
+    branchSeen.add(id);
     return {
       step: toCompact(step, stepNumbers.get(id) ?? 0, byId),
       children: inputIds(step)
-        .map((input) => expand(input, seen))
+        .map((input) => expand(input, branchSeen))
         .filter((node): node is TreeNode => node !== undefined),
     };
   }

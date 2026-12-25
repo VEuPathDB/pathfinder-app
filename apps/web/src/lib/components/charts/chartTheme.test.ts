@@ -3,7 +3,13 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buildChartTheme, readChartTokens, CHART_TOKEN_FALLBACKS } from "./chartTheme";
+import {
+  buildChartTheme,
+  readChartTokens,
+  useChartThemeVersion,
+  CHART_TOKEN_FALLBACKS,
+} from "./chartTheme";
+import { renderHook, act } from "@testing-library/react";
 import { UNRESOLVED_SERIES_COLOR } from "./unresolved";
 import { DISTINCT_CHART_TOKENS } from "./__fixtures__/chartTokens";
 
@@ -125,5 +131,23 @@ describe("buildChartTheme", () => {
     expect(theme.categoryAxis.axisLabel.fontSize).toBe(18);
     expect(theme.tooltip.textStyle.fontSize).toBe(18);
     expect(theme.legend.textStyle.fontSize).toBe(18);
+  });
+
+  it("does not bump themeVersion when a mutation leaves visual theme values unchanged", async () => {
+    const { result } = renderHook(() => useChartThemeVersion());
+    const initial = result.current;
+
+    await act(async () => {
+      document.documentElement.setAttribute("data-theme", "dark");
+      await Promise.resolve();
+    });
+    const afterChange = result.current;
+    expect(afterChange).toBe(initial + 1);
+
+    await act(async () => {
+      document.documentElement.setAttribute("data-theme", "dark");
+      await Promise.resolve();
+    });
+    expect(result.current).toBe(afterChange);
   });
 });

@@ -102,7 +102,8 @@ export function RecordsTable({
       <ExhibitTable
         columns={showStep ? RECORD_COLUMNS_WITH_STEP : RECORD_COLUMNS_NO_STEP}
         pageSize={PAGE_SIZE}
-        rows={sources.map((source, index) => ({
+        items={sources}
+        renderRow={(source, index) => ({
           key: `${source.url}-${String(index)}`,
           testId,
           cells: [
@@ -120,7 +121,7 @@ export function RecordsTable({
             ...(showStep ? [source.stepName ?? ""] : []),
             details(source),
           ],
-        }))}
+        })}
       />
     </Titled>
   );
@@ -174,7 +175,8 @@ export function OrthologTables({
       <ExhibitTable
         columns={columns}
         pageSize={PAGE_SIZE}
-        rows={rows.map((row) => ({
+        items={rows}
+        renderRow={(row) => ({
           key: row.key,
           testId: "facts-ortholog",
           cells: [
@@ -187,7 +189,7 @@ export function OrthologTables({
             row.organism,
             ...(showProduct ? [row.product] : []),
           ],
-        }))}
+        })}
       />
     </Titled>
   );
@@ -226,7 +228,8 @@ export function ListedTables({
         <ExhibitTable
           columns={RECORD_COLUMNS_NO_STEP}
           pageSize={PAGE_SIZE}
-          rows={records.map((record) => {
+          items={records}
+          renderRow={(record) => {
             const match = byRecordId.get(record.recordId);
             return {
               key: record.recordId,
@@ -239,7 +242,7 @@ export function ListedTables({
                 match !== undefined ? details(match) : "",
               ],
             };
-          })}
+          }}
         />
       </Titled>
     );
@@ -262,11 +265,12 @@ export function MoreValueTables({
         <ExhibitTable
           columns={VALUE_COLUMNS}
           pageSize={PAGE_SIZE}
-          rows={(source.values ?? []).slice(ROW_WORDS).map((value, index) => ({
+          items={(source.values ?? []).slice(ROW_WORDS)}
+          renderRow={(value, index) => ({
             key: `${value}-${String(index)}`,
             testId: "facts-more-value",
             cells: [value],
-          }))}
+          })}
         />
       </Titled>
     ));

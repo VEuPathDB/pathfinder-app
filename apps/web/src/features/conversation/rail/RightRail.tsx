@@ -8,8 +8,8 @@ import { useEntrance } from "@/lib/motion";
 import { cn } from "@/lib/utils/cn";
 import {
   railMayOpenItself,
-  useDockLayout,
   useLeftSidebarDrawn,
+  useRightFloats,
 } from "@/state/useDockLayout";
 import { useRightRailStore } from "@/state/useRightRailStore";
 
@@ -27,7 +27,7 @@ export function RightRail({ source }: { source: RailSource }) {
   const closePanel = useRightRailStore((s) => s.closePanel);
   const autoOpenedConversation = useRightRailStore((s) => s.autoOpenedConversation);
   const autoOpen = useRightRailStore((s) => s.autoOpen);
-  const { rightFloats } = useDockLayout();
+  const rightFloats = useRightFloats();
   const leftDrawn = useLeftSidebarDrawn();
   const chat = useChatHelpers();
   const isStreaming = chat.status === "submitted" || chat.status === "streaming";

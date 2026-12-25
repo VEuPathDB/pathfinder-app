@@ -1,10 +1,10 @@
 import type { EChartsOption, TooltipComponentFormatterCallbackParams } from "echarts";
-import { format } from "echarts/core";
 import type { AuditRunView } from "@strategist/shared/generated/types/AuditRunView";
 import type { AuditWords } from "@strategist/shared/generated/types/AuditWords";
 import type { GenomeRate } from "@strategist/shared/generated/types/GenomeRate";
 
 import type { ChartTokens } from "@/lib/components/charts/chartTheme";
+import { escapeHtml } from "@/lib/components/charts/escapeHtml";
 import { UNRESOLVED_SERIES_COLOR } from "@/lib/components/charts/unresolved";
 
 import { gapText, percent, rateText, shareText } from "./format";
@@ -78,7 +78,7 @@ export function heatCells(view: AuditRunView, words: AuditWords): Heat {
 function cellTooltip(heat: Heat, cell: HeatCell, words: AuditWords): string {
   const check = heat.checks[cell.check];
   const lines = [
-    format.encodeHTML(heat.organisms[cell.genome] ?? ""),
+    escapeHtml(heat.organisms[cell.genome] ?? ""),
     check === undefined ? "" : words.checks[check],
     ...(cell.stated === null
       ? ["No judged finding"]

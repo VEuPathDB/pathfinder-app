@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { ChevronDown } from "lucide-react";
 import type { ModelCatalogEntry } from "@strategist/shared";
-import { ModelCatalogModal } from "@/features/settings/components/ModelCatalogModal";
 import { ProviderIcon } from "@/lib/components/ProviderIcon";
+
+const ModelCatalogModal = dynamic(() =>
+  import("@/features/settings/components/ModelCatalogModal").then(
+    (module) => module.ModelCatalogModal,
+  ),
+);
 
 interface ModelPickerProps {
   models: ModelCatalogEntry[];
@@ -51,12 +57,14 @@ export function ModelPicker({
         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
       </button>
 
-      <ModelCatalogModal
-        open={catalogOpen}
-        onOpenChange={setCatalogOpen}
-        onSelect={onSelect}
-        selectedModelId={activeModel?.id ?? null}
-      />
+      {catalogOpen && (
+        <ModelCatalogModal
+          open={catalogOpen}
+          onOpenChange={setCatalogOpen}
+          onSelect={onSelect}
+          selectedModelId={activeModel?.id ?? null}
+        />
+      )}
     </>
   );
 }

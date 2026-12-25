@@ -27,7 +27,6 @@ export interface OpenCardComposer {
 export function useOpenCard(): OpenCardComposer {
   const chat = useChatHelpers();
   const aui = useAui();
-  const text = useAuiState((s) => s.composer.text);
   const isRunning = useAuiState((s) => s.thread.isRunning);
   const drafts = useConsultDraftStore((s) => s.byApprovalId);
   const writeDraft = useConsultDraftStore((s) => s.setDraft);
@@ -35,7 +34,7 @@ export function useOpenCard(): OpenCardComposer {
   const draft = card === null ? EMPTY_DRAFT : draftForApproval(drafts, card.approvalId);
 
   const answerTyped = (): boolean => {
-    const typed = text.trim();
+    const typed = aui.composer.getState().text.trim();
     if (card?.toolName !== CONSULT_TOOL_NAME || typed === "") return false;
     if (parseSlashInput(typed) !== null) return false;
     const pending = pendingConsultOf(card);

@@ -17,7 +17,10 @@ vi.mock("./echartsRegistry", () => ({
 import { VolcanoChart } from "./VolcanoChart";
 import { VOLCANO_POINT_SAMPLE } from "@/lib/eda/__fixtures__/volcanoSample";
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 const props = {
   points: VOLCANO_POINT_SAMPLE,

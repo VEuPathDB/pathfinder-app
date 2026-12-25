@@ -79,6 +79,8 @@ async function readTurn(turn: string): Promise<string> {
   });
   await openEverySection();
   await waitFor(() => {
+    const bodies = [...document.body.querySelectorAll('[data-testid="thinking-body"]')];
+    expect(bodies.every((body) => body.textContent.trim() !== "")).toBe(true);
     expect(queryClient.isFetching()).toBe(0);
   });
   return readView(document.body);

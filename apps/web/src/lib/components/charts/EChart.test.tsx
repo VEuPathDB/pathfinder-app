@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 
 const { chartDouble, initChart } = vi.hoisted(() => {
   const chart = {
@@ -38,7 +38,10 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", ObserverDouble);
 });
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 describe("EChart", () => {
   it("renders an accessible sized container", () => {
@@ -81,7 +84,7 @@ describe("EChart", () => {
     );
     await flush();
     expect(observed).toEqual([getByTestId("chart-under-test")]);
-    expect(chartDouble.resize).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(chartDouble.resize).toHaveBeenCalledTimes(1));
   });
 
   it("re-applies the option when a new option arrives, without re-initialising", async () => {

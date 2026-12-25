@@ -35,6 +35,46 @@ export function useDockLayout(): DockLayout {
   });
 }
 
+export function useLeftFloats(): boolean {
+  const { width: viewport } = useWindowSize({ initializeWithValue: false });
+  const leftDrawn = useLeftSidebarDrawn();
+  const leftOpen = !useLeftSidebarStore((s) => s.collapsed);
+  const leftWidth = useLeftSidebarStore((s) => s.width);
+  const rightOpen = useRightRailStore((s) => s.openPanel) !== null;
+  const rightWidth = useRightRailStore((s) => s.rightWidth);
+  const lastOpened = useSideOrderStore((s) => s.lastOpened);
+  if (viewport === undefined) return false;
+  return dockLayout({
+    viewport,
+    leftDrawn,
+    leftOpen,
+    leftWidth,
+    rightOpen,
+    rightWidth,
+    lastOpened,
+  }).leftFloats;
+}
+
+export function useRightFloats(): boolean {
+  const { width: viewport } = useWindowSize({ initializeWithValue: false });
+  const leftDrawn = useLeftSidebarDrawn();
+  const leftOpen = !useLeftSidebarStore((s) => s.collapsed);
+  const leftWidth = useLeftSidebarStore((s) => s.width);
+  const rightOpen = useRightRailStore((s) => s.openPanel) !== null;
+  const rightWidth = useRightRailStore((s) => s.rightWidth);
+  const lastOpened = useSideOrderStore((s) => s.lastOpened);
+  if (viewport === undefined) return false;
+  return dockLayout({
+    viewport,
+    leftDrawn,
+    leftOpen,
+    leftWidth,
+    rightOpen,
+    rightWidth,
+    lastOpened,
+  }).rightFloats;
+}
+
 function storedInput(viewport: number, leftDrawn: boolean): DockInput {
   const left = useLeftSidebarStore.getState();
   const right = useRightRailStore.getState();

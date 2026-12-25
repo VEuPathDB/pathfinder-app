@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 
 const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
@@ -22,7 +22,10 @@ import {
   DISTINCT_CHART_TOKENS,
 } from "./__fixtures__/chartTokens";
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 const series = [
   { name: "Subset", labels: ["[0.0,5.0)", "[5.0,10.0)"], values: [13, 3254] },

@@ -12,7 +12,11 @@ import type { EdaStudySummaryResponse } from "@strategist/shared/generated/types
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { edaStudySearchOptions, patchConversationEda } from "@/features/eda/api";
+import {
+  conversationEdaOptions,
+  edaStudySearchOptions,
+  patchConversationEda,
+} from "@/features/eda/api";
 import { sitesOptions } from "@/lib/api/sites";
 import { toUserMessage } from "@/lib/api/errors";
 import { resolveSite } from "@/lib/sites/currentSite";
@@ -38,18 +42,20 @@ export function StudyPicker({ siteId, conversationId }: StudyPickerProps) {
   });
   const applyAnalysisState = useEdaStore((s) => s.applyAnalysisState);
 
+  const queryClient = useContext(QueryClientContext);
   const bind = useMutation({
     mutationFn: (datasetId: string) =>
       patchConversationEda(conversationId, { action: "bind", siteId, datasetId }),
     onSuccess: (response) => {
+      queryClient?.setQueryData(conversationEdaOptions(conversationId).queryKey, {
+        analysis: response.analysis,
+      });
       if (response.analysis !== null) applyAnalysisState(response.analysis);
     },
     onError: (error) => {
       toast.error(toUserMessage(error, "Could not open the analysis"));
     },
   });
-
-  const queryClient = useContext(QueryClientContext);
   const sites =
     queryClient?.getQueryData<SiteResponse[]>(sitesOptions().queryKey) ?? [];
   const origin = typeof window === "undefined" ? "" : window.location.origin;

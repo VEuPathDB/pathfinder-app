@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
-import { render as renderBare, screen, within } from "@testing-library/react";
+import { act, render as renderBare, screen, within } from "@testing-library/react";
 
 const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
 vi.mock("@/lib/components/charts/echartsRegistry", () => ({
@@ -28,7 +28,10 @@ import {
 } from "./edaPartFixtures";
 import { chatHelpersFor, threadOf, threadPart } from "./threadFixture";
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 function render(data: EdaStatisticsPart) {
   const chat = chatHelpersFor(

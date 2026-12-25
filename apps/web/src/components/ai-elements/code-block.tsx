@@ -12,11 +12,37 @@ import {
   useRef,
   useState,
 } from "react";
-import { type BundledLanguage, codeToHtml, type ShikiTransformer } from "shiki";
+import {
+  createHighlighterCore,
+  type HighlighterCore,
+  type ShikiTransformer,
+} from "shiki/core";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+
+export type CodeBlockLanguage = "json" | "python" | "bash";
+
+let highlighterPromise: Promise<HighlighterCore> | null = null;
+
+function getHighlighter(): Promise<HighlighterCore> {
+  highlighterPromise ??= Promise.all([
+    import("@shikijs/themes/one-light"),
+    import("@shikijs/themes/one-dark-pro"),
+    import("@shikijs/langs/json"),
+    import("@shikijs/langs/python"),
+    import("@shikijs/langs/bash"),
+  ]).then(([oneLight, oneDarkPro, json, python, bash]) =>
+    createHighlighterCore({
+      themes: [oneLight.default, oneDarkPro.default],
+      langs: [json.default, python.default, bash.default],
+      engine: createJavaScriptRegexEngine(),
+    }),
+  );
+  return highlighterPromise;
+}
 
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
   code: string;
-  language: BundledLanguage;
+  language: CodeBlockLanguage;
   showLineNumbers?: boolean;
 };
 
@@ -51,25 +77,26 @@ const lineNumberTransformer: ShikiTransformer = {
 
 export async function highlightCode(
   code: string,
-  language: BundledLanguage,
+  language: CodeBlockLanguage,
   showLineNumbers = false,
 ) {
+  const highlighter = await getHighlighter();
   const transformers: ShikiTransformer[] = showLineNumbers
     ? [lineNumberTransformer]
     : [];
 
-  return await Promise.all([
-    codeToHtml(code, {
+  return [
+    highlighter.codeToHtml(code, {
       lang: language,
       theme: "one-light",
       transformers,
     }),
-    codeToHtml(code, {
+    highlighter.codeToHtml(code, {
       lang: language,
       theme: "one-dark-pro",
       transformers,
     }),
-  ]);
+  ] as const;
 }
 
 export const CodeBlock = ({

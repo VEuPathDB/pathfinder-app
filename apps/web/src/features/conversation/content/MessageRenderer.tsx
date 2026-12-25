@@ -12,6 +12,7 @@ import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
 import { Check, ChevronDown, Copy, Pencil, X } from "lucide-react";
 import { useState } from "react";
+import { useIsomorphicLayoutEffect } from "usehooks-ts";
 
 import { BranchMessageAction } from "./BranchMessageAction";
 import { CopyReplyAction } from "./CopyReplyAction";
@@ -45,7 +46,12 @@ import { FileDownload } from "./parts/FileDownload";
 import { SeparationCard } from "./parts/SeparationCard";
 import { UserAttachments } from "./parts/UserAttachments";
 import { UserFocusedSteps } from "./parts/UserFocusedSteps";
-import { VouchedLink, VouchedLinks, vouchedLinksOf } from "./vouchedLinks";
+import {
+  vouchedLinksKeyOf,
+  VouchedLink,
+  VouchedLinks,
+  vouchedLinksOf,
+} from "./vouchedLinks";
 import { dataPartRenderers } from "./dataPartRegistry";
 import { useReadOnlyThread } from "../readOnlyThread";
 import { messageAnchorId } from "../thread/messageAnchor";
@@ -61,10 +67,12 @@ const Text: TextMessagePartComponent = ({ providerMetadata }) =>
   isWithdrawnText(providerMetadata) ? null : <ReplyText />;
 
 function ReplyText() {
-  const content = useAuiState((s) => s.message.content);
+  const linksKey = useAuiState((s) => vouchedLinksKeyOf(s.message.content));
+  const vouched = vouchedLinksOf(linksKey);
   return (
-    <VouchedLinks value={vouchedLinksOf(content)}>
+    <VouchedLinks value={vouched}>
       <MarkdownTextPrimitive
+        smooth={{ minCommitMs: 50 }}
         remarkPlugins={markdownRemarkPlugins}
         components={replyMarkdownComponents}
         className="prose prose-sm sm:text-[0.9375rem] max-w-none leading-7 break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
@@ -86,15 +94,16 @@ const RETIRED_DATA_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 const UnknownDataPartError: DataMessagePartComponent<unknown> = ({ name }) => {
-  if (RETIRED_DATA_KINDS.has(`data-${name}`)) return null;
-  if (!reportedUnknownDataKinds.has(name)) {
+  const retired = RETIRED_DATA_KINDS.has(`data-${name}`);
+  useIsomorphicLayoutEffect(() => {
+    if (retired || reportedUnknownDataKinds.has(name)) return;
     reportedUnknownDataKinds.add(name);
     toast.error(`Unknown data part: data-${name}`, {
       description:
         "No renderer registered for this kind. Add one in content/coreDataParts.ts " +
         "or content/strategyDataParts.ts, or stop emitting it from the backend.",
     });
-  }
+  }, [name, retired]);
   return null;
 };
 
@@ -222,13 +231,17 @@ export function UserEditComposer() {
 
 export function AssistantMessage() {
   const messageId = useAuiState((s) => s.message.id);
-  const content = useAuiState((s) => s.message.content);
+  const hasTrace = useAuiState(
+    (s) => summarizeTurnActivity(s.message.content).hasTrace,
+  );
+  const hasReply = useAuiState(
+    (s) => summarizeTurnActivity(s.message.content).hasReply,
+  );
   const isRunning = useAuiState((s) => s.message.status?.type === "running");
   const readOnly = useReadOnlyThread();
   const entrance = useEntrance(MESSAGE_ENTRANCE);
   const [activityOpen, setActivityOpen] = useState(false);
-  const activity = summarizeTurnActivity(content);
-  const collapsible = !isRunning && activity.hasTrace && activity.hasReply;
+  const collapsible = !isRunning && hasTrace && hasReply;
 
   return (
     <motion.div {...entrance} animate={MESSAGE_SETTLED}>
@@ -251,7 +264,9 @@ export function AssistantMessage() {
                 )}
               />
               <span>
-                {activityOpen ? "Hide reasoning and actions" : activity.label}
+                {activityOpen
+                  ? "Hide reasoning and actions"
+                  : "Show reasoning and actions"}
               </span>
             </button>
           )}

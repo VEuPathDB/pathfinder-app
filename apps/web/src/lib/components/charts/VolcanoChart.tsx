@@ -1,10 +1,10 @@
 "use client";
 
 import type { EChartsOption, TooltipComponentFormatterCallbackParams } from "echarts";
-import { format } from "echarts/core";
 import type { EdaComparison } from "@strategist/shared/generated/types/EdaComparison";
 
 import { EChart } from "./EChart";
+import { escapeHtml } from "./escapeHtml";
 import { useChartTokens } from "./chartTheme";
 import { buildVolcanoOption, P_VALUE_FLOOR } from "./volcano.options";
 import type { VolcanoPointInput, VolcanoThresholds } from "./types";
@@ -24,7 +24,7 @@ function volcanoTooltip(params: TooltipComponentFormatterCallbackParams): string
   if (typeof effect !== "number" || typeof significance !== "number") return "";
   if (typeof pointId !== "string") return "";
   const lines = [
-    format.encodeHTML(pointId),
+    escapeHtml(pointId),
     `effect ${effect.toFixed(3)}`,
     `-log10(p) ${significance.toFixed(2)}`,
   ];

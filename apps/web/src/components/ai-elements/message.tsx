@@ -9,21 +9,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils/cn";
-import { modelMarkdownComponents } from "@/lib/markdown/modelImage";
-import { normalizeLatex } from "@/lib/markdown/normalizeLatex";
 import { THREAD_BLOCK_GAP } from "@/components/ai-elements/rhythm";
-import { cjk } from "@streamdown/cjk";
-import { code } from "@streamdown/code";
-import { createMathPlugin } from "@streamdown/math";
-import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
 import { ChevronLeftIcon, ChevronRightIcon, PaperclipIcon, XIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes, ReactElement } from "react";
-import { createContext, memo, useContext, useEffect, useState } from "react";
-import { Streamdown } from "streamdown";
-
-const math = createMathPlugin({ singleDollarTextMath: true });
-const streamdownPlugins = { cjk, code, math, mermaid };
+import { createContext, useContext, useEffect, useState } from "react";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -301,31 +291,3 @@ export const MessageBranchPage = ({ className, ...props }: MessageBranchPageProp
     </ButtonGroupText>
   );
 };
-
-export type MessageResponseProps = ComponentProps<typeof Streamdown>;
-
-export const MessageResponse = memo(
-  ({ className, children, ...props }: MessageResponseProps) => {
-    const normalized =
-      typeof children === "string" ? normalizeLatex(children) : (children ?? "");
-    return (
-      <Streamdown
-        className={cn(
-          "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
-          className,
-        )}
-        plugins={streamdownPlugins}
-        parseIncompleteMarkdown
-        {...props}
-        components={modelMarkdownComponents}
-      >
-        {normalized}
-      </Streamdown>
-    );
-  },
-  (prevProps, nextProps) =>
-    prevProps.children === nextProps.children &&
-    prevProps.isAnimating === nextProps.isAnimating,
-);
-
-MessageResponse.displayName = "MessageResponse";

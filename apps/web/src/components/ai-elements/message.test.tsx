@@ -4,7 +4,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Message, MessageAction, MessageContent, MessageResponse } from "./message";
+import { Message, MessageAction, MessageContent } from "./message";
+import { MessageResponse } from "./message-response";
 
 describe("a message's blocks", () => {
   it("are spaced by the one paragraph gap the content container owns", () => {

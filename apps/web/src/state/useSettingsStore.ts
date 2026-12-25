@@ -151,11 +151,14 @@ export const useSettingsStore = createPersistedStore<SettingsState>(
   }),
   {
     name: "strategist-settings",
-    partialize: (s) => storedSettings.parse(s),
-    merge: (stored, current) => ({
-      ...current,
-      ...storedSettings.optional().parse(stored),
-    }),
+    partialize: (s) => {
+      const parsed = storedSettings.safeParse(s);
+      return parsed.success ? parsed.data : DEFAULTS;
+    },
+    merge: (stored, current) => {
+      const parsed = storedSettings.optional().safeParse(stored);
+      return parsed.success ? { ...current, ...parsed.data } : current;
+    },
   },
 );
 

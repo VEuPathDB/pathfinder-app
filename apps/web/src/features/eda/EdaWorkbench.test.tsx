@@ -564,4 +564,42 @@ describe("EdaWorkbench", () => {
       null,
     );
   });
+
+  it("keeps the bound study after picking it in StudyPicker", async () => {
+    const client = appTestQueryClient();
+    unbound();
+    server.use(
+      http.get(`${BASE}/api/v1/eda/studies`, () =>
+        HttpResponse.json({
+          studies: [
+            {
+              datasetId: "DS_e973eadd57",
+              studyId: "STUDY_e973eadd57",
+              displayName: ANALYSIS.studyDisplayName,
+              shortDisplayName: "Heat shock",
+              description: "RNA-Seq study",
+              sourceType: "curated",
+              relevance: 0.9,
+              canSubset: true,
+              canExportRows: true,
+              sites: ["plasmodb"],
+              notHere: null,
+            },
+          ],
+        }),
+      ),
+      http.patch(`${BASE}/api/v1/conversations/conv-1/eda`, () =>
+        HttpResponse.json({ analysis: ANALYSIS, step: null }),
+      ),
+    );
+    render(<EdaWorkbench siteId="plasmodb" conversationId="conv-1" />, {
+      wrapper: appQueryClientWrapper(client),
+    });
+    await userEvent.type(await screen.findByTestId("eda-study-search"), "heat shock");
+    await userEvent.click(await screen.findByTestId("eda-study-row-DS_e973eadd57"));
+
+    expect(await screen.findByTestId("eda-subset-summary")).toBeInTheDocument();
+    expect(screen.queryByTestId("eda-study-picker")).toBe(null);
+    expect(useEdaStore.getState().binding?.analysisId).toBe("a-1");
+  });
 });

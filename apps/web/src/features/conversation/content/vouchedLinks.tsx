@@ -14,11 +14,28 @@ function isLinksPart(part: StructuralPart): boolean {
   );
 }
 
+export function vouchedLinksKeyOf(content: readonly StructuralPart[]): string {
+  const links: string[] = [];
+  for (const part of content) {
+    if (!isLinksPart(part)) continue;
+    const parsed = replyLinksSchema.safeParse(part.data);
+    if (parsed.success && parsed.data.links !== undefined) {
+      links.push(...parsed.data.links);
+    }
+  }
+  return links.join("\n");
+}
+
+const EMPTY_LINKS: ReadonlySet<string> = new Set();
+
 export function vouchedLinksOf(
-  content: readonly StructuralPart[],
+  contentOrKey: readonly StructuralPart[] | string,
 ): ReadonlySet<string> {
+  if (typeof contentOrKey === "string") {
+    return contentOrKey === "" ? EMPTY_LINKS : new Set(contentOrKey.split("\n"));
+  }
   return new Set(
-    content
+    contentOrKey
       .filter(isLinksPart)
       .flatMap((part) => replyLinksSchema.safeParse(part.data).data?.links ?? []),
   );

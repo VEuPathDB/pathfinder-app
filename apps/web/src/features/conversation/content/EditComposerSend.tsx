@@ -11,6 +11,7 @@ import { listScratchpadNotesQueryOptions } from "@strategist/shared/generated/ho
 import { revertToMessage } from "@strategist/shared/generated/hooks/useRevertToMessage";
 import { conversationSnapshotOptions } from "@/features/conversation/api/conversationSnapshot";
 import { recordProductEvent } from "@/lib/api/productEvents";
+import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { refetchStrategy } from "@/lib/api/strategy";
 import { toUserMessage } from "@/lib/api/errors";
 import { chatUrl, conversationIdFromPath } from "@/lib/routes";
@@ -39,16 +40,21 @@ export function EditComposerBranchOrRevert() {
   const conversationId = conversationIdFromPath(pathname);
 
   const branchMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (content: string) => {
       if (conversationId === null || parentId === null) {
         throw new Error("Cannot branch from here");
       }
-      return forkStrategy(conversationId, { fromMessageId: parentId });
+      const fork = await forkStrategy(conversationId, { fromMessageId: parentId });
+      return { fork, content };
     },
-    onSuccess: (fork) => {
+    onSuccess: ({ fork, content }) => {
+      const siteId = useSessionStore.getState().selectedSite;
+      void queryClient.invalidateQueries({
+        queryKey: listStrategiesQueryOptions({ siteId }).queryKey,
+      });
       setPendingSubmission({
         conversationId: fork.id,
-        content: composerText.trim(),
+        content,
       });
       setDialogOpen(false);
       router.push(chatUrl(fork.id));
@@ -56,13 +62,15 @@ export function EditComposerBranchOrRevert() {
   });
 
   const revertMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (content: string) => {
       if (conversationId === null) throw new Error("No conversation");
       await revertToMessage(conversationId, { messageId });
       recordProductEvent({ event: "turn_undone", messageId, conversationId });
+      return content;
     },
-    onSuccess: async () => {
+    onSuccess: async (content) => {
       if (conversationId === null) return;
+      const siteId = useSessionStore.getState().selectedSite;
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: conversationSnapshotOptions(conversationId).queryKey,
@@ -71,10 +79,13 @@ export function EditComposerBranchOrRevert() {
         queryClient.invalidateQueries({
           queryKey: listScratchpadNotesQueryOptions(conversationId).queryKey,
         }),
+        queryClient.invalidateQueries({
+          queryKey: listStrategiesQueryOptions({ siteId }).queryKey,
+        }),
       ]);
       setPendingSubmission({
         conversationId,
-        content: composerText.trim(),
+        content,
       });
       bumpChatResetCounter();
       setDialogOpen(false);
@@ -111,9 +122,11 @@ export function EditComposerBranchOrRevert() {
         canBranch={parentId !== null}
         busy={busy}
         error={dialogError(branchMutation.error, revertMutation.error)}
-        onBranch={() => branchMutation.mutate()}
-        onRevert={() => revertMutation.mutate()}
-        onCancel={() => setDialogOpen(false)}
+        onBranch={() => branchMutation.mutate(composerText.trim())}
+        onRevert={() => revertMutation.mutate(composerText.trim())}
+        onCancel={() => {
+          if (!pending) setDialogOpen(false);
+        }}
       />
     </>
   );

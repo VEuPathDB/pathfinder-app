@@ -1,10 +1,10 @@
 "use client";
 
 import type { EChartsOption, TooltipComponentFormatterCallbackParams } from "echarts";
-import { format } from "echarts/core";
 import type { EdaBoxplotBox } from "@strategist/shared/generated/types/EdaBoxplotBox";
 
 import { EChart } from "./EChart";
+import { escapeHtml } from "./escapeHtml";
 import { useChartTokens } from "./chartTheme";
 import { UNRESOLVED_SERIES_COLOR } from "./unresolved";
 
@@ -19,7 +19,7 @@ const MEAN = "Mean";
 /** The five numbers, the mean and the outlier count of one group, one per line. */
 function boxTooltip(box: EdaBoxplotBox): string {
   return [
-    format.encodeHTML(box.label),
+    escapeHtml(box.label),
     `upper fence ${String(box.upperFence)}`,
     `Q3 ${String(box.q3)}`,
     `median ${String(box.median)}`,

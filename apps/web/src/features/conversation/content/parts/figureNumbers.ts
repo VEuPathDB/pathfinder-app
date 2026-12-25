@@ -68,6 +68,43 @@ function plotsOf(messages: readonly UIMessage[]): Plot[] {
   return plots;
 }
 
+function fastPlotKey(plot: Plot): string | null {
+  if (
+    "artifactId" in plot &&
+    typeof plot.artifactId === "string" &&
+    plot.artifactId !== ""
+  ) {
+    return `artifact:${plot.artifactId}`;
+  }
+  if ("statisticId" in plot) {
+    return `stat:${plot.statisticId}:${plot.caption ?? ""}`;
+  }
+  if ("taskId" in plot && typeof plot.taskId === "string" && plot.taskId !== "") {
+    const label = "effectSizeLabel" in plot ? plot.effectSizeLabel : "";
+    const chart = "chart" in plot ? plot.chart : "";
+    return `task:${plot.taskId}:${chart}:${label}`;
+  }
+  if ("chart" in plot) {
+    const label = "effectSizeLabel" in plot ? plot.effectSizeLabel : "";
+    const total = "totalPoints" in plot ? String(plot.totalPoints) : "";
+    const retained = "retainedPoints" in plot ? String(plot.retainedPoints) : "";
+    return `viz:${plot.chart}:${label}:${total}:${retained}:${plot.caption ?? ""}`;
+  }
+  if ("analysisId" in plot && "distribution" in plot) {
+    return `preview:${plot.analysisId}:${plot.datasetId}:${plot.distribution?.variableId ?? ""}:${plot.caption ?? ""}`;
+  }
+  return null;
+}
+
+function samePlot(a: Plot, b: Plot, bKey: string | null, bJson: () => string): boolean {
+  if (a === b) return true;
+  if (bKey !== null) {
+    const aKey = fastPlotKey(a);
+    if (aKey !== bKey) return false;
+  }
+  return JSON.stringify(a) === bJson();
+}
+
 /** The 1-based number of this plot among the thread's plots. Null when the
  * thread does not carry the payload. Two identical payloads tie on the
  * first. */
@@ -75,7 +112,14 @@ export function figureNumberFor(
   messages: readonly UIMessage[],
   data: Plot,
 ): number | null {
-  const wanted = JSON.stringify(data);
-  const index = plotsOf(messages).findIndex((plot) => JSON.stringify(plot) === wanted);
+  const key = fastPlotKey(data);
+  let serialized: string | null = null;
+  const getJson = () => {
+    serialized ??= JSON.stringify(data);
+    return serialized;
+  };
+  const index = plotsOf(messages).findIndex((plot) =>
+    samePlot(plot, data, key, getJson),
+  );
   return index === -1 ? null : index + 1;
 }

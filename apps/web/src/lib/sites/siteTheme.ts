@@ -136,7 +136,14 @@ export function applySiteTheme(siteId: string): void {
   const foreground = hslToRgb(...ground.foreground);
   const primary = hslTriple(h, s, clampLightnessForForeground(h, s, l, foreground));
   const root = document.documentElement;
-  root.style.setProperty("--primary", primary);
-  root.style.setProperty("--primary-foreground", hslTriple(...ground.foreground));
-  root.style.setProperty("--ring", primary);
+  const foregroundTriple = hslTriple(...ground.foreground);
+  if (root.style.getPropertyValue("--primary") !== primary) {
+    root.style.setProperty("--primary", primary);
+  }
+  if (root.style.getPropertyValue("--primary-foreground") !== foregroundTriple) {
+    root.style.setProperty("--primary-foreground", foregroundTriple);
+  }
+  if (root.style.getPropertyValue("--ring") !== primary) {
+    root.style.setProperty("--ring", primary);
+  }
 }

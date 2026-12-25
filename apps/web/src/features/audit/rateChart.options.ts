@@ -1,9 +1,9 @@
 import type { EChartsOption, TooltipComponentFormatterCallbackParams } from "echarts";
-import { format } from "echarts/core";
 import type { CheckWords } from "@strategist/shared/generated/types/CheckWords";
 import type { GenomeRate } from "@strategist/shared/generated/types/GenomeRate";
 
 import type { ChartTokens } from "@/lib/components/charts/chartTheme";
+import { escapeHtml } from "@/lib/components/charts/escapeHtml";
 import { UNRESOLVED_SERIES_COLOR } from "@/lib/components/charts/unresolved";
 
 import { percent, shareText } from "./format";
@@ -59,7 +59,7 @@ export function buildRateOption(
         const row = first === undefined ? undefined : rows[first.dataIndex];
         return row === undefined
           ? ""
-          : `${format.encodeHTML(row.label)}<br/>${rateRowText(row)}`;
+          : `${escapeHtml(row.label)}<br/>${rateRowText(row)}`;
       },
     },
     series: [

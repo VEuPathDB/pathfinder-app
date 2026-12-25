@@ -1,9 +1,9 @@
 "use client";
 
 import type { EChartsOption, TooltipComponentFormatterCallbackParams } from "echarts";
-import { format } from "echarts/core";
 
 import { EChart } from "./EChart";
+import { escapeHtml } from "./escapeHtml";
 import { useChartTokens } from "./chartTheme";
 import { buildScatterOption } from "./scatter.options";
 import type { EdaAxisLabel, EdaScatterSeries } from "./types";
@@ -64,7 +64,7 @@ export function ScatterChart(props: ScatterChartProps) {
         const point = readPoint(params);
         if (point === null) return "";
         const [x, y, label] = point;
-        return `${format.encodeHTML(label)}<br/>${model.xAxisName} ${String(x)}<br/>${model.yAxisName} ${String(y)}`;
+        return `${escapeHtml(label)}<br/>${model.xAxisName} ${String(x)}<br/>${model.yAxisName} ${String(y)}`;
       },
     },
     dataZoom: [

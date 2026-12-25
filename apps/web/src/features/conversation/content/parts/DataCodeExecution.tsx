@@ -11,9 +11,13 @@ import {
   Loader2,
 } from "lucide-react";
 import { useState, type ReactElement } from "react";
-import type { BundledLanguage } from "shiki";
+import Image from "next/image";
 
-import { CodeBlock, CodeBlockCopyButton } from "@/components/ai-elements/code-block";
+import {
+  CodeBlock,
+  CodeBlockCopyButton,
+  type CodeBlockLanguage,
+} from "@/components/ai-elements/code-block";
 import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
 
 import { isCurrentWire } from "../currentWire";
@@ -48,7 +52,7 @@ function CodeStatusBadge({
   );
 }
 
-function blockLanguage(raw: string | undefined): BundledLanguage {
+function blockLanguage(raw: string | undefined): CodeBlockLanguage {
   return raw === "bash" ? "bash" : "python";
 }
 
@@ -166,11 +170,13 @@ function CodeExecutionCard({ data }: { data: CodeExecutionPart }): ReactElement 
                     className="overflow-hidden rounded-md border border-border/70 bg-card"
                   >
                     <div className="bg-white p-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <Image
                         src={image.dataUrl}
                         alt={image.alt ?? "Generated figure"}
-                        className="h-auto max-w-full rounded"
+                        width={800}
+                        height={600}
+                        unoptimized
+                        className="h-auto w-auto max-w-full rounded"
                       />
                     </div>
                     <figcaption className="flex items-center justify-between gap-2 bg-muted/20 px-3 py-1.5 text-xs text-muted-foreground">

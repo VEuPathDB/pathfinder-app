@@ -18,6 +18,7 @@ import { deleteStrategy } from "@strategist/shared/generated/hooks/useDeleteStra
 import { dismissConversation } from "@strategist/shared/generated/hooks/useDismissConversation";
 import { restoreStrategy } from "@strategist/shared/generated/hooks/useRestoreStrategy";
 import { toUserMessage } from "@/lib/api/errors";
+import { strategyQueryKey } from "@/lib/api/strategy";
 import { chatRoot } from "@/lib/routes";
 
 interface UseDeleteWorkflowArgs {
@@ -72,6 +73,7 @@ export function useDeleteWorkflow({
         );
         try {
           await deleteStrategy(target.id, { deleteFromWdk: true });
+          queryClient.removeQueries({ queryKey: strategyQueryKey(target.id) });
         } catch (err) {
           queryClient.setQueryData<ConversationResponse[]>(listKey, (old) => [
             target.chat,
@@ -132,6 +134,7 @@ export function useDeleteWorkflow({
     const id = permanentDeleteTarget;
     try {
       await deleteStrategy(id);
+      queryClient.removeQueries({ queryKey: strategyQueryKey(id) });
       queryClient.setQueryData<ConversationResponse[]>(dismissedKey, (old) =>
         (old ?? []).filter((c) => c.id !== id),
       );

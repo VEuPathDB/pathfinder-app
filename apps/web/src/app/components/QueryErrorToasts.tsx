@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { useIsomorphicLayoutEffect } from "usehooks-ts";
 
 import { setQueryErrorHandler } from "@/lib/query/client";
 import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
@@ -11,9 +12,12 @@ import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
  * site Strategist cannot reach, where the sign-in prompt itself does not render.
  */
 export function QueryErrorToasts(): null {
-  setQueryErrorHandler((notice) => {
-    if (handleWdkAuthRefusal(notice.error)) return;
-    toast.error(notice.message);
-  });
+  useIsomorphicLayoutEffect(() => {
+    setQueryErrorHandler((notice) => {
+      if (handleWdkAuthRefusal(notice.error)) return;
+      toast.error(notice.message);
+    });
+    return () => setQueryErrorHandler(null);
+  }, []);
   return null;
 }

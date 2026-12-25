@@ -232,7 +232,9 @@ export const useRightRailStore = createPersistedStore<RightRailState>(
       if (!parsed.success) return current;
       const openPanel = retiredPanel(parsed.data.openPanel);
       if (openPanel !== null) {
-        useLeftSidebarStore.setState({ collapsed: true });
+        queueMicrotask(() => {
+          useLeftSidebarStore.setState({ collapsed: true });
+        });
       }
       return {
         ...current,

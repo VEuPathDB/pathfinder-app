@@ -4,6 +4,7 @@ import { usePrefetchQuery, useQuery } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 import { useInterval } from "usehooks-ts";
 import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useListModels";
+import { systemConfigQueryOptions } from "@strategist/shared/generated/hooks/useSystemConfig";
 import { systemReadyQueryOptions } from "@strategist/shared/generated/hooks/useSystemReady";
 
 import { sitesOptions } from "@/lib/api/sites";
@@ -66,5 +67,6 @@ export function SystemReadyGate({ children }: { children: React.ReactNode }) {
 function AppShellPrefetch() {
   usePrefetchQuery(sitesOptions());
   usePrefetchQuery(listModelsQueryOptions());
+  usePrefetchQuery(systemConfigQueryOptions());
   return null;
 }

@@ -20,6 +20,9 @@ export function sitesOptions() {
     queryKey: ["sites"] as const,
     queryFn: listSites,
     staleTime: SITE_AVAILABILITY_INTERVAL_MS,
-    refetchInterval: SITE_AVAILABILITY_INTERVAL_MS,
+    refetchInterval: (query) =>
+      query.state.data?.some((site) => !site.available) === true
+        ? SITE_AVAILABILITY_INTERVAL_MS
+        : false,
   });
 }

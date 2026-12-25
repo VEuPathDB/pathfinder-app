@@ -74,6 +74,33 @@ describe("a skipped consult", () => {
       data: { toolCallId: "call-7", answers: [answer] },
     });
   });
+
+  it("skips historical answered consults whose answers are absent after reload", () => {
+    const sent = withConsultAnswers([
+      respondedConsult(true),
+      { id: "m2", role: "user", parts: [{ type: "text", text: "follow-up" }] },
+    ]);
+
+    expect(sent[0]?.parts.map((part) => part.type)).toEqual(["tool-consult_user"]);
+  });
+
+  it("does not duplicate an answers part that is already present", () => {
+    const answer = {
+      questionId: "q1",
+      prompt: "Fold-change threshold?",
+      chosenLabels: ["2-fold"],
+      note: "",
+    };
+    const msg = respondedConsult(true);
+    msg.parts.push({
+      type: "data-user-question-answers",
+      data: { toolCallId: "call-7", answers: [answer] },
+    });
+
+    const sent = withConsultAnswers([msg]);
+
+    expect(sent[0]?.parts).toHaveLength(2);
+  });
 });
 
 describe("an answered card", () => {

@@ -15,6 +15,7 @@ import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/u
 import { listDismissedStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListDismissedStrategies";
 import { updateStrategy } from "@strategist/shared/generated/hooks/useUpdateStrategy";
 import { toUserMessage } from "@/lib/api/errors";
+import { strategyQueryKey } from "@/lib/api/strategy";
 
 interface UseRenameWorkflowArgs {
   siteId: string;
@@ -56,6 +57,9 @@ export function useRenameWorkflow({
       });
       void queryClient.invalidateQueries({
         queryKey: listDismissedStrategiesQueryOptions({ siteId }).queryKey,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: strategyQueryKey(item.id),
       });
     } catch (err) {
       reportError(toUserMessage(err, "Failed to rename conversation."));

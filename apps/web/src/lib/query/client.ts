@@ -1,10 +1,12 @@
-import { QueryCache, QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 import { siteUnavailableRefusal, wdkAuthRefusal } from "@/lib/api/errors";
 import { APIError } from "@/lib/api/http";
 import { AppError } from "@/lib/errors/AppError";
 import { QUERY_STALE_TIME_MS } from "@/lib/query/staleTime";
 import { listModelsQueryKey } from "@strategist/shared/generated/hooks/useListModels";
+import { listTiersQueryOptions } from "@strategist/shared/generated/hooks/useListTiers";
+import { systemConfigQueryOptions } from "@strategist/shared/generated/hooks/useSystemConfig";
 
 /** What a query tells the global error handler about its own error. */
 type AppQueryMeta = {
@@ -17,6 +19,7 @@ type AppQueryMeta = {
 declare module "@tanstack/react-query" {
   interface Register {
     queryMeta: AppQueryMeta;
+    mutationMeta: AppQueryMeta;
   }
 }
 
@@ -52,6 +55,20 @@ function makeQueryClient(): QueryClient {
         handler?.({ message, queryKey: query.queryKey, error });
       },
     }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, mutation) => {
+        const actionable = wdkAuthRefusal(error) !== null;
+        if (!actionable) {
+          if (mutation.options.onError !== undefined) return;
+          if (mutation.meta?.silent === true || mutation.meta?.shownInline === true) {
+            return;
+          }
+          if (error instanceof APIError && error.status === 401) return;
+        }
+        const message = extractMessage(error, "Request failed");
+        handler?.({ message, queryKey: mutation.options.mutationKey ?? [], error });
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: QUERY_STALE_TIME_MS,
@@ -74,6 +91,10 @@ function makeQueryClient(): QueryClient {
     },
   });
   client.setQueryDefaults(listModelsQueryKey(), { staleTime: Infinity });
+  client.setQueryDefaults(listTiersQueryOptions().queryKey, { staleTime: Infinity });
+  client.setQueryDefaults(systemConfigQueryOptions().queryKey, {
+    staleTime: Infinity,
+  });
   return client;
 }
 

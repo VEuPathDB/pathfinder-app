@@ -96,20 +96,46 @@ function carriesAnswers(toolName: string, approved: boolean): boolean {
   return approved && toolName === CONSULT_TOOL_NAME;
 }
 
-function answersPartsOf(part: UIMessage["parts"][number]): UIMessage["parts"] {
+function hasRecordedAnswers(
+  parts: readonly UIMessage["parts"][number][],
+  toolCallId: string,
+): boolean {
+  return parts.some(
+    (p) =>
+      p.type === USER_QUESTION_ANSWERS_PART_TYPE &&
+      typeof p.data === "object" &&
+      p.data !== null &&
+      "toolCallId" in p.data &&
+      p.data.toolCallId === toolCallId,
+  );
+}
+
+function answersPartsOf(
+  part: UIMessage["parts"][number],
+  allParts: readonly UIMessage["parts"][number][],
+  allowMissing: boolean,
+): UIMessage["parts"] {
   if (!isToolUIPart(part) || part.state !== "approval-responded") return [part];
   if (!carriesAnswers(getToolName(part), part.approval.approved)) return [part];
+  if (hasRecordedAnswers(allParts, part.toolCallId)) return [part];
+  const store = useConsultAnswersStore.getState();
+  if (allowMissing && store.byApprovalId[part.approval.id] === undefined) {
+    return [part];
+  }
   const data: UserQuestionAnswersPayload = {
     toolCallId: part.toolCallId,
-    answers: useConsultAnswersStore.getState().answersFor(part.approval.id),
+    answers: store.answersFor(part.approval.id),
   };
   return [part, { type: USER_QUESTION_ANSWERS_PART_TYPE, data }];
 }
 
 /** Each answered consult carries its answers to the turn that resumes it. */
 export function withConsultAnswers(messages: UIMessage[]): UIMessage[] {
-  return messages.map((message) => ({
+  const lastIndex = messages.length - 1;
+  return messages.map((message, index) => ({
     ...message,
-    parts: message.parts.flatMap(answersPartsOf),
+    parts: message.parts.flatMap((part) =>
+      answersPartsOf(part, message.parts, index < lastIndex),
+    ),
   }));
 }

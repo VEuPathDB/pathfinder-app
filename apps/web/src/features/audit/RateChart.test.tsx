@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 const { setOption } = vi.hoisted(() => ({ setOption: vi.fn() }));
 vi.mock("@/lib/components/charts/echartsRegistry", () => ({
@@ -17,7 +17,10 @@ vi.mock("@/lib/components/charts/echartsRegistry", () => ({
 import { SAMPLE_RUN, SAMPLE_WORDS } from "./__fixtures__/sampleRun";
 import { RateChart } from "./RateChart";
 
-const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const flush = () =>
+  act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  });
 
 describe("RateChart", () => {
   it("states every rate and interval in its label and draws them", async () => {

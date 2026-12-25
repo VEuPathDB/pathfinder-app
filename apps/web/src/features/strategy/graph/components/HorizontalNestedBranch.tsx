@@ -18,12 +18,14 @@ export function HorizontalNestedBranch({
   isSavedSubstrategy,
   stepCount,
   geneCount,
+  recordType = "gene",
   children,
 }: {
   name: string;
   isSavedSubstrategy: boolean;
   stepCount: number;
   geneCount?: number | null | undefined;
+  recordType?: string;
   marks?: ReadonlyMap<string, StepMark>;
   stepSelection?: StepSelection;
   children: ReactNode;
@@ -60,7 +62,7 @@ export function HorizontalNestedBranch({
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {`${stepCount} ${countNoun("step", stepCount)}`}
                   {typeof geneCount === "number"
-                    ? ` · ${geneCount.toLocaleString()} genes`
+                    ? ` · ${geneCount.toLocaleString()} ${countNoun(recordType, geneCount)}`
                     : ""}
                 </p>
               </div>

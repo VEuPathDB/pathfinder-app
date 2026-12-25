@@ -9,12 +9,12 @@ import { recordProductEvent } from "@/lib/api/productEvents";
 import { useConversationId } from "../useConversationId";
 
 export function RegenerateAction(props: { onClick?: (e: React.MouseEvent) => void }) {
-  const message = useAuiState((s) => s.message);
+  const messageId = useAuiState((s) => s.message.id);
   const conversationId = useConversationId();
   const handleClick = (e: React.MouseEvent) => {
     recordProductEvent({
       event: "assistant_regenerated",
-      messageId: message.id,
+      messageId,
       conversationId,
     });
     props.onClick?.(e);

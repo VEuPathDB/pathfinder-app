@@ -7,13 +7,19 @@ import { listModelsQueryOptions } from "@strategist/shared/generated/hooks/useLi
 import { listTiersQueryOptions } from "@strategist/shared/generated/hooks/useListTiers";
 import { FolderOpen } from "lucide-react";
 import { motion } from "motion/react";
+import dynamic from "next/dynamic";
 import { use, useState } from "react";
 
 import { siteShortName } from "@strategist/shared";
 
 import { Button } from "@/components/ui/button";
 import suggestedQuestions from "@/features/conversation/data/suggestedQuestions.json";
-import { OpenWdkStrategyDialog } from "@/features/conversation/openStrategy/OpenWdkStrategyDialog";
+
+const OpenWdkStrategyDialog = dynamic(() =>
+  import("@/features/conversation/openStrategy/OpenWdkStrategyDialog").then(
+    (module) => module.OpenWdkStrategyDialog,
+  ),
+);
 import { authStatusOptions } from "@/lib/api/veupathdb-auth";
 import {
   DEFAULT_ASSISTANT_ID,

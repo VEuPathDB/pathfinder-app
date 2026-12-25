@@ -28,8 +28,8 @@ import { useWebsitePage } from "@/app/hooks/useWebsitePage";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DataNotice } from "@/features/help/DataNotice";
 import { DisplaySizeControl } from "@/features/settings/components/DisplaySizeControl";
-import { SettingsPage } from "@/features/settings/components/SettingsPage";
 import { ConversationSidebar } from "@/features/sidebar/components/ConversationSidebar";
+import { SettingsPage } from "@/features/settings/components/SettingsPage";
 import { useSiteTheme } from "@/lib/sites/useSiteTheme";
 import { QueryBoundary } from "@/lib/components/QueryBoundary";
 import { useEntrance } from "@/lib/motion";
@@ -37,7 +37,7 @@ import { NarrowBackdrop } from "@/lib/components/NarrowBackdrop";
 import { PHONE_QUERY } from "@/lib/layout/viewport";
 import { auditsUrl, conversationIdFromPath, helpUrl, isChatPath } from "@/lib/routes";
 import { cn } from "@/lib/utils/cn";
-import { LeftSidebarDrawn, useDockLayout } from "@/state/useDockLayout";
+import { LeftSidebarDrawn, useLeftFloats } from "@/state/useDockLayout";
 import { useLeftSidebarStore } from "@/state/useRightRailStore";
 import { useSessionStore } from "@/state/useSessionStore";
 
@@ -85,7 +85,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const leftCollapsed = useLeftSidebarStore((s) => s.collapsed);
   const toggleLeft = useLeftSidebarStore((s) => s.toggle);
   useAutoCollapsePanels(pathname);
-  const { leftFloats } = useDockLayout();
+  const leftFloats = useLeftFloats();
   const modals = useModalState();
   const onPhone = useMediaQuery(PHONE_QUERY);
   const sidebarEntrance = useEntrance({
