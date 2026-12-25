@@ -8,7 +8,7 @@ transaction; a caller that does not takes the lock for the write alone.
 from __future__ import annotations
 
 from assistant_core.platform.logging import get_logger
-from veupathdb.domain.strategy import StrategyAst
+from veupathdb.domain.strategy import StrategyAst, walk
 from veupathdb.errors import VEuPathDBError
 
 from strategist.domain.strategy.session import StrategyGraph
@@ -141,6 +141,21 @@ def _merge_agent_ast_into_current(
     if not persisted_ast:
         return agent_ast
     persisted = StrategyAst.model_validate(persisted_ast)
-    merged_step_ids = dict(persisted.wdk_step_ids or {})
-    merged_step_ids.update(agent_ast.wdk_step_ids or {})
+    surviving = {
+        step.id
+        for root in (agent_ast.root, *agent_ast.detached_roots)
+        for step in walk(root)
+    }
+    merged_step_ids = {
+        step_id: wdk_id
+        for step_id, wdk_id in (persisted.wdk_step_ids or {}).items()
+        if step_id in surviving
+    }
+    merged_step_ids.update(
+        {
+            step_id: wdk_id
+            for step_id, wdk_id in (agent_ast.wdk_step_ids or {}).items()
+            if step_id in surviving
+        }
+    )
     return agent_ast.model_copy(update={"wdk_step_ids": merged_step_ids})

@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Literal
+from weakref import WeakValueDictionary
 
 import httpx
 from assistant_core.platform.logging import get_logger
+from cachetools import TTLCache
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.eda import (
     EdaPermissionEntry,
@@ -71,17 +74,33 @@ class UnknownEdaDatasetError(NotFoundError):
 _studies: dict[str, list[EdaStudyOverview]] = {}
 
 # Authorization maps, addressed by the site and the credential that read them.
-_permission_maps: dict[str, dict[str, EdaPermissionEntry]] = {}
-
-# A credential is one entry, and a long-lived process sees many. At the cap
-# the map is dropped whole and every account reads again.
 _PERMISSION_CACHE_MAX_ENTRIES = 512
+_PERMISSION_CACHE_TTL_SECONDS = 300.0
+_DETAIL_CACHE_MAX_ENTRIES = 256
+_DETAIL_CACHE_TTL_SECONDS = 3600.0
+
+_permission_maps: TTLCache[str, dict[str, EdaPermissionEntry]] = TTLCache[
+    str, dict[str, EdaPermissionEntry]
+](maxsize=_PERMISSION_CACHE_MAX_ENTRIES, ttl=_PERMISSION_CACHE_TTL_SECONDS)
+_permission_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
 
 # Study details, addressed by the version their listing reports.
-_details: dict[str, EdaStudyDetail] = {}
+_details: TTLCache[str, EdaStudyDetail] = TTLCache[str, EdaStudyDetail](
+    maxsize=_DETAIL_CACHE_MAX_ENTRIES, ttl=_DETAIL_CACHE_TTL_SECONDS
+)
 
 # Whole entity sizes, addressed like the study detail they belong to.
-_entity_totals: dict[str, int] = {}
+_entity_totals: TTLCache[str, int] = TTLCache[str, int](
+    maxsize=_DETAIL_CACHE_MAX_ENTRIES, ttl=_DETAIL_CACHE_TTL_SECONDS
+)
+
+
+def _lock_for_permissions(key: str) -> asyncio.Lock:
+    lock = _permission_locks.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _permission_locks[key] = lock
+    return lock
 
 
 def _permissions_key(site_id: str) -> str:
@@ -100,12 +119,14 @@ async def _permissions(site_id: str) -> dict[str, EdaPermissionEntry]:
     """
     key = _permissions_key(site_id)
     cached = _permission_maps.get(key)
-    if cached is None:
-        cached = await get_eda_client(site_id).get_permissions()
-        if len(_permission_maps) >= _PERMISSION_CACHE_MAX_ENTRIES:
-            _permission_maps.clear()
-        _permission_maps[key] = cached
-    return cached
+    if cached is not None:
+        return cached
+    async with _lock_for_permissions(key):
+        cached = _permission_maps.get(key)
+        if cached is None:
+            cached = await get_eda_client(site_id).get_permissions()
+            _permission_maps[key] = cached
+        return cached
 
 
 def refresh_permissions(site_id: str) -> None:

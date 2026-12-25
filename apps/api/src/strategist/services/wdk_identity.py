@@ -4,13 +4,15 @@ VEuPathDB serves the WDK service to registered users only, so a WDK-backed
 request carries the user's own token or it is refused.
 """
 
+import asyncio
 import hashlib
-import time
 from collections.abc import Awaitable, Callable, Sequence
 from uuid import UUID
+from weakref import WeakValueDictionary
 
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
+from cachetools import TTLCache
 from pydantic import BaseModel, ConfigDict
 from veupathdb.auth_context import veupathdb_auth_token_ctx
 from veupathdb.errors import WDKError, WDKLoginRequiredError
@@ -51,7 +53,18 @@ async def require_registered_wdk_login() -> None:
         raise WDKLoginRequiredError
 
 
-_identities: dict[str, tuple[float, UUID]] = {}
+_identities: TTLCache[str, UUID] = TTLCache[str, UUID](
+    maxsize=_IDENTITY_CACHE_MAX_ENTRIES, ttl=_IDENTITY_CACHE_SECONDS
+)
+_identity_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
+
+
+def _lock_for_identity(key: str) -> asyncio.Lock:
+    lock = _identity_locks.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        _identity_locks[key] = lock
+    return lock
 
 
 def identity_sites(site_id: str) -> list[str]:
@@ -121,21 +134,24 @@ async def resolve_veupathdb_user_id(token: str, site_id: str) -> UUID | None:
     """
     key = hashlib.sha256(token.encode()).hexdigest()
     cached = _identities.get(key)
-    if cached is not None and cached[0] > time.monotonic():
-        return cached[1]
+    if cached is not None:
+        return cached
 
-    email = await registered_email_on_a_site_that_answers(token, site_id)
-    if not email:
-        return None
+    async with _lock_for_identity(key):
+        cached = _identities.get(key)
+        if cached is not None:
+            return cached
 
-    async with async_session_factory() as session:
-        user_id = await get_or_create_user_id(session, email)
-        await session.commit()
+        email = await registered_email_on_a_site_that_answers(token, site_id)
+        if not email:
+            return None
 
-    if len(_identities) >= _IDENTITY_CACHE_MAX_ENTRIES:
-        _identities.clear()
-    _identities[key] = (time.monotonic() + _IDENTITY_CACHE_SECONDS, user_id)
-    return user_id
+        async with async_session_factory() as session:
+            user_id = await get_or_create_user_id(session, email)
+            await session.commit()
+
+        _identities[key] = user_id
+        return user_id
 
 
 async def require_session_matches_wdk_identity(

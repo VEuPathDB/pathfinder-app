@@ -25,7 +25,7 @@ OPENER_CALLS = {
     "assistant_core.tasks.heartbeat": 1,
     "strategist.jobs.app": 1,
     "strategist.services.audit.lease_pool": 1,
-    "strategist.services.conversations.thread_lock": 1,
+    "strategist.persistence.lock_engine": 1,
     "veupathdb_mcp.embeddings.db": 1,
     "veupathdb_mcp.search_line.line": 1,
     "veupathdb_mcp.strategy_line.line": 1,
@@ -52,7 +52,7 @@ def connection_budget(settings: Settings) -> tuple[PoolBudget, ...]:
         PoolBudget(
             "api",
             "thread lock pool",
-            ("strategist.services.conversations.thread_lock",),
+            ("strategist.persistence.lock_engine",),
             settings.lock_pool_size + settings.lock_pool_overflow,
         ),
         PoolBudget(
@@ -65,9 +65,9 @@ def connection_budget(settings: Settings) -> tuple[PoolBudget, ...]:
             "api",
             "graph checkpointer",
             ("assistant_core.conversation.checkpointer",),
-            1,
+            0,
         ),
-        PoolBudget("api", "memory store", ("assistant_core.memory.lifespan",), 1),
+        PoolBudget("api", "memory store", ("assistant_core.memory.lifespan",), 4),
         PoolBudget(
             "api",
             "shared LISTEN connection of the chat streams",
@@ -87,6 +87,12 @@ def connection_budget(settings: Settings) -> tuple[PoolBudget, ...]:
             strategy_line,
         ),
         PoolBudget("worker", "request pool", ("assistant_core.platform.db",), request),
+        PoolBudget(
+            "worker",
+            "lock pool",
+            ("strategist.persistence.lock_engine",),
+            settings.worker_lock_pool_size + settings.worker_lock_pool_overflow,
+        ),
         PoolBudget(
             "worker",
             "job queue pool",

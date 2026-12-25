@@ -9,6 +9,7 @@ import sqlalchemy.exc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from strategist.persistence import lock_engine
 from strategist.platform.config import get_settings
 from strategist.platform.thread_refusals import ThreadBusyError
 from strategist.services.conversations import thread_lock
@@ -25,7 +26,7 @@ _IDLE_SETTING = text("SELECT current_setting('idle_in_transaction_session_timeou
 @pytest.fixture
 async def one_connection(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncEngine]:
     engine = create_async_engine(get_settings().database_url, pool_size=1)
-    monkeypatch.setattr(thread_lock, "lock_engine", lambda: engine)
+    monkeypatch.setattr(lock_engine, "lock_engine", lambda: engine)
     yield engine
     await engine.dispose()
 
@@ -85,7 +86,7 @@ async def test_locks_on_the_request_pool_starve_the_dispatches_holding_them(
     request_pool: AsyncEngine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(thread_lock, "lock_engine", lambda: request_pool)
+    monkeypatch.setattr(lock_engine, "lock_engine", lambda: request_pool)
 
     settings = get_settings()
     filling = settings.db_pool_size + settings.db_max_overflow
@@ -121,7 +122,7 @@ async def test_a_lock_pool_timeout_is_a_busy_thread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = _single_lock_connection(pool_timeout=0.1)
-    monkeypatch.setattr(thread_lock, "lock_engine", lambda: engine)
+    monkeypatch.setattr(lock_engine, "lock_engine", lambda: engine)
     try:
         async with hold_thread(uuid4()):
             with pytest.raises(ThreadBusyError):
@@ -134,7 +135,7 @@ async def test_one_wait_budget_covers_the_pool_and_the_lock(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine = _single_lock_connection(pool_timeout=thread_lock.HOLD_WAIT_SECONDS)
-    monkeypatch.setattr(thread_lock, "lock_engine", lambda: engine)
+    monkeypatch.setattr(lock_engine, "lock_engine", lambda: engine)
     try:
         async with hold_thread(uuid4()):
             with pytest.raises(ThreadBusyError):

@@ -9,6 +9,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from strategist.ai.conversation import turn_runner
+from strategist.ai.conversation._turn_helpers import DriveResult
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.tests._support.stopped_graphs import KeepsNoStoppedRun
 
@@ -197,7 +198,7 @@ async def drive(
     writer: StubWriter,
     *,
     cancel_event: asyncio.Event | None = None,
-) -> turn_runner._DriveResult:
+) -> DriveResult:
     return await turn_runner._drive_graph(
         body=body(writer.conversation_id),
         graph_input={"turn_message_id": writer.turn_id, "user_id": uuid4()},

@@ -6,12 +6,12 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from uuid import UUID
 
-from assistant_core.platform.db import get_engine
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.domain.eda_thread import ConversationAnalysisView
+from strategist.persistence.lock_engine import advisory_xact_lock
 from strategist.persistence.models import (
     ConversationAnalysis,
 )
@@ -31,21 +31,8 @@ __all__ = [
 @asynccontextmanager
 async def eda_analysis_lock(analysis_id: str) -> AsyncIterator[None]:
     """Serialize WDK analysis PATCH writes across concurrent workers."""
-    key = f"eda_analysis:{analysis_id}"
-    async with get_engine().connect() as connection:
-        await connection.execute(
-            text("SELECT pg_advisory_lock(hashtextextended(:name, 0))"),
-            {"name": key},
-        )
-        await connection.commit()
-        try:
-            yield
-        finally:
-            await connection.execute(
-                text("SELECT pg_advisory_unlock(hashtextextended(:name, 0))"),
-                {"name": key},
-            )
-            await connection.commit()
+    async with advisory_xact_lock(f"eda_analysis:{analysis_id}"):
+        yield
 
 
 async def read_analysis_row(

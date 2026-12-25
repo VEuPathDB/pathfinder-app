@@ -7,9 +7,9 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from uuid import UUID
 
 from assistant_core.platform.db import DBSessionFactory
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from strategist.persistence.lock_engine import advisory_xact_lock
 from strategist.services.strategies.context import StrategyMutationContext
 
 
@@ -23,13 +23,13 @@ async def strategy_write_lock(
     A mutation reads the stored AST, edits it in memory and writes the whole
     tree back. Two mutations that read the same AST both write it, and the
     later write drops the earlier edit, so the read and the write belong in
-    one lock.
+    one lock. The advisory lock lives on the dedicated lock pool so a lock
+    wait never consumes a request-pool slot.
     """
-    async with session_factory() as session:
-        await session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-            {"k": f"strategy:{conversation_id}"},
-        )
+    async with (
+        advisory_xact_lock(f"strategy:{conversation_id}"),
+        session_factory() as session,
+    ):
         yield session
         await session.commit()
 

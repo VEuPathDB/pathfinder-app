@@ -112,7 +112,7 @@ def _the_tree_the_batch_leaves(
     try:
         return graph.to_strategy_ast(sync_state=sync_state)
     except (ValueError, RecursionError) as exc:
-        restore_graph(graph, old_ast, entry_labels)
+        restore_graph(graph, old_ast, entry_labels, sync_state)
         reason = " ".join(str(exc).split())
         msg = (
             f"the strategy this batch leaves cannot be read back, so the "
@@ -185,16 +185,9 @@ async def _the_tree_without_departures(
                 deps.site_id, graph.steps, offered.root.id
             )
         )
-        restore_graph(graph, old_ast, entry_labels)
+        restore_graph(graph, old_ast, entry_labels, sync_state)
         raise PlanDeparturesError(classes.plus(problems))
     return _LeftTree(full=full, offered=offered)
-
-
-def _saved_history(graph: StrategyGraph, description: str) -> int:
-    held = len(graph.history)
-    if graph.steps:
-        graph.save_history(description)
-    return held
 
 
 async def apply_operations_and_commit(
@@ -226,7 +219,7 @@ async def apply_operations_and_commit(
     # snapshot would alias the post-mutation state and defeat the planner's
     # change detection.
     old_ast = snapshot.model_copy(deep=True) if snapshot is not None else None
-    entry_labels = graph_labels(graph)
+    entry_labels = graph_labels(graph, sync_state)
 
     descriptions: list[str] = []
     dropped_step_ids: list[str] = []
@@ -241,7 +234,7 @@ async def apply_operations_and_commit(
             dropped_step_ids.extend(step_result.dropped_step_ids)
         titles = await step_titles(deps.site_id, graph.steps)
     except Exception:
-        restore_graph(graph, old_ast, entry_labels)
+        restore_graph(graph, old_ast, entry_labels, sync_state)
         raise
     renamed = bool(graph.name) and graph.name != entry_labels.name
     name_the_steps(graph, titles)
@@ -258,7 +251,8 @@ async def apply_operations_and_commit(
         description="; ".join(descriptions),
         dropped_step_ids=sorted(set(dropped_step_ids)),
     )
-    history = _saved_history(graph, result.description)
+    if graph.steps:
+        graph.save_history(result.description)
 
     try:
         committed = await _commit_the_tree(
@@ -272,19 +266,19 @@ async def apply_operations_and_commit(
     except VEuPathDBError, ApplyError:
         # The push raises for a step VEuPathDB already holds, so the batch is
         # rolled back rather than left ahead of the strategy it edits.
-        restore_graph(graph, old_ast, entry_labels)
-        del graph.history[history:]
+        restore_graph(graph, old_ast, entry_labels, sync_state)
         raise
 
     if committed is not None and committed.not_read:
-        restore_graph(graph, old_ast, entry_labels)
-        del graph.history[history:]
-    sync_result = None if committed is None else committed.sync
-    await persist_strategy_ast_to_conversation(
-        deps=deps,
-        graph=graph,
-        sync_result=sync_result,
-    )
+        restore_graph(graph, old_ast, entry_labels, sync_state)
+        sync_result = None
+    else:
+        sync_result = None if committed is None else committed.sync
+        await persist_strategy_ast_to_conversation(
+            deps=deps,
+            graph=graph,
+            sync_result=sync_result,
+        )
     if answer_revision(new_ast) != answer_revision(old_ast):
         await defer_the_gene_set_refresh(deps)
     if renamed:

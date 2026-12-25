@@ -106,3 +106,29 @@ async def test_a_snapshot_with_no_tree_materializes_nothing(
     assert env.wdk.writes == []
     assert result.wdk_strategy_id is None
     assert result.step_count == 0
+
+
+async def test_materialize_marks_commit_target_as_internal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen_roles: list[str] = []
+
+    async def _capture(**kwargs: Any) -> None:
+        seen_roles.append(kwargs["target"].role)
+        raise AppError(code=ErrorCode.WDK_ERROR, title="boom")
+
+    monkeypatch.setattr(materialize, "commit_tree", _capture)
+    snapshot = three_step_ast(dict(_SOURCE_IDS)).model_dump(
+        by_alias=True,
+        exclude_none=True,
+        mode="json",
+    )
+
+    await materialize_strategy_snapshot(
+        site_id="plasmodb",
+        conversation_id=uuid4(),
+        name="protease work",
+        strategy_ast=snapshot,
+    )
+
+    assert seen_roles == ["internal"]

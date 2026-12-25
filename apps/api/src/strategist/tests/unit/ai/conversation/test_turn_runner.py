@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from strategist.ai.conversation import turn_failure, turn_runner, turn_title
+from strategist.ai.conversation._turn_helpers import DriveResult
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.tests._support.chunk_log import reduce_chunks_to_messages
 from strategist.tests.unit.ai.conversation._turn_drive import (
@@ -286,10 +287,29 @@ async def test_a_turn_that_withdrew_its_prompt_names_no_thread_after_it() -> Non
 async def test_a_turn_that_kept_its_prompt_keeps_its_title() -> None:
     title_task = asyncio.create_task(asyncio.sleep(0, result="Kinases"))
 
-    kept = turn_runner.title_of_a_kept_prompt(title_task, turn_runner._DriveResult())
+    kept = turn_runner.title_of_a_kept_prompt(title_task, DriveResult())
 
     assert kept is title_task
     assert await title_task == "Kinases"
+
+
+@pytest.mark.asyncio
+async def test_cancel_title_task_cancels_and_drains_an_inflight_task() -> None:
+    released = asyncio.Event()
+
+    async def _hang() -> str:
+        try:
+            await asyncio.sleep(30)
+            return "never"
+        finally:
+            released.set()
+
+    task = asyncio.create_task(_hang())
+    await asyncio.sleep(0)
+    await turn_title.cancel_title_task(task)
+
+    assert task.cancelled() is True
+    assert released.is_set() is True
 
 
 @pytest.mark.asyncio

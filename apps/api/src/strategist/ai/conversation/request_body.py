@@ -225,11 +225,14 @@ class ChatRequestBody(CamelModel):
         """True when this turn is the user's structured approve/deny click.
 
         SDK v6 fires a chat POST automatically (via ``sendAutomaticallyWhen``)
-        after ``addToolApprovalResponse``; the request carries the assistant
-        message with the ``approval-responded`` part instead of a new user
-        message.
+        after ``addToolApprovalResponse``; the request ends on the assistant
+        message carrying the ``approval-responded`` part instead of a new user
+        message. Checking only the trailing message prevents an interrupted
+        approval earlier in the thread from swallowing later user messages.
         """
-        return any(True for _ in iter_tool_approval_responses(self.messages))
+        if not self.messages or self.messages[-1].role != "assistant":
+            return False
+        return any(True for _ in iter_tool_approval_responses([self.messages[-1]]))
 
     @property
     def prior_assistant_message_id(self) -> UUID | None:

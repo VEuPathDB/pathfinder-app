@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from assistant_core.conversation.event_writer import ChatWriter
 from assistant_core.graph.turn_state import DurableTaskResult, UserQuestionAnswer
 from assistant_core.platform.observability import current_trace_id
 from assistant_core.spec import TurnStart
+from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, ValidationError
 from pydantic_ai.ui.vercel_ai._utils import iter_tool_approval_responses
 from pydantic_ai.ui.vercel_ai.request_types import (
@@ -20,6 +23,22 @@ from strategist.ai.conversation.request_body import (
     UserQuestionAnswersPayload,
 )
 from strategist.domain.follow_ups import ClickedRow, FocusedStep
+
+# A turn that writes one of these waits for a later turn to continue its message.
+SUSPENDING_CHUNK_TYPES = frozenset(
+    {"data-background-task-started", "tool-approval-request"}
+)
+TURN_WITHDRAWN_CHUNK_TYPE = "data-turn-withdrawn"
+
+
+def thread_config(body: ChatRequestBody, turn_message_id: UUID) -> RunnableConfig:
+    return {
+        "configurable": {"thread_id": str(body.conversation_id)},
+        "metadata": {
+            "turn_id": str(turn_message_id),
+            "user_prompt_preview": body.last_user_text[:120],
+        },
+    }
 
 
 def resolve_site_id(
@@ -147,3 +166,46 @@ def _extract_chunk(payload: object) -> dict[str, Any] | None:
     except ValidationError:
         return None
     return envelope.chunk
+
+
+@dataclass
+class DriveResult:
+    suspended: bool = False
+    encountered_error: bool = False
+    cancelled: bool = False
+    withdrawn: bool = False
+
+
+@dataclass
+class StreamConsumerCtx:
+    compiled_graph: Any
+    graph_input: dict[str, Any]
+    thread_config: RunnableConfig
+    runtime_context: Any
+    writer: ChatWriter
+    result: DriveResult
+
+
+async def consume_graph_stream(ctx: StreamConsumerCtx) -> None:
+    async for payload in ctx.compiled_graph.astream(
+        ctx.graph_input,
+        config=ctx.thread_config,
+        context=ctx.runtime_context,
+        stream_mode="custom",
+    ):
+        await handle_custom_chunk(payload, ctx.result, ctx.writer)
+
+
+async def handle_custom_chunk(
+    payload: object,
+    result: DriveResult,
+    writer: ChatWriter,
+) -> None:
+    chunk = _extract_chunk(payload)
+    if chunk is None:
+        return
+    if chunk.get("type") in SUSPENDING_CHUNK_TYPES:
+        result.suspended = True
+    if chunk.get("type") == TURN_WITHDRAWN_CHUNK_TYPE:
+        result.withdrawn = True
+    await writer.write(chunk)

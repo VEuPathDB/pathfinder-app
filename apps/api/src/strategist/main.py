@@ -42,6 +42,7 @@ from strategist.ai.scripted import scripted
 from strategist.assistants.registry import get_assistant_registry
 from strategist.domain.strategy.operations.apply import ApplyError
 from strategist.jobs.job_context import TurnJobContext
+from strategist.persistence.lock_engine import close_lock_engine
 from strategist.platform.body_limit import RequestBodyLimitMiddleware
 from strategist.platform.config import Settings, get_settings
 from strategist.platform.error_handlers import (
@@ -82,7 +83,6 @@ from strategist.platform.site_catalogs import (
     preload_catalogs,
     run_catalog_retry_loop,
 )
-from strategist.services.conversations.thread_lock import close_lock_engine
 from strategist.services.eda.catalog import preload_study_index
 from strategist.services.search_waits import runs_on_the_deployment_line
 from strategist.transport.http.deps import bind_request_log_ids
@@ -261,13 +261,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         name="catalog-retry",
     )
 
-    # The API process never runs a turn; it opens the checkpointer so the
-    # tables exist before the worker writes them.
+    # The API process never runs a turn; open the checkpointer briefly so the
+    # tables exist before the worker writes them without holding an idle socket.
+    async with lifespan_checkpointer(
+        settings.database_url,
+        checkpoint_types=get_assistant_registry().checkpoint_types(),
+    ):
+        pass
     async with (
-        lifespan_checkpointer(
-            settings.database_url,
-            checkpoint_types=get_assistant_registry().checkpoint_types(),
-        ),
         lifespan_memory_store(settings.database_url, pooled=True) as memory_store,
         procrastinate_app.open_async(),
     ):

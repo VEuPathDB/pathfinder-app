@@ -114,6 +114,32 @@ async def test_its_turn_context_is_the_product_context(
     assert context.tool_sources == sources
 
 
+async def test_a_turn_without_a_conversation_opens_an_empty_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _boom(_session: object) -> object:
+        pytest.fail("ConversationRepository must not be called")
+
+    monkeypatch.setattr(strategist_spec, "ConversationRepository", _boom)
+    request = TurnContextRequest(
+        conversation=None,
+        site_id="toxodb",
+        user_id=uuid4(),
+        memory_store=None,
+        cancel_event=asyncio.Event(),
+        phase_models={},
+        phase_reasoning={},
+        tool_sources={},
+    )
+
+    context = await build_strategist_spec().build_turn_context(request)
+
+    assert isinstance(context, Context)
+    assert context.strategy_session is not None
+    assert context.strategy_session.site_id == "toxodb"
+    assert context.strategy_session.graph is None
+
+
 def test_it_declares_the_research_source_by_the_id_this_deployment_admits() -> None:
     """The research tools are served, so the assistant asks for the server."""
     declared = build_strategist_spec().tool_sources

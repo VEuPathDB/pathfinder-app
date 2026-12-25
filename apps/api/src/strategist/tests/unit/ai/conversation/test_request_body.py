@@ -213,6 +213,24 @@ def test_the_approval_example_resumes_a_deferred_call() -> None:
     assert body.prior_assistant_message_id is not None
 
 
+def test_a_trailing_user_message_after_an_interrupted_approval_is_not_a_resume() -> (
+    None
+):
+    raw = json.loads(_documented_examples()["approval-response"])
+    raw["messages"].append(
+        {
+            "id": str(uuid4()),
+            "role": "user",
+            "parts": [{"type": "text", "text": "Continue with a fresh search."}],
+        }
+    )
+
+    body = ChatRequestBody.model_validate(raw)
+
+    assert body.is_approval_resume is False
+    assert body.last_user_text == "Continue with a fresh search."
+
+
 def test_an_attachment_part_starts_on_its_own_line() -> None:
     """Two text parts of one user message are two blocks, not one word."""
     body = ChatRequestBody.model_validate(

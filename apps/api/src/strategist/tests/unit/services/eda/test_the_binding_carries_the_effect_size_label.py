@@ -8,7 +8,9 @@ from veupathdb.eda import (
     EdaComparator,
     EdaDifferentialExpressionConfig,
     EdaLabeledRange,
+    EdaOtherVisualizationDescriptor,
     EdaVariableSpec,
+    EdaVisualization,
     VolcanoStatsResponse,
 )
 
@@ -94,3 +96,42 @@ def test_a_subset_export_names_no_effect_size_label() -> None:
     )
 
     assert plan.binding.effect_size_label == ""
+
+
+def test_a_non_volcano_viz_before_the_volcano_still_reads_its_label_and_cut() -> None:
+    computed = _computed()
+    first = computed.descriptor.computations[0]
+    other_viz = EdaVisualization(
+        visualization_id="viz-other",
+        display_name="Other chart",
+        descriptor=EdaOtherVisualizationDescriptor(type="histogram"),
+    )
+    reordered = computed.model_copy(
+        update={
+            "descriptor": computed.descriptor.model_copy(
+                update={
+                    "computations": [
+                        first.model_copy(
+                            update={
+                                "visualizations": [other_viz, *first.visualizations]
+                            }
+                        ),
+                        *computed.descriptor.computations[1:],
+                    ]
+                }
+            )
+        }
+    )
+
+    plan = eda_step_node(
+        reordered,
+        dataset_id=_DATASET,
+        thresholds=VolcanoThresholds(
+            effect_size_threshold=1.5, significance_threshold=0.05
+        ),
+        reading=ExportReading(),
+    )
+
+    assert plan.binding.effect_size_label == "log2(Fold Change)"
+    assert plan.binding.effect_size_threshold == 1.5
+    assert plan.binding.significance_threshold == 0.05

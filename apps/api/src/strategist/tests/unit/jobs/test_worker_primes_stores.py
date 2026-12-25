@@ -118,6 +118,8 @@ async def test_amain_primes_langgraph_stores_before_serving_workers(
         lambda: MagicMock(
             worker_concurrency=2,
             audit_concurrency=1,
+            worker_lock_pool_size=1,
+            worker_lock_pool_overflow=3,
             worker_heartbeat_interval_seconds=5.0,
             database_url="postgresql+asyncpg://u@h/db",
             search_line_pool_size=1,

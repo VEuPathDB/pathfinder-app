@@ -7,6 +7,7 @@ import veupathdb_mcp.migrate
 from alembic import command
 from alembic.config import Config
 from assistant_core.platform.db import get_engine
+from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 ALEMBIC_INI = Path(__file__).resolve().parents[3] / "alembic.ini"
@@ -76,4 +77,8 @@ def upgrade_all(connection: Connection) -> None:
 async def init_db() -> None:
     """Initialize the database by migrating to the latest revision."""
     async with get_engine().begin() as conn:
+        await conn.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": "strategist:alembic_upgrade"},
+        )
         await conn.run_sync(upgrade_all)

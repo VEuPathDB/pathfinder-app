@@ -86,6 +86,7 @@ async def run_chat_turn(payload: dict[str, Any]) -> None:
                             trace_labels=turn_trace_labels(
                                 spec.assistant_id, body.phase_models
                             ),
+                            approval_events_written=body.is_approval_resume,
                         ),
                         spec=spec,
                         compiled_graph=graph,

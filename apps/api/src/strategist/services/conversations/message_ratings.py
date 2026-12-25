@@ -19,7 +19,7 @@ from assistant_core.persistence.models import Conversation, Message
 from assistant_core.platform.db import DBSessionFactory, async_session_factory
 from assistant_core.platform.pydantic_base import CamelModel
 from pydantic import ConfigDict
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.domain.message_rating import (
@@ -28,6 +28,7 @@ from strategist.domain.message_rating import (
     WithheldCase,
     settle_cases,
 )
+from strategist.persistence.lock_engine import advisory_xact_lock
 from strategist.persistence.models import MessageRatingView
 from strategist.persistence.repositories import ConversationRepository
 from strategist.persistence.repositories.message_rating import (
@@ -95,22 +96,14 @@ class _RatedTurn(CamelModel):
 
 
 @asynccontextmanager
-async def rating_lock(
-    message_id: UUID,
-    session_factory: DBSessionFactory,
-) -> AsyncIterator[None]:
+async def rating_lock(message_id: UUID) -> AsyncIterator[None]:
     """Own one message's rating row and its cases for a whole read-modify-write.
 
-    The lock lives in a session of its own, so each step inside commits on its
-    own and a failure between two steps loses no withheld value.
+    Uses the dedicated lock pool so inner sessions and memory-store calls never
+    deadlock the main request pool.
     """
-    async with session_factory() as session:
-        await session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-            {"k": f"rating:{message_id}"},
-        )
+    async with advisory_xact_lock(f"rating:{message_id}"):
         yield
-        await session.commit()
 
 
 async def _owned_turn(
@@ -235,7 +228,7 @@ async def rate_message(
     session_factory: DBSessionFactory = async_session_factory,
 ) -> RatedMessage:
     """Like or dislike one assistant message; the latest rating wins."""
-    async with rating_lock(message_id, session_factory):
+    async with rating_lock(message_id):
         async with session_factory() as session:
             turn = await _owned_turn(
                 session,
@@ -267,7 +260,7 @@ async def clear_message_rating(
 
     A message that was never rated has no row, and a clear writes none.
     """
-    async with rating_lock(message_id, session_factory):
+    async with rating_lock(message_id):
         async with session_factory() as session:
             turn = await _owned_turn(
                 session,

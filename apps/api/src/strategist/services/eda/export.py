@@ -375,22 +375,29 @@ def _is_a_volcano(descriptor: EdaVisualizationDescriptor) -> bool:
             return False
 
 
+def _volcano_visualization(
+    computation: EdaComputation,
+) -> EdaVolcanoDescriptor | None:
+    for visualization in computation.visualizations:
+        match visualization.descriptor:
+            case EdaVolcanoDescriptor() as volcano:
+                return volcano
+            case _:
+                continue
+    return None
+
+
 def _effect_size_label(computation: EdaComputation) -> str:
     """The unit the compute stored beside the cut, or nothing when it stored none."""
-    match computation.visualizations[0].descriptor:
-        case EdaVolcanoDescriptor(configuration=configuration):
-            return configuration.effect_size_label or ""
-        case _:
-            return ""
+    volcano = _volcano_visualization(computation)
+    if volcano is None:
+        return ""
+    return volcano.configuration.effect_size_label or ""
 
 
 def _volcano_cut(computation: EdaComputation) -> VolcanoThresholds | None:
-    """The cut the plugin reads: that computation's first visualization.
-
-    A first visualization that is no volcano is one the plugin cannot read.
-    """
-    match computation.visualizations[0].descriptor:
-        case EdaVolcanoDescriptor(configuration=configuration):
-            return VolcanoThresholds.model_validate(configuration, from_attributes=True)
-        case _:
-            return None
+    """The cut from the computation's volcano visualization, if present."""
+    volcano = _volcano_visualization(computation)
+    if volcano is None:
+        return None
+    return VolcanoThresholds.model_validate(volcano.configuration, from_attributes=True)

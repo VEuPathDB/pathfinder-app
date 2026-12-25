@@ -10,11 +10,11 @@ from uuid import UUID
 
 from assistant_core.platform.db import async_session_factory
 from assistant_core.platform.logging import get_logger
-from sqlalchemy import text
 from veupathdb.errors import VEuPathDBError
 
 from strategist.domain.gene_homes import holds_genes
 from strategist.domain.strategy.revision import answer_revision_of_raw
+from strategist.persistence.lock_engine import advisory_xact_lock
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import (
     ConversationRepository,
@@ -51,24 +51,29 @@ class StrategyLinkWriter(Protocol):
 
 @dataclass(frozen=True)
 class _ThreadLinks:
-    repo: ConversationRepository
     service: GeneSetService
 
     async def update_conversation(
         self, conversation_id: UUID, upd: ConversationUpdate, /
     ) -> None:
-        await self.repo.update_conversation(conversation_id, upd)
+        async with async_session_factory() as session:
+            await ConversationRepository(session).update_conversation(
+                conversation_id, upd
+            )
+            await session.commit()
 
     async def name_and_link(self, conversation_id: UUID, gene_set: GeneSet, /) -> None:
+        async with async_session_factory() as session:
+            found = await ConversationRepository(session).get_with_strategy(
+                conversation_id
+            )
+            named = "" if found is None else found[0].name
+        if named and named != gene_set.name:
+            await self.service.rename(gene_set, named)
         async with strategy_write_lock(
             conversation_id, async_session_factory
         ) as session:
-            repo = ConversationRepository(session)
-            found = await repo.get_with_strategy(conversation_id)
-            named = "" if found is None else found[0].name
-            if named and named != gene_set.name:
-                await self.service.rename(gene_set, named)
-            await repo.update_conversation(
+            await ConversationRepository(session).update_conversation(
                 conversation_id,
                 ConversationUpdate(
                     gene_set_id=gene_set.id,
@@ -208,14 +213,12 @@ async def import_gene_set_for_conversation(
     ineligible/already imported. The set takes the name the thread holds when
     the link is written; ``name`` stands in until the thread has one.
     """
-    async with async_session_factory() as session:
+    async with advisory_xact_lock(f"gene-set-import:{conversation_id}"):
         try:
-            await session.execute(
-                text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-                {"k": f"gene-set-import:{conversation_id}"},
-            )
-            repo = ConversationRepository(session)
-            found = await repo.get_with_strategy(conversation_id)
+            async with async_session_factory() as session:
+                found = await ConversationRepository(session).get_with_strategy(
+                    conversation_id
+                )
             if found is None:
                 return None
             conversation, strategy = found
@@ -223,14 +226,12 @@ async def import_gene_set_for_conversation(
             created = await auto_import_gene_set(
                 (conversation, strategy),
                 name=conversation.name or name,
-                conv_repo=_ThreadLinks(repo, gene_set_svc),
+                conv_repo=_ThreadLinks(gene_set_svc),
                 gene_set_service=gene_set_svc,
                 site_id=site_id,
                 user_id=user_id,
             )
-            await session.commit()
         except (VEuPathDBError, RuntimeError) as e:
-            await session.rollback()
             logger.warning(
                 "Gene set auto-import for conversation failed",
                 conversation_id=str(conversation_id),

@@ -29,7 +29,6 @@ from assistant_core.spec import (
     TurnStart,
     turn_input,
 )
-from langchain_core.runnables import RunnableConfig
 from pydantic_ai.ui.vercel_ai.response_types import (
     DoneChunk,
     ErrorChunk,
@@ -41,11 +40,14 @@ from veupathdb_mcp.search_line import told_while_waiting
 from strategist.ai.capabilities.metering import spend_charged_to
 from strategist.ai.capabilities.screened_sources import screened_sources
 from strategist.ai.conversation._turn_helpers import (
-    _extract_chunk,
+    DriveResult,
+    StreamConsumerCtx,
     build_turn_start,
     clicked_row_input,
+    consume_graph_stream,
     focused_step_input,
     resolve_site_id,
+    thread_config,
     turn_options_input,
 )
 from strategist.ai.conversation.line_waits import LineWaits
@@ -58,36 +60,13 @@ from strategist.ai.conversation.turn_failure import (
     turn_failure_text,
 )
 from strategist.ai.conversation.turn_stop import watch_for_cancel
-from strategist.ai.conversation.turn_title import write_turn_name
+from strategist.ai.conversation.turn_title import cancel_title_task, write_turn_name
 from strategist.domain.turn_writes import TurnWrites
 from strategist.platform.log_ids import LogIds, log_ids_scope
 from strategist.services.conversations.turns import load_conversation, writes_named_by
 from strategist.services.search_waits import researcher_search_turn
 
 logger = get_logger(__name__)
-
-
-# A turn that writes one of these waits for a later turn to continue its message.
-_SUSPENDING = frozenset({"data-background-task-started", "tool-approval-request"})
-_TURN_WITHDRAWN = "data-turn-withdrawn"
-
-
-@dataclass
-class _DriveResult:
-    suspended: bool = False
-    encountered_error: bool = False
-    cancelled: bool = False
-    withdrawn: bool = False
-
-
-@dataclass
-class _StreamConsumerCtx:
-    compiled_graph: Any
-    graph_input: dict[str, Any]
-    thread_config: RunnableConfig
-    runtime_context: Any
-    writer: ChatWriter
-    result: _DriveResult
 
 
 @dataclass(frozen=True)
@@ -104,6 +83,7 @@ class TurnRequest:
     durable_result: DurableTaskResult | None = None
     durable_results: tuple[DurableTaskResult, ...] = ()
     trace_labels: Mapping[str, str] = field(default_factory=dict)
+    approval_events_written: bool = False
 
 
 def turn_trace_scope(
@@ -222,10 +202,11 @@ async def _run_turn_with_context(
         ),
     )
     turn_start = _turn_start(request, writer, start_event_id)
-    for answer in approval_answer_events(turn_start.approval_responses):
-        await writer.write(
-            answer.model_dump(by_alias=True, mode="json", exclude_none=True),
-        )
+    if not request.approval_events_written:
+        for answer in approval_answer_events(turn_start.approval_responses):
+            await writer.write(
+                answer.model_dump(by_alias=True, mode="json", exclude_none=True),
+            )
     graph_input = {
         **turn_input(spec.build_initial_state(turn_start)),
         **clicked_row_input(body, turn_start),
@@ -243,16 +224,20 @@ async def _run_turn_with_context(
 
     writer.graph_ran = True
     turn = TurnWrites(conversation_id=body.conversation_id, message_id=turn_message_id)
-    with writes_named_by(turn):
-        result = await _drive_graph(
-            body=body,
-            graph_input=graph_input,
-            compiled_graph=compiled_graph,
-            runtime_context=runtime_context,
-            writer=writer,
-        )
+    try:
+        with writes_named_by(turn):
+            result = await _drive_graph(
+                body=body,
+                graph_input=graph_input,
+                compiled_graph=compiled_graph,
+                runtime_context=runtime_context,
+                writer=writer,
+            )
+    except BaseException:
+        await cancel_title_task(title_task)
+        raise
 
-    title_task = title_of_a_kept_prompt(title_task, result)
+    title_task = await _cancel_if_withdrawn(title_task, result)
     finish_reason = (
         "error"
         if result.encountered_error
@@ -263,7 +248,7 @@ async def _run_turn_with_context(
     if result.cancelled:
         note = await spec.turn_cancel(body.conversation_id, turn_token)
         await keep_the_stopped_history(
-            compiled_graph, _thread_config(body, turn_message_id), note
+            compiled_graph, thread_config(body, turn_message_id), note
         )
         await writer.write(
             turn_stopped_event().model_dump(
@@ -302,7 +287,7 @@ async def _run_turn_with_context(
 
 
 def title_of_a_kept_prompt(
-    title_task: asyncio.Task[str] | None, result: _DriveResult
+    title_task: asyncio.Task[str] | None, result: DriveResult
 ) -> asyncio.Task[str] | None:
     if title_task is None or not result.withdrawn:
         return title_task
@@ -310,14 +295,13 @@ def title_of_a_kept_prompt(
     return None
 
 
-async def _consume_graph_stream(ctx: _StreamConsumerCtx) -> None:
-    async for payload in ctx.compiled_graph.astream(
-        ctx.graph_input,
-        config=ctx.thread_config,
-        context=ctx.runtime_context,
-        stream_mode="custom",
-    ):
-        await _handle_custom(payload, ctx.result, ctx.writer)
+async def _cancel_if_withdrawn(
+    title_task: asyncio.Task[str] | None, result: DriveResult
+) -> asyncio.Task[str] | None:
+    kept = title_of_a_kept_prompt(title_task, result)
+    if kept is None:
+        await cancel_title_task(title_task)
+    return kept
 
 
 def _turn_start(
@@ -335,16 +319,6 @@ def _turn_start(
     )
 
 
-def _thread_config(body: ChatRequestBody, turn_message_id: UUID) -> RunnableConfig:
-    return {
-        "configurable": {"thread_id": str(body.conversation_id)},
-        "metadata": {
-            "turn_id": str(turn_message_id),
-            "user_prompt_preview": body.last_user_text[:120],
-        },
-    }
-
-
 async def _drive_graph(
     *,
     body: ChatRequestBody,
@@ -352,8 +326,8 @@ async def _drive_graph(
     compiled_graph: Any,
     runtime_context: Any,
     writer: ChatWriter,
-) -> _DriveResult:
-    result = _DriveResult()
+) -> DriveResult:
+    result = DriveResult()
     open_parts = OpenParts()
     tracked = TrackingWriter(
         inner=writer,
@@ -362,16 +336,16 @@ async def _drive_graph(
         open_parts=open_parts,
     )
     turn_message_id: UUID = graph_input["turn_message_id"]
-    thread_config = _thread_config(body, turn_message_id)
+    config = thread_config(body, turn_message_id)
     cancel_event: asyncio.Event = runtime_context.cancel_event
 
     with told_while_waiting(LineWaits(writer=tracked)):
         consume_task = asyncio.create_task(
-            _consume_graph_stream(
-                _StreamConsumerCtx(
+            consume_graph_stream(
+                StreamConsumerCtx(
                     compiled_graph=compiled_graph,
                     graph_input=graph_input,
-                    thread_config=thread_config,
+                    thread_config=config,
                     runtime_context=runtime_context,
                     writer=tracked,
                     result=result,
@@ -421,18 +395,3 @@ async def _drive_graph(
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
     return result
-
-
-async def _handle_custom(
-    payload: object,
-    result: _DriveResult,
-    writer: ChatWriter,
-) -> None:
-    chunk = _extract_chunk(payload)
-    if chunk is None:
-        return
-    if chunk.get("type") in _SUSPENDING:
-        result.suspended = True
-    if chunk.get("type") == _TURN_WITHDRAWN:
-        result.withdrawn = True
-    await writer.write(chunk)

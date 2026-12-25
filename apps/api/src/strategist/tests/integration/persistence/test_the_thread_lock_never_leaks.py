@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from structlog.testing import capture_logs
 
+from strategist.persistence import lock_engine
 from strategist.platform.config import get_settings
 from strategist.platform.errors import ErrorCode
 from strategist.platform.thread_refusals import ThreadBusyError
@@ -92,7 +93,7 @@ async def test_a_wait_past_the_deadline_is_refused() -> None:
 @pytest.fixture
 async def pooled(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncEngine]:
     engine = create_async_engine(get_settings().database_url, pool_size=1)
-    monkeypatch.setattr(thread_lock, "lock_engine", lambda: engine)
+    monkeypatch.setattr(lock_engine, "lock_engine", lambda: engine)
     yield engine
     await engine.dispose()
 

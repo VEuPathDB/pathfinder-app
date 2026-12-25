@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from uuid import UUID
 
 from assistant_core.conversation.event_writer import ChatWriter
@@ -20,7 +21,17 @@ logger = get_logger(__name__)
 TITLE_WAIT_SECONDS = 15.0
 """The longest the turn waits on a title. A slower title is not written."""
 
-__all__ = ["TITLE_WAIT_SECONDS", "write_turn_name"]
+__all__ = ["TITLE_WAIT_SECONDS", "cancel_title_task", "write_turn_name"]
+
+
+async def cancel_title_task(title_task: asyncio.Task[str] | None) -> None:
+    """Cancel and drain an in-flight title task without propagating its error."""
+    if title_task is None:
+        return
+    if not title_task.done():
+        title_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError, Exception):
+        await title_task
 
 
 async def write_turn_name(

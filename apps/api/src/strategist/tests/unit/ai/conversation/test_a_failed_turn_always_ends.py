@@ -10,6 +10,7 @@ from assistant_core.graph.turn_state import TurnState
 from assistant_core.spec import TurnStart
 
 from strategist.ai.conversation import turn_failure, turn_runner
+from strategist.ai.conversation._turn_helpers import DriveResult
 from strategist.ai.conversation.request_body import ChatRequestBody
 
 _RAISED = "the strategy table did not answer"
@@ -84,7 +85,7 @@ def _body(conversation_id: UUID) -> ChatRequestBody:
 
 async def _graph_ran(**kwargs: Any) -> Any:
     del kwargs
-    return turn_runner._DriveResult()
+    return DriveResult()
 
 
 async def test_a_turn_that_fails_after_its_graph_still_ends_on_done(

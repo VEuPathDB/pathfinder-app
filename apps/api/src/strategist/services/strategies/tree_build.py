@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import NamedTuple
-
 from veupathdb.domain.strategy import (
     StrategyStep,
     StrategyStepNode,
@@ -11,12 +9,13 @@ from veupathdb.domain.strategy import (
     subtree_ids,
     wdk_search_name,
 )
+from veupathdb.errors import VEuPathDBError
 
 from strategist.domain.strategy.build_outcome import (
     BuildOutcome,
     StepPushFailure,
 )
-from strategist.domain.strategy.operations.apply import PlanDeparturesError
+from strategist.domain.strategy.operations.apply import ApplyError, PlanDeparturesError
 from strategist.domain.strategy.revision import answer_revision
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
@@ -30,7 +29,6 @@ from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
 from strategist.services.strategies.graph_rollback import (
-    GraphLabels,
     graph_labels,
     restore_graph,
 )
@@ -103,12 +101,6 @@ def _replace_graph_contents(
         graph.description = description
 
 
-class _Entry(NamedTuple):
-    labels: GraphLabels
-    history: int
-    counts: dict[str, int | None]
-
-
 async def build_the_tree(
     *,
     deps: StrategyMutationContext,
@@ -131,9 +123,7 @@ async def build_the_tree(
     before = graph.to_strategy_ast(sync_state=sync_state)
     old = None if before is None else before.model_copy(deep=True)
     refuse_an_unwritten_document(root, held=old, vouched=deps.vouched_documents)
-    entry = _Entry(
-        graph_labels(graph), len(graph.history), dict(sync_state.step_counts)
-    )
+    entry = graph_labels(graph, sync_state)
     _replace_graph_contents(
         graph,
         root,
@@ -146,14 +136,6 @@ async def build_the_tree(
     # A step the build minted under a new id carries no kind yet, so the
     # catalog says which plugin reads its analysis document.
     await read_the_unread_kinds(site_id=deps.site_id, graph=graph)
-
-    # The local tree persists before any push, so a slow or failed push still
-    # leaves the declared structure on record.
-    await persist_strategy_ast_to_conversation(
-        deps=deps,
-        graph=graph,
-        sync_result=None,
-    )
 
     try:
         committed = await commit_tree(
@@ -168,18 +150,11 @@ async def build_the_tree(
                 vouched=deps.vouched_documents,
             ),
         )
-    except PlanDeparturesError:
-        restore_graph(graph, old, entry.labels)
-        del graph.history[entry.history :]
-        sync_state.step_counts = entry.counts
-        await persist_strategy_ast_to_conversation(
-            deps=deps, graph=graph, sync_result=None
-        )
+    except PlanDeparturesError, VEuPathDBError, ApplyError:
+        restore_graph(graph, old, entry, sync_state)
         raise
     if committed.not_read:
-        restore_graph(graph, old, entry.labels)
-        del graph.history[entry.history :]
-        sync_state.step_counts = entry.counts
+        restore_graph(graph, old, entry, sync_state)
     if committed.record_type is not None:
         graph.record_type = committed.record_type
     if committed.put:
@@ -191,11 +166,12 @@ async def build_the_tree(
         sync_state,
         nodes=nodes,
     )
-    await persist_strategy_ast_to_conversation(
-        deps=deps,
-        graph=graph,
-        sync_result=committed.sync,
-    )
+    if not committed.not_read:
+        await persist_strategy_ast_to_conversation(
+            deps=deps,
+            graph=graph,
+            sync_result=committed.sync,
+        )
     after = graph.to_strategy_ast(sync_state=sync_state)
     if (
         committed.put

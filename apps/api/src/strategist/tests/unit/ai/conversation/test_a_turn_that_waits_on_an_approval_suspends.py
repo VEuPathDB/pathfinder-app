@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from strategist.ai.conversation import turn_runner
+from strategist.ai.conversation._turn_helpers import DriveResult
 from strategist.ai.conversation.request_body import ChatRequestBody
 
 _CALL = "call_adopt"
@@ -77,7 +78,7 @@ def _no_cancel_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(turn_runner, "watch_for_cancel", _no_poll)
 
 
-async def _drive(chunks: list[dict[str, Any]]) -> turn_runner._DriveResult:
+async def _drive(chunks: list[dict[str, Any]]) -> DriveResult:
     writer = _Writer()
     return await turn_runner._drive_graph(
         body=_body(writer.conversation_id),

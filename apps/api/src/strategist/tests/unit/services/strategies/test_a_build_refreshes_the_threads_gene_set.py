@@ -39,4 +39,4 @@ async def test_a_built_strategy_defers_the_refresh_after_it_persists(
     )
 
     assert [outcome.wdk_strategy_id] == list(api.wdk.strategies)
-    assert writes == ["persist", "persist", "defer plasmodb"]
+    assert writes == ["persist", "defer plasmodb"]

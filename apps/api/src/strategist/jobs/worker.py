@@ -45,6 +45,7 @@ from strategist.jobs.impls import register_all_tools
 from strategist.jobs.job_context import TurnJobContext
 from strategist.jobs.logging_filters import install_procrastinate_redaction
 from strategist.jobs.runtime import build_worker_context
+from strategist.persistence.lock_engine import close_lock_engine, configure_lock_engine
 from strategist.platform.config import Settings, get_settings
 from strategist.platform.langfuse.client import shutdown_langfuse
 from strategist.platform.metrics import StrategistObserver, serve_metrics
@@ -176,6 +177,10 @@ async def amain() -> None:
     install_assistant_registry(registry)
     register_durable_jobs(procrastinate_app)
     settings = get_settings()
+    configure_lock_engine(
+        pool_size=settings.worker_lock_pool_size,
+        max_overflow=settings.worker_lock_pool_overflow,
+    )
     await _prime_langgraph_stores(settings.database_url, registry.checkpoint_types())
     serve_metrics(settings.metrics_port, settings.metrics_addr)
     set_observer(StrategistObserver())
@@ -207,6 +212,7 @@ async def amain() -> None:
                 heartbeat.stop()
             await settle_catalog_tasks()
             await close_audit_lease_engine()
+            await close_lock_engine()
             shutdown_observability()
             shutdown_langfuse()
 

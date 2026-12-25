@@ -29,16 +29,14 @@ from strategist.domain.follow_ups import ClickedRow
 from strategist.domain.memory import MEMORY_KINDS
 from strategist.domain.separation import SeparationOffer
 from strategist.domain.strategy.operational_spec import OperationalSpec
+from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy_change import STRATEGY_CHANGE_PART
 from strategist.persistence.repositories import ConversationRepository
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.tool_sources import RESEARCH_TOOL_SOURCE
 from strategist.services.conversations.turns import turn_start_revision_id
 from strategist.services.memory_setting import the_researchers_store
-from strategist.services.strategies.session_factory import (
-    build_strategy_session,
-    thread_strategy_session,
-)
+from strategist.services.strategies.session_factory import thread_strategy_session
 from strategist.services.strategies.turn_change import turn_strategy_change
 from strategist.services.wdk_identity import require_registered_wdk_login
 
@@ -70,7 +68,7 @@ async def build_turn_context(request: TurnContextRequest) -> Context:
         site_id=request.site_id,
         user_id=request.user_id,
         strategy_session=(
-            build_strategy_session(site_id=request.site_id, strategy_graph=None)
+            StrategySession(site_id=request.site_id)
             if conversation is None or strategy is None
             else await thread_strategy_session(request.site_id, conversation, strategy)
         ),

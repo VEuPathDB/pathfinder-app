@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from uuid import UUID
 
 import pytest
@@ -7,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.platform.errors import AppError, ErrorCode
+from strategist.services.strategies import write_lock
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.persist import (
     persist_strategy_ast_to_conversation,
@@ -29,6 +32,15 @@ def _context(session: StrategySession) -> StrategyMutationContext:
         conversation_id=_THREAD,
         db_session_factory=_Refused,
     )
+
+
+@pytest.fixture(autouse=True)
+def _noop_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    @asynccontextmanager
+    async def _unlocked(_key: str) -> AsyncIterator[None]:
+        yield
+
+    monkeypatch.setattr(write_lock, "advisory_xact_lock", _unlocked)
 
 
 async def test_a_write_the_database_refused_says_the_strategy_was_not_saved() -> None:
