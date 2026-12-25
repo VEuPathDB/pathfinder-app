@@ -32,7 +32,7 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
         effect=ToolEffect.BUILDS,
         words=ToolWords(
             verb="Saved",
-            one="a gene list as a strategy",
+            one="a gene set as a strategy",
             doing="Saving",
             base="Save",
         ),

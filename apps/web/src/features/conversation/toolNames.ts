@@ -7,7 +7,7 @@ export const TOOL_LABELS: Record<string, string> = {
   combine_drafts: "Combine steps",
   diff_steps: "Compare gene sets",
   commit_strategy: "Save strategy",
-  commit_gene_list: "Save gene list as strategy",
+  commit_gene_list: "Save gene set as strategy",
   list_columns: "List columns",
   read_records: "Read records",
   count_search: "Count a search",
