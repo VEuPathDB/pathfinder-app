@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import ColumnElement, Select, func
 
@@ -35,7 +37,7 @@ def not_rejected_by_review() -> ColumnElement[bool]:
     return func.coalesce(AuditVerdict.verdict["verdict"].astext, "") != "no_error"
 
 
-def with_verdict[S: Select[tuple[AuditFinding]]](query: S) -> S:
+def with_verdict[S: Select[Any]](query: S) -> S:
     return query.outerjoin(AuditVerdict, AuditVerdict.finding_id == AuditFinding.id)
 
 
@@ -55,8 +57,10 @@ class FindingFilter(BaseModel):
     ids: tuple[int, ...] | None = None
 
 
-def _by_kind(query: _Query, where: FindingFilter) -> _Query:
-    needs_verdict = bool(where.error_types or where.certainties)
+def _by_kind[S: Select[Any]](
+    query: S, where: FindingFilter, *, joined_verdict: bool = False
+) -> S:
+    needs_verdict = not joined_verdict and bool(where.error_types or where.certainties)
     if needs_verdict:
         query = with_verdict(query)
     if where.checks:
@@ -77,7 +81,7 @@ def _by_kind(query: _Query, where: FindingFilter) -> _Query:
     return query
 
 
-def _by_place(query: _Query, where: FindingFilter) -> _Query:
+def _by_place[S: Select[Any]](query: S, where: FindingFilter) -> S:
     if where.genome is not None:
         query = query.where(AuditFinding.genome == where.genome)
     if where.screened_genome is not None:
@@ -93,5 +97,7 @@ def _by_place(query: _Query, where: FindingFilter) -> _Query:
     return query
 
 
-def filtered(query: _Query, where: FindingFilter) -> _Query:
-    return _by_place(_by_kind(query, where), where)
+def filtered[S: Select[Any]](
+    query: S, where: FindingFilter, *, joined_verdict: bool = False
+) -> S:
+    return _by_place(_by_kind(query, where, joined_verdict=joined_verdict), where)

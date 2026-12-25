@@ -161,10 +161,13 @@ class AuditFindingRepository:
             if by_impact
             else (AuditFinding.id,)
         )
-        query = (
-            self._filtered(run_id, where)
-            .add_columns(AuditVerdict)
+        base = (
+            select(AuditFinding, AuditVerdict)
             .outerjoin(AuditVerdict, _REVIEWED)
+            .where(AuditFinding.run_id == run_id)
+        )
+        query = (
+            filtered(base, where, joined_verdict=True)
             .order_by(*order)
             .offset(offset)
             .limit(limit)

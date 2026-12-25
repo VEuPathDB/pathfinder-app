@@ -108,7 +108,7 @@ async def test_a_snapshot_with_no_tree_materializes_nothing(
     assert result.step_count == 0
 
 
-async def test_materialize_marks_commit_target_as_internal(
+async def test_materialize_marks_commit_target_as_thread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     seen_roles: list[str] = []
@@ -131,4 +131,4 @@ async def test_materialize_marks_commit_target_as_internal(
         strategy_ast=snapshot,
     )
 
-    assert seen_roles == ["internal"]
+    assert seen_roles == ["thread"]

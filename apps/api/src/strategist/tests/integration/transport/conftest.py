@@ -25,6 +25,7 @@ from sqlalchemy.pool import NullPool
 from strategist.domain.memory import MEMORY_KINDS
 from strategist.jobs.app import procrastinate_app
 from strategist.main import create_app
+from strategist.persistence import lock_engine
 from strategist.persistence.models import ConversationStrategy, User
 from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
@@ -134,6 +135,7 @@ async def patched_app(
     """
     served = create_async_engine(db_engine.url, poolclass=NullPool)
     db._engine = served
+    lock_engine._LockEngine.engine = served
     db._session_factory_instance = async_sessionmaker(
         served, class_=AsyncSession, expire_on_commit=False, autoflush=False
     )
@@ -178,4 +180,5 @@ async def patched_app(
     # A cancel reads the job table, so the served app needs an open app.
     async with procrastinate_app.open_async():
         yield app, user_id
+    lock_engine._LockEngine.engine = None
     await served.dispose()

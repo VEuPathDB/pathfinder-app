@@ -138,7 +138,6 @@ async def materialize_strategy_snapshot(
             target=CommitTarget(
                 name=name_wdk_carries(graph.name, "", graph.steps[fresh.root.id]),
                 description=strategy_description(graph, fresh.root.id),
-                role="internal",
                 vouched=analysis_documents(walk(fresh.root)),
             ),
         )

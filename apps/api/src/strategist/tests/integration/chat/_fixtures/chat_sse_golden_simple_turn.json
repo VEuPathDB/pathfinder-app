@@ -34,12 +34,7 @@
     "type": "tool-input-start"
   },
   {
-    "inputTextDelta": "{\"asked_values\":",
-    "toolCallId": "<REDACTED>",
-    "type": "tool-input-delta"
-  },
-  {
-    "inputTextDelta": "[]}",
+    "inputTextDelta": "{\"asked_values\":[]}",
     "toolCallId": "<REDACTED>",
     "type": "tool-input-delta"
   },

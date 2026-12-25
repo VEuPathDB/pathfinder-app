@@ -14,12 +14,22 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from veupathdb.domain.parameters import StringValue
 from veupathdb.wdk import WDKAnswer, WDKAnswerMeta, WDKRecordType, WDKSearch, WDKStep
 
 from strategist.ai.single import check_strategy
-from strategist.persistence.models import ConversationStrategyView, User
+from strategist.persistence.models import (
+    AuditFinding,
+    AuditVerdict,
+    ConversationStrategyView,
+    User,
+)
+from strategist.persistence.repositories.audit_finding_filter import (
+    FindingFilter,
+    filtered,
+)
 from strategist.persistence.repositories.user import UserRepository
 from strategist.services.conversations import responses, step_results
 from strategist.services.conversations.step_results import (
@@ -228,3 +238,26 @@ async def test_read_step_results_reuses_resolved_step_without_second_fetch(
 
     assert result.total == 0
     assert result.wdk_step_id == 9
+
+
+def test_audit_findings_filter_joins_audit_verdicts_exactly_once() -> None:
+    run_id = uuid4()
+    where = FindingFilter(error_types=("truncated_model",), certainties=("high",))
+    dialect = create_async_engine("postgresql+asyncpg://strategist@db/pf").dialect
+
+    findings_query = filtered(
+        select(AuditFinding, AuditVerdict)
+        .outerjoin(AuditVerdict, AuditVerdict.finding_id == AuditFinding.id)
+        .where(AuditFinding.run_id == run_id),
+        where,
+        joined_verdict=True,
+    )
+    count_query = filtered(
+        select(AuditFinding).where(AuditFinding.run_id == run_id),
+        where,
+    )
+
+    findings_sql = str(findings_query.compile(dialect=dialect))
+    count_sql = str(count_query.compile(dialect=dialect))
+    assert findings_sql.count("LEFT OUTER JOIN audit_verdicts") == 1
+    assert count_sql.count("LEFT OUTER JOIN audit_verdicts") == 1
