@@ -17,7 +17,7 @@ from pydantic_ai.usage import RequestUsage
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.follow_ups import RowOffer
 from strategist.tests._support.strategy_judge_reply import judge_reply
 
@@ -120,7 +120,7 @@ class PricedPlay:
                 }
 
     def seat(self, model_id: str) -> Callable[..., LeadModelContext]:
-        def _context(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+        def _context(agent: SingleAgent, **_settings: object) -> LeadModelContext:
             model = _PricedModel(self._respond, stream_function=self._stream)
             return LeadModelContext(
                 override=agent.override(model=model, toolsets=[self._toolset()]),

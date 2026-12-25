@@ -4,7 +4,7 @@ import pytest
 from langgraph.runtime import Runtime
 
 from strategist.ai.conversation.turn_failure import turn_failure_text
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.single.agent import build_single_agent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.strategy.session import StrategySession
@@ -33,7 +33,7 @@ async def test_a_build_turn_on_an_unreadable_strategy_is_refused(
     runtime = Runtime(
         context=turn_runtime(user_id=state.user_id, strategy_session=session)
     )
-    node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
+    node = make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
 
     with pytest.raises(AppError) as refused:
         await node(state, runtime=runtime)

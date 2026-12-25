@@ -27,8 +27,8 @@ from strategist.ai.audit.auditor import build_auditor_agent
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
-    EXPLORE_GENE_RECORD_RULE,
-    EXPLORE_RESEARCH_READS,
+    SINGLE_GENE_RECORD_RULE,
+    SINGLE_RESEARCH_READS,
 )
 from strategist.tests._support.tool_names import all_tool_names
 
@@ -384,8 +384,8 @@ def test_the_single_agent_no_longer_writes_short_because_the_site_shows_it() -> 
     "instructions",
     [
         SINGLE_INSTRUCTIONS,
-        EXPLORE_GENE_RECORD_RULE,
-        EXPLORE_RESEARCH_READS,
+        SINGLE_GENE_RECORD_RULE,
+        SINGLE_RESEARCH_READS,
         WHO_READS_YOUR_TURN,
         USER_FACING_VOCABULARY,
     ],
@@ -460,8 +460,8 @@ def test_no_registered_tool_name_says_eda() -> None:
 def test_no_model_instructions_or_tool_descriptions_say_eda() -> None:
     texts: dict[str, str] = {
         "SINGLE_INSTRUCTIONS": SINGLE_INSTRUCTIONS.replace(USER_FACING_VOCABULARY, ""),
-        "EXPLORE_GENE_RECORD_RULE": EXPLORE_GENE_RECORD_RULE,
-        "EXPLORE_RESEARCH_READS": EXPLORE_RESEARCH_READS,
+        "SINGLE_GENE_RECORD_RULE": SINGLE_GENE_RECORD_RULE,
+        "SINGLE_RESEARCH_READS": SINGLE_RESEARCH_READS,
         "WHO_READS_YOUR_TURN": WHO_READS_YOUR_TURN,
     }
     for agent in (build_single_agent(), build_auditor_agent()):

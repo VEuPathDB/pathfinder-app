@@ -32,7 +32,6 @@ from strategist.domain.strategy.operational_spec import (
     StructureNode,
 )
 from strategist.domain.strategy.questions import OpenQuestion
-from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.tests._support.bound_values import bound
 from strategist.tests._support.separation import TASK_ID, recorded_offer
 from strategist.tests.unit.ai.conversation._checkpoint_samples import pending_approval
@@ -105,14 +104,6 @@ def domain_state() -> StrategyDomainState:
         open_questions=[
             OpenQuestion(question="Which gametocyte RNA-seq study?"),
         ],
-        offered_readings={
-            "kinases": OfferedReading(
-                label="kinases",
-                plan="kinases",
-                gene_count=12,
-                spec=operational_spec(),
-            )
-        },
         separation_offers={str(TASK_ID): recorded_bytes_offer()},
         control_sets=[NamedControlSet(id="cs-1", name="kinase controls")],
         request_messages=["find drug targets"],

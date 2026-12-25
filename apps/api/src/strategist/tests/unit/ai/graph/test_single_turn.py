@@ -26,12 +26,12 @@ from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
 from strategist.ai.capabilities.metering import ModelSpend, SpendMeter
-from strategist.ai.graph._explore_run import ExploreRun
-from strategist.ai.graph._explore_turn import (
-    explore_exchange,
-    explore_park,
-    explore_state_delta,
-    record_explore_turn,
+from strategist.ai.graph._single_run import SingleRun
+from strategist.ai.graph._single_turn import (
+    record_single_turn,
+    single_exchange,
+    single_park,
+    single_state_delta,
 )
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
@@ -142,7 +142,7 @@ def durable_call() -> ToolCallPart:
 
 
 def test_a_fresh_message_on_a_blank_thread_runs_on_no_history() -> None:
-    turn = record_explore_turn(state(user_prompt="Which stages express these genes?"))
+    turn = record_single_turn(state(user_prompt="Which stages express these genes?"))
 
     assert turn.prompt == "Which stages express these genes?"
     assert (turn.history, turn.results, turn.answered, turn.hints) == (
@@ -163,7 +163,7 @@ def _answered_exchange() -> list[ModelMessage]:
 def test_a_fresh_message_runs_on_the_threads_history() -> None:
     stored = ModelMessagesTypeAdapter.dump_json(_answered_exchange()).decode()
 
-    turn = record_explore_turn(
+    turn = record_single_turn(
         state(user_prompt="Narrow them down", thread_messages_json=stored)
     )
 
@@ -173,8 +173,8 @@ def test_a_fresh_message_runs_on_the_threads_history() -> None:
 def test_the_history_is_written_only_when_the_run_kept_one() -> None:
     exchange = _answered_exchange()
 
-    kept = ExploreRun(result_messages=exchange).history_delta()
-    unrun = ExploreRun().history_delta()
+    kept = SingleRun(result_messages=exchange).history_delta()
+    unrun = SingleRun().history_delta()
 
     assert ModelMessagesTypeAdapter.validate_json(kept["thread_messages_json"]) == (
         exchange
@@ -185,7 +185,7 @@ def test_the_history_is_written_only_when_the_run_kept_one() -> None:
 def test_a_fresh_message_names_its_message_on_the_stream() -> None:
     message_id = uuid4()
 
-    turn = record_explore_turn(
+    turn = record_single_turn(
         state(user_prompt=EXPLORE_PROMPT, user_message_id=message_id)
     )
 
@@ -197,7 +197,7 @@ def test_an_answered_preference_card_resumes_the_parked_run() -> None:
         phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS
     )
 
-    turn = record_explore_turn(
+    turn = record_single_turn(
         state(
             pending_approval=parked,
             approval_responses={parked.tool_call_id: responded(True)},
@@ -218,7 +218,7 @@ def test_a_typed_message_over_a_card_starts_fresh() -> None:
         phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS
     )
 
-    turn = record_explore_turn(
+    turn = record_single_turn(
         state(pending_approval=parked, user_prompt="What about orthologs?")
     )
 
@@ -229,7 +229,7 @@ def test_a_typed_message_over_a_card_starts_fresh() -> None:
 def test_a_finished_task_resumes_the_parked_run() -> None:
     parked = pending_durable(task_id=TASK)
 
-    turn = record_explore_turn(
+    turn = record_single_turn(
         state(
             pending_durable_call=parked,
             durable_result=DurableTaskResult(
@@ -248,7 +248,7 @@ def test_a_finished_task_resumes_the_parked_run() -> None:
 def test_a_task_still_running_leaves_a_fresh_turn() -> None:
     parked = pending_durable(task_id=TASK)
 
-    turn = record_explore_turn(
+    turn = record_single_turn(
         state(pending_durable_call=parked, user_prompt=EXPLORE_PROMPT)
     )
 
@@ -258,7 +258,7 @@ def test_a_task_still_running_leaves_a_fresh_turn() -> None:
 def test_a_single_agent_question_parks_under_its_own_phase() -> None:
     deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
 
-    park = explore_park(
+    park = single_park(
         deferred(approvals=[consult_call(FIRST_READING, SECOND_READING)]),
         deps,
         MESSAGES,
@@ -272,7 +272,7 @@ def test_a_single_agent_question_parks_under_its_own_phase() -> None:
 def test_a_preference_card_parks_for_explore() -> None:
     deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
 
-    park = explore_park(deferred(approvals=[remember_call()]), deps, MESSAGES)
+    park = single_park(deferred(approvals=[remember_call()]), deps, MESSAGES)
 
     assert park is not None
     assert (park.phase, park.tool_name) == (EXPLORE_PHASE, "remember")
@@ -286,7 +286,7 @@ def test_a_durable_call_parks_for_explore() -> None:
         task_id=TASK, tool_name=EDA_PCA.tool_name
     )
 
-    park = explore_park(
+    park = single_park(
         deferred(calls=[durable_call()], approvals=[remember_call()]), deps, MESSAGES
     )
 
@@ -298,11 +298,11 @@ def test_a_durable_call_parks_for_explore() -> None:
 def test_a_run_that_defers_nothing_parks_nothing() -> None:
     deps = deps_of(state(user_prompt=EXPLORE_PROMPT))
 
-    assert [explore_park(deferred(), deps, MESSAGES)] == [None]
+    assert [single_park(deferred(), deps, MESSAGES)] == [None]
 
 
 def test_the_exchange_of_a_fresh_turn_keeps_the_message() -> None:
-    ex = explore_exchange(
+    ex = single_exchange(
         state(user_prompt=EXPLORE_PROMPT),
         reply="Nothing to build.",
         parked=None,
@@ -317,7 +317,7 @@ def test_the_exchange_of_another_park_asks_for_approval() -> None:
         phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS
     )
 
-    ex = explore_exchange(
+    ex = single_exchange(
         state(user_prompt=EXPLORE_PROMPT),
         reply="",
         parked=parked,
@@ -332,7 +332,7 @@ def test_an_approval_card_of_explore_is_named_in_words() -> None:
         phase=EXPLORE_PHASE, tool_name="ask_to_read_the_account", **PREFERENCE_ARGS
     )
 
-    ex = explore_exchange(
+    ex = single_exchange(
         state(user_prompt=EXPLORE_PROMPT),
         reply="",
         parked=parked,
@@ -351,7 +351,7 @@ def test_the_exchange_of_an_answered_card_says_the_answer() -> None:
         approval_responses={parked.tool_call_id: responded(False, "not now")},
     )
 
-    ex = explore_exchange(
+    ex = single_exchange(
         answered_state, reply="Kept nothing.", parked=None, answered=parked
     )
 
@@ -361,7 +361,7 @@ def test_the_exchange_of_an_answered_card_says_the_answer() -> None:
 def test_the_exchange_of_a_finished_task_is_a_task_result() -> None:
     parked = pending_durable(task_id=TASK)
 
-    ex = explore_exchange(
+    ex = single_exchange(
         state(pending_durable_call=parked),
         reply="The reduction is done.",
         parked=None,
@@ -375,7 +375,7 @@ def test_the_delta_clears_the_answered_card() -> None:
     card = parked_approval(phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS)
     held = state(pending_approval=card)
 
-    delta = explore_state_delta(
+    delta = single_state_delta(
         held,
         deps_of(held),
         parked=None,
@@ -392,7 +392,7 @@ def test_the_delta_clears_a_card_a_typed_message_superseded() -> None:
     card = parked_approval(phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS)
     held = state(pending_approval=card, user_prompt="What about orthologs?")
 
-    delta = explore_state_delta(
+    delta = single_state_delta(
         held,
         deps_of(held),
         parked=None,
@@ -410,7 +410,7 @@ def test_the_delta_parks_the_new_card() -> None:
     held = state(user_prompt=EXPLORE_PROMPT)
     park = parked_approval(phase=EXPLORE_PHASE, tool_name="remember", **PREFERENCE_ARGS)
 
-    delta = explore_state_delta(
+    delta = single_state_delta(
         held,
         deps_of(held),
         parked=park,
@@ -428,7 +428,7 @@ def test_the_delta_clears_the_answered_task_and_keeps_a_running_one() -> None:
     answered_state = state(pending_durable_call=task)
     running_state = state(pending_durable_call=task, user_prompt=EXPLORE_PROMPT)
 
-    answered = explore_state_delta(
+    answered = single_state_delta(
         answered_state,
         deps_of(answered_state),
         parked=None,
@@ -436,7 +436,7 @@ def test_the_delta_clears_the_answered_task_and_keeps_a_running_one() -> None:
         spent=SpendMeter(),
         memories=[],
     )
-    running = explore_state_delta(
+    running = single_state_delta(
         running_state,
         deps_of(running_state),
         parked=None,
@@ -461,7 +461,7 @@ def test_the_delta_adds_the_spend_to_the_turn() -> None:
         ]
     )
 
-    delta = explore_state_delta(
+    delta = single_state_delta(
         held,
         deps_of(held),
         parked=None,

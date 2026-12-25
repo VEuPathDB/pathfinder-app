@@ -5,7 +5,6 @@ from uuid import UUID
 
 from assistant_core.persistence.models import Conversation
 
-from strategist.domain.modes import KeptThreadMode
 from strategist.domain.unread import Unread
 from strategist.persistence.models import ConversationStrategyView
 from strategist.services.conversations.responses import build_conversation_response
@@ -57,7 +56,7 @@ async def test_a_turn_opens_on_an_unreadable_plan_and_says_so() -> None:
 def test_the_detail_view_shows_the_plan_unreadable_with_its_reason() -> None:
     conversation, strategy = _thread()
 
-    shown = build_conversation_response(conversation, strategy, kept=KeptThreadMode())
+    shown = build_conversation_response(conversation, strategy)
 
     assert (shown.steps, shown.strategy_unreadable) == (
         [],

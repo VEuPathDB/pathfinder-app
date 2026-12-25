@@ -9,10 +9,10 @@ from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.single import rows
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     ExploreDoubles,
@@ -52,7 +52,7 @@ async def _unavailable_stream(
     yield ""
 
 
-def _failing_model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _failing_model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = FunctionModel(_unavailable, stream_function=_unavailable_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -91,7 +91,7 @@ async def test_a_turn_shows_its_model_usage_card(
 async def test_a_turn_at_its_budget_says_it_stopped(
     doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "lead_usage_limits", lambda: _ONE_CALL)
+    monkeypatch.setattr(single_node, "lead_usage_limits", lambda: _ONE_CALL)
 
     command = await run_explore(explore_state(EXPLORE_PROMPT))
 
@@ -109,7 +109,7 @@ async def test_a_turn_at_its_budget_says_it_stopped(
 async def test_a_run_error_says_the_turn_stopped_on_it(
     doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _failing_model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _failing_model)
 
     command = await run_explore(explore_state(EXPLORE_PROMPT))
 

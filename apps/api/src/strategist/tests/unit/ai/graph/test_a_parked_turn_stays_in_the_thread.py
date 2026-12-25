@@ -13,7 +13,7 @@ from langgraph.types import Command
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.tests._support.explore_turns import (
     explore_state,
     run_explore,
@@ -63,7 +63,7 @@ def _parked(command: Command[Any]) -> PendingApproval:
 async def test_a_parked_card_resumes_from_its_own_history(
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 5_500)
+    monkeypatch.setattr(single_node, "compaction_target", lambda _model_id: 5_500)
     papers = [ToolCallPart(PAPER, {"paper_id": f"p{n}"}, f"t1-p{n}") for n in range(6)]
     asked = ToolCallPart(ASK, {"question": "Read the account?"}, "t1-ask")
     played.play(*papers, asked)

@@ -7,11 +7,11 @@ from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from strategist.ai.graph.apply_row_node import apply_row_node
-from strategist.ai.graph.explore_node import make_explore_node
 from strategist.ai.graph.nodes import finalize_turn_node
 from strategist.ai.graph.plan_execute_node import make_plan_execute_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.runtime import Context
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single.agent import build_single_agent
 from strategist.domain.modes import SINGLE_PHASE
@@ -30,7 +30,7 @@ def build_strategist_graph(
     graph.add_node("apply_row", apply_row_node)
     graph.add_node(
         "single",
-        make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE),
+        make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE),
     )
     graph.add_node(
         "plan_execute",

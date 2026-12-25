@@ -42,7 +42,6 @@ from strategist.services.conversations.responses import (
 from strategist.services.conversations.thread_busy import (
     refuse_an_edit_on_a_busy_thread,
 )
-from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.strategies.commit import apply_and_commit
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
@@ -199,7 +198,6 @@ async def apply_operation(
         return await build_conversation_response_with_sheets(
             conversation,
             strategy,
-            kept=await thread_mode_of(locked, conversation.id),
         )
 
 
@@ -274,7 +272,6 @@ async def refresh_counts(
         return await build_conversation_response_with_sheets(
             conversation,
             strategy,
-            kept=await thread_mode_of(locked, conversation.id),
         )
 
 

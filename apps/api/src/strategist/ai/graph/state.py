@@ -41,20 +41,18 @@ from strategist.domain.strategy.computed_groups import HeldComparison
 from strategist.domain.strategy.draft_checkpoint import SerializedDraftWorkspace
 from strategist.domain.strategy.question_options import PickTail, TailRule
 from strategist.domain.strategy.questions import OpenQuestion
-from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.domain.strategy.session import StrategyGraph
 
 
 class StrategyDomainState(BaseModel):
-    """What the thread knows: the searches it saw, the readings Explore offered,
-    the analyses it holds and the markers of the message it answers."""
+    """What the thread knows: the searches it saw, the analyses it holds and
+    the markers of the message it answers."""
 
     model_config = ConfigDict(
         arbitrary_types_allowed=True, extra="ignore", revalidate_instances="always"
     )
 
     turn_markers: TurnMarkers = Field(default_factory=TurnMarkers)
-    offered_readings: dict[str, OfferedReading] = Field(default_factory=dict)
     open_questions: list[OpenQuestion] = Field(default_factory=list)
     tail_picks: dict[str, PickTail] = Field(default_factory=dict)
     discovered_searches: dict[str, SearchOverview] = Field(default_factory=dict)
@@ -172,21 +170,6 @@ class StrategyDomainState(BaseModel):
             for label, pick in self.tail_picks.items()
             if pick.variable_name == variable_name
         }
-
-    def offer_reading(self, offered: OfferedReading) -> None:
-        self.offered_readings[offered.label] = offered
-
-    def proposed_readings(self) -> list[OfferedReading]:
-        return [
-            self.offered_readings[label]
-            for label in self.turn_markers.proposed_readings
-            if label in self.offered_readings
-        ]
-
-    def picked_offer(self, label: str | None) -> OfferedReading | None:
-        if label is None or label not in self.offered_readings:
-            return None
-        return self.offered_readings[label]
 
     def record_request_text(self, text: str) -> None:
         if text and text not in self.request_messages:

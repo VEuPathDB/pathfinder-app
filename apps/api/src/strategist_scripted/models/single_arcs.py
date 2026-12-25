@@ -18,7 +18,6 @@ from strategist_scripted.models.played import (
     FOLLOW_UP_QUESTION,
     played,
 )
-from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
 from strategist_scripted.models.reads import instructions_of
 from strategist_scripted.models.site_values import SiteValues
 from strategist_scripted.models.strategy_specs import SIGNAL_PEPTIDE, TAXON
@@ -47,6 +46,11 @@ REMEMBERED_REPLY: Final = "[mock] The preference is kept for your later conversa
 ACCOUNT_READ_REPLY: Final = "[mock] Account access handled."
 ROW_REPLY: Final = "[mock] The row you picked was applied, as the facts show."
 PICKED_REPLY: Final = "[mock] The picked plan is built as pinned:"
+OFF_TOPIC_PROSE: Final = (
+    "Strategist builds and checks search strategies on the VEuPathDB "
+    "sites, and runs EDA and exports on what they return. "
+    "Ask me one of those and I will take it from there."
+)
 _PINNED_STRUCTURE: Final = "- structure: "
 KEEP_ROW: Final = "Keep those of the same organism"
 ADD_ROW: Final = "Add the genes of the same organism"

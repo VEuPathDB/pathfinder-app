@@ -23,7 +23,6 @@ def _pending(state: PipelineState) -> str:
     return _PENDING.dump_json(
         [
             domain.open_questions,
-            domain.offered_readings,
             domain.separation_offers,
             domain.follow_ups,
             state.pending_approval,

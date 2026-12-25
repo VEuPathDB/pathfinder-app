@@ -8,7 +8,6 @@ from assistant_core.graph.turn_state import DurableTaskResult
 from strategist.ai.graph.route_node import parked_route, route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import (
-    BUILD_OPENING,
     ClickedRow,
     FollowUpRow,
     FollowUpRows,
@@ -84,7 +83,10 @@ async def test_a_clicked_question_row_routes_to_single_and_drops_the_row(
 
 async def test_a_clicked_build_row_is_applied_before_single(turn: RouteTurn) -> None:
     row = FollowUpRow(
-        id="r1", label=f"{BUILD_OPENING}Kinases", kind="build", reading="Kinases"
+        id="r1",
+        label="Build a strategy from this: Kinases",
+        kind="build",
+        reading="Kinases",
     )
 
     command = await route_turn_node(_clicked("explore", row), runtime())

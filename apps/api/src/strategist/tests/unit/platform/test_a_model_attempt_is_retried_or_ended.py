@@ -27,7 +27,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     TextStartChunk,
 )
 
-from strategist.ai.graph._reply_stream import ExploreReplyGate, ReplyStream
+from strategist.ai.graph._reply_stream import ReplyStream, StreamReplyGate
 from strategist.domain.turn_facts import TurnFacts
 from strategist.domain.withdrawn_text import is_withdrawn
 from strategist.platform.model_attempts import STREAM_ENDED_EARLY
@@ -92,8 +92,8 @@ def _agent(model: FunctionModel) -> Agent[None, str]:
 
 
 async def _shown(agent: Agent[None, str]) -> list[BaseChunk]:
-    gate = ExploreReplyGate(
-        reply=ReplyStream(show_facts=TurnFacts, name="explore-reply"),
+    gate = StreamReplyGate(
+        reply=ReplyStream(show_facts=TurnFacts, name="single-reply"),
         accepted=_accepted,
     )
     emitter = PhaseStreamEmitter(message_id="m1")

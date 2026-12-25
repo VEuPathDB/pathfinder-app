@@ -8,10 +8,8 @@ from veupathdb.domain.strategy import StrategyAst
 from veupathdb_mcp.catalog import ParameterInfo, ResolveContext
 
 from strategist.domain.strategy.draft import DraftSampleRecord
-from strategist.domain.strategy.operational_spec import OperationalSpec
 from strategist.services.experiment import (
     draft_probe,
-    reading_count,
     scored_comparison,
     search_reads,
     variant_comparison,
@@ -23,29 +21,6 @@ async def run_search_count(
 ) -> search_reads.SearchCount:
     """How many genes one search returns. No step is created."""
     return await search_reads.search_count(site_id, spec)
-
-
-async def run_reading_spec(
-    site_id: str,
-    proposal: reading_count.ProposedReading,
-    specs: list[variant_comparison.VariantSpec],
-    minted: reading_count.MintedCut | None,
-) -> OperationalSpec:
-    return await reading_count.reading_spec(
-        site_id, specs, proposal.root, proposal.weights, proposal.onto_strategy, minted
-    )
-
-
-async def run_reading_count(
-    site_id: str,
-    proposal: reading_count.ProposedReading,
-    specs: list[variant_comparison.VariantSpec],
-    spec: OperationalSpec,
-    join: reading_count.StrategyJoin | None,
-) -> reading_count.CountedReading:
-    return await reading_count.count_reading(
-        site_id, specs, proposal.root, proposal.weights, spec, join
-    )
 
 
 async def run_search_membership(

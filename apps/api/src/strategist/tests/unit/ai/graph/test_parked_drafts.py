@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from veupathdb.domain.strategy import StrategyStepNode
 
 from strategist.ai.capabilities.metering import SpendMeter
-from strategist.ai.graph._explore_turn import explore_state_delta, record_explore_turn
+from strategist.ai.graph._single_turn import record_single_turn, single_state_delta
 from strategist.ai.graph._turn_setup import restored_drafts
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
@@ -20,7 +20,7 @@ from strategist.domain.strategy.draft import (
 )
 from strategist.domain.strategy.draft_checkpoint import serialize_draft_workspace
 from strategist.tests._support.explore_turns import update_of
-from strategist.tests.unit.ai.graph import test_explore_turn
+from strategist.tests.unit.ai.graph import test_single_turn
 from strategist.tests.unit.ai.graph._route_turns import (
     RouteTurn,
     answer,
@@ -54,15 +54,15 @@ def _drafts_with_d1() -> DraftWorkspace:
     return ws
 
 
-def test_explore_state_delta_persists_drafts_only_while_parked() -> None:
-    held = test_explore_turn.state()
-    deps = test_explore_turn.deps_of(held)
+def test_single_state_delta_persists_drafts_only_while_parked() -> None:
+    held = test_single_turn.state()
+    deps = test_single_turn.deps_of(held)
     deps.drafts = _drafts_with_d1()
-    parked = test_explore_turn.parked_approval(
+    parked = test_single_turn.parked_approval(
         phase=SINGLE_PHASE, tool_name="consult_user"
     )
 
-    delta = explore_state_delta(
+    delta = single_state_delta(
         held,
         deps,
         parked=parked,
@@ -76,7 +76,7 @@ def test_explore_state_delta_persists_drafts_only_while_parked() -> None:
     assert saved.order == ["d1"]
     assert saved.counter == 1
 
-    finished = explore_state_delta(
+    finished = single_state_delta(
         held,
         deps,
         parked=None,
@@ -89,7 +89,7 @@ def test_explore_state_delta_persists_drafts_only_while_parked() -> None:
 
 def test_restored_drafts_returns_saved_workspace_only_on_resumed_turn() -> None:
     saved = serialize_draft_workspace(_drafts_with_d1())
-    resumed = test_explore_turn.state(domain=StrategyDomainState(parked_drafts=saved))
+    resumed = test_single_turn.state(domain=StrategyDomainState(parked_drafts=saved))
 
     fresh_ws = restored_drafts(resumed, fresh=True)
     resumed_ws = restored_drafts(resumed, fresh=False)
@@ -152,7 +152,7 @@ async def test_route_turn_node_keeps_drafts_on_resume_and_drops_on_new_message(
         approval_responses={},
         domain=StrategyDomainState(parked_drafts=saved),
     )
-    turn_view = record_explore_turn(abandoned_single)
+    turn_view = record_single_turn(abandoned_single)
     assert turn_view.answered is None
     assert restored_drafts(abandoned_single, fresh=True).order == []
     assert turn.chunks() == []

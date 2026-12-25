@@ -17,12 +17,10 @@ from strategist.ai.lead.turn_budget import (
     pinned_limit_warning,
 )
 from strategist.domain.strategy.questions import OpenQuestion
-from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.strategy.step_words import AddedSearch
 from strategist.platform.config import Settings
 from strategist.services.strategies.sync_state import ensure_sync_state
-from strategist.tests._support.checkpoint_state import operational_spec
 from strategist.tests._support.controls_rationale import controls_chosen
 from strategist.tests._support.run_context import lead_run_context
 from strategist.tests.unit.ai.lead._budget_stop_turn import (
@@ -48,9 +46,6 @@ from strategist.tests.unit.ai.lead.conftest import pipeline_state
 
 _SECOND_ROOT = "step_a1b2c3d4"
 _TAIL = "Narrow the request and send it again, and I will start a turn on it."
-_AT_THE_TOOL_CALLS = RunUsage(requests=30, tool_calls=80)
-_LIMIT_LINE = "I reached this turn's limit of 80 tool calls before I wrote my answer."
-_CONTINUE = "Say continue and I will go on from where I stopped."
 
 
 def test_the_turn_budget_covers_the_leads_own_calls() -> None:
@@ -129,85 +124,17 @@ def _report(
     *,
     turn: TurnMarkers | None = None,
     questions: Sequence[OpenQuestion] = (),
-    offered: Sequence[OfferedReading] = (),
-    explore: bool = False,
 ) -> str:
     domain = StrategyDomainState(
         turn_markers=turn if turn is not None else _built_this_turn(),
         open_questions=list(questions),
     )
-    for reading in offered:
-        domain.offer_reading(reading)
-    domain.turn_markers.proposed_readings = [reading.label for reading in offered]
     return budget_stop_report(
         session,
         pipeline_state(domain=domain),
-        _AT_THE_TOOL_CALLS if explore else AT_THE_CALLS,
+        AT_THE_CALLS,
         lead_usage_limits(),
-        explore=explore,
     )
-
-
-def _reading(label: str, gene_count: int | None) -> OfferedReading:
-    return OfferedReading(
-        label=label, plan=label, gene_count=gene_count, spec=operational_spec()
-    )
-
-
-def test_an_explore_stop_names_its_plan() -> None:
-    report = _report(
-        _nothing_built(),
-        turn=TurnMarkers(),
-        offered=[_reading("Rank candidates", 4431)],
-        explore=True,
-    )
-
-    assert report == (
-        "I reached this turn's limit of 80 tool calls before I wrote my answer.\n\n"
-        'I proposed one plan: "Rank candidates", 4,431 genes. The row below builds '
-        "it.\n\nSay continue and I will go on from where I stopped."
-    )
-
-
-def test_an_explore_stop_names_each_plan() -> None:
-    report = _report(
-        _nothing_built(),
-        turn=TurnMarkers(),
-        offered=[_reading("Rank candidates", 4431), _reading("Kinases", 1)],
-        explore=True,
-    )
-
-    assert report.split("\n\n")[1] == (
-        'I proposed 2 plans: "Rank candidates", 4,431 genes; "Kinases", 1 gene. '
-        "Each row below builds one."
-    )
-
-
-def test_an_explore_stop_names_a_plan_it_could_not_count() -> None:
-    report = _report(
-        _nothing_built(),
-        turn=TurnMarkers(),
-        offered=[_reading("Rank candidates", None)],
-        explore=True,
-    )
-
-    assert report.split("\n\n")[1] == (
-        'I proposed one plan: "Rank candidates". The row below builds it.'
-    )
-
-
-def test_an_explore_stop_with_no_plan() -> None:
-    report = _report(_nothing_built(), turn=TurnMarkers(), explore=True)
-
-    assert report == f"{_LIMIT_LINE}\n\n{_CONTINUE}"
-    assert "Nothing was built" not in report
-    assert "This turn changed nothing" not in report
-
-
-def test_an_explore_stop_keeps_the_strategy_line() -> None:
-    report = _report(built_session(), turn=TurnMarkers(), explore=True)
-
-    assert report == "\n\n".join([STRATEGY_LINE, _LIMIT_LINE, _CONTINUE])
 
 
 def test_a_build_stop_keeps_its_strategy_line() -> None:

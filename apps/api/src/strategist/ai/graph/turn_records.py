@@ -194,8 +194,6 @@ class TurnMarkers(CamelModel):
     unavailable_criteria: LackingCriteria = Field(default_factory=LackingCriteria)
     # The researcher allowed this turn's reads of their account.
     account_reads_allowed: bool = False
-    # The labels of the readings this turn proposed, in the order it proposed them.
-    proposed_readings: list[str] = Field(default_factory=list)
     # The EDA cut this turn exported, which the turn's case records.
     eda_export: EdaExport | None = None
     # Every control result this turn read, in the order each one answered.
@@ -212,7 +210,6 @@ class TurnMarkers(CamelModel):
     records_retrieved: list[ReadRecord] = Field(default_factory=list)
     row_outcome: RowOutcome | None = None
     rows_offered: bool = False
-    picked_reading: str | None = None
     questions_offered: list[str] = Field(default_factory=list)
     # A check of this turn found the strategy as it stands matches the request.
     strategy_checked: bool = False

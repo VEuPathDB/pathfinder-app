@@ -12,7 +12,7 @@ status: stable
 A reply is shown while the model writes it (`ai/graph/_reply_stream.py::ReplyStream`).
 
 - **Live streaming.** The single agent streams the model's own text through
-  `ExploreReplyGate` without holding replies for a post-reply output validator.
+  `StreamReplyGate` without holding replies for a post-reply output validator.
   A draft closes as the reply when the run's result accepts it; it is withdrawn
   when a call starts in the same response, when the model starts a new text (a
   retry), when a step starts or ends, or on an error. Whenever earlier draft

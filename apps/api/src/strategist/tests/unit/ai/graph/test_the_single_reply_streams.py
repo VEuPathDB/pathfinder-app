@@ -14,10 +14,10 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.single import rows
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.follow_ups import FollowUpRow
 from strategist.domain.withdrawn_text import is_withdrawn
 from strategist.tests._support.explore_turns import (
@@ -106,14 +106,14 @@ def _scripted(
 
     model = FunctionModel(_respond, stream_function=_stream, model_name="scripted")
 
-    def _context(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+    def _context(agent: SingleAgent, **_settings: object) -> LeadModelContext:
         return LeadModelContext(
             override=agent.override(model=model),
             model_id="function:scripted",
             reasoning_effort=None,
         )
 
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _context)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _context)
 
 
 def _withdrawn(doubles: ExploreDoubles) -> list[str]:
@@ -143,7 +143,7 @@ async def test_a_reply_streams_after_its_facts_and_is_written_once(
         _withdrawn(doubles),
         types.index("data-follow-ups") < types.index("text-start"),
     ) == (True, True, [BUILT_REPLY], [], True)
-    assert part.startswith("explore-reply-")
+    assert part.startswith("single-reply-")
 
 
 async def test_a_reference_split_across_pieces_is_rendered_whole(

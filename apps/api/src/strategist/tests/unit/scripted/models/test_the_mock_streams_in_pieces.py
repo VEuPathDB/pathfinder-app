@@ -13,7 +13,7 @@ from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist_scripted.models import get_mock_model
-from strategist_scripted.models.prose_arcs import OFF_TOPIC_PROSE
+from strategist_scripted.models.single_arcs import OFF_TOPIC_PROSE
 
 _CALLS = TypeAdapter(dict[int, DeltaToolCall])
 

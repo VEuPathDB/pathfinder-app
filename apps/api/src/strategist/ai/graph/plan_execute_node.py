@@ -16,9 +16,6 @@ from pydantic_ai import FunctionToolset, RunContext
 
 from strategist.ai.capabilities.metering import SpendMeter, spend_charged_on_exit
 from strategist.ai.capabilities.telemetry import TurnDiagnostics
-from strategist.ai.graph._explore_run import ExploreRun, turn_meter
-from strategist.ai.graph._explore_stream import StreamConfig, stream_explore_run
-from strategist.ai.graph._explore_turn import record_explore_turn
 from strategist.ai.graph._plan_execute_planner import (
     ReviewContext,
     draft_execution_plan,
@@ -26,13 +23,16 @@ from strategist.ai.graph._plan_execute_planner import (
     needs_sparse_review,
     review_execution_plan,
 )
+from strategist.ai.graph._single_run import SingleRun, turn_meter
+from strategist.ai.graph._single_stream import StreamConfig, stream_single_run
+from strategist.ai.graph._single_turn import record_single_turn
 from strategist.ai.graph._turn_setup import (
     FINALIZE_NODE,
     TurnFinalization,
     finalize_turn_command,
     finish_turn_reply,
     prepare_turn,
-    start_explore_run,
+    start_single_run,
 )
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -41,8 +41,8 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
 from strategist.ai.single.agent import build_single_agent
-from strategist.ai.single.model import LeadModelContext, resolve_explore_model_context
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.model import LeadModelContext, resolve_single_model_context
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.execution_plan import ExecutionPlan, PlanStepStatus
 from strategist.domain.modes import PLAN_EXECUTE_PHASE
 from strategist.domain.provider_keys import KEYABLE_PROVIDERS
@@ -104,7 +104,7 @@ def _plan_toolset(writer: Any) -> FunctionToolset[LeadDeps]:
 
 @dataclass(frozen=True, kw_only=True)
 class _PlanRun:
-    agent: ExploreAgent
+    agent: SingleAgent
     deps: LeadDeps
     turn: Any
     model: LeadModelContext
@@ -164,7 +164,7 @@ def _stream_config(
 
 async def _run_executor_with_optional_replan(
     ctx: _PlanRun,
-    run: ExploreRun,
+    run: SingleRun,
     *,
     initial_plan: ExecutionPlan,
 ) -> tuple[Any, ExecutionPlan]:
@@ -176,7 +176,7 @@ async def _run_executor_with_optional_replan(
             model=ctx.model.model_id,
         ),
     )
-    shown = await stream_explore_run(_stream_config(ctx, ctx.turn), run, ctx.writer)
+    shown = await stream_single_run(_stream_config(ctx, ctx.turn), run, ctx.writer)
     current_plan = ctx.deps.state.domain.active_plan or initial_plan
     if needs_sparse_review(current_plan, run):
         verdict = await review_execution_plan(
@@ -192,7 +192,7 @@ async def _run_executor_with_optional_replan(
             revised = current_plan.with_revised_steps(verdict.revised_steps)
             ctx.deps.state.domain.active_plan = revised
             emit_execution_plan(ctx.writer, revised)
-            followup_turn = record_explore_turn(
+            followup_turn = record_single_turn(
                 ctx.deps.state.model_copy(
                     update={
                         "user_prompt": (
@@ -203,18 +203,18 @@ async def _run_executor_with_optional_replan(
                     }
                 )
             )
-            followup_model = resolve_explore_model_context(
+            followup_model = resolve_single_model_context(
                 ctx.agent,
                 model_override=ctx.pair.executor.model_id,
                 reasoning_effort=ctx.pair.executor.reasoning_effort,
                 code_execution_enabled=ctx.deps.state.code_execution_enabled,
             )
-            followup_run = start_explore_run(
+            followup_run = start_single_run(
                 run.history_delta().get("thread_messages_json", run.stored),
                 resumed=None,
                 model=followup_model,
             )
-            shown = await stream_explore_run(
+            shown = await stream_single_run(
                 _stream_config(ctx, followup_turn, model=followup_model),
                 followup_run,
                 ctx.writer,
@@ -230,21 +230,21 @@ async def _run_executor_with_optional_replan(
 async def _run_plan_execute_turn(
     state: PipelineState,
     runtime: Runtime[Context],
-    build_agent: Callable[[], ExploreAgent],
+    build_agent: Callable[[], SingleAgent],
 ) -> Command[Literal["finalize_turn"]]:
     writer = get_stream_writer()
     context = runtime.context
     prepared = await prepare_turn(state, runtime, writer)
     pair = _resolve_pair(state, context)
     agent = build_agent()
-    model = resolve_explore_model_context(
+    model = resolve_single_model_context(
         agent,
         model_override=pair.executor.model_id,
         reasoning_effort=pair.executor.reasoning_effort,
         code_execution_enabled=state.code_execution_enabled,
     )
     bind_scripted_scope(context.site_id, state.user_prompt)
-    run = start_explore_run(
+    run = start_single_run(
         state.thread_messages_json, resumed=prepared.turn.answered, model=model
     )
     meter = turn_meter(state, context.db_session_factory, writer, run.capture)
@@ -292,7 +292,7 @@ async def _run_plan_execute_turn(
 
 
 def make_plan_execute_node(
-    build_agent: Callable[[], ExploreAgent] = build_single_agent,
+    build_agent: Callable[[], SingleAgent] = build_single_agent,
 ) -> PlanExecuteNode:
     @turn_node
     async def plan_execute_node(

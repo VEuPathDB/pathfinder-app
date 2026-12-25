@@ -21,12 +21,12 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.graph import explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.graph.state import StrategyDomainState
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.exchanges import Exchange
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import (
@@ -103,7 +103,7 @@ async def test_continue_after_the_limit_resumes(
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        explore_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=2)
+        single_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=2)
     )
     played.play(*(overview_call(f"t1-c{n}") for n in (1, 2, 3)))
     first = await run_explore(explore_state("Rank the vaccine candidates"))
@@ -155,7 +155,7 @@ async def test_a_turn_stopped_at_its_limit_before_anything_settled_keeps_its_pro
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        explore_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=0)
+        single_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=0)
     )
     played.play(overview_call("t1-c1"))
 
@@ -173,7 +173,7 @@ async def test_the_next_turn_reads_where_the_limit_stopped_it(
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        explore_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=1)
+        single_node, "lead_usage_limits", lambda: UsageLimits(tool_calls_limit=1)
     )
     played.play(*(overview_call(f"t1-c{n}") for n in (1, 2)))
     first = await run_explore(explore_state("Rank the vaccine candidates"))
@@ -190,7 +190,7 @@ async def test_the_next_turn_reads_where_the_limit_stopped_it(
 async def test_a_failed_turn_keeps_no_prompt(
     played: Played, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _failing)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _failing)
 
     assert stored_of(await run_explore(explore_state("Rank the candidates"))) == []
 
@@ -207,7 +207,7 @@ async def _unavailable_stream(
     yield ""
 
 
-def _failing(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _failing(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = FunctionModel(_unavailable, stream_function=_unavailable_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -241,13 +241,13 @@ _FOREIGN_HISTORY = ModelMessagesTypeAdapter.dump_json(
 async def test_foreign_calls_in_stored_history_render_as_text(
     played: Played, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", played.seat())
+    monkeypatch.setattr(single_node, "resolve_single_model_context", played.seat())
     state = explore_state(
         "Go on with the first one", thread_messages_json=_FOREIGN_HISTORY
     )
 
     played.play(ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows"))
-    await make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
+    await make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
         state.model_copy(update={"mode": "build"}),
         runtime=Runtime(
             context=turn_runtime(
@@ -267,13 +267,13 @@ async def test_foreign_calls_in_stored_history_render_as_text(
 async def test_the_instructions_hold_no_conversation_section(
     played: Played, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", played.seat())
+    monkeypatch.setattr(single_node, "resolve_single_model_context", played.seat())
     said = StrategyDomainState(
         exchanges=[Exchange(said="Find kinases", reply="I found 40 kinases.")]
     )
     state = explore_state("Narrow it down", domain=said)
     played.play(ToolCallPart("suggest_next_steps", _ROWS, tool_call_id="rows"))
-    await make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
+    await make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)(
         state.model_copy(update={"mode": "build"}),
         runtime=Runtime(
             context=turn_runtime(
@@ -289,7 +289,7 @@ async def test_the_instructions_hold_no_conversation_section(
 async def test_the_latest_message_reaches_every_request_past_compaction(
     played: Played, reads: Reads, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: 5_500)
+    monkeypatch.setattr(single_node, "compaction_target", lambda _model_id: 5_500)
     played.play(ASKED)
     first = await run_explore(explore_state("Find kinases in falciparum"))
     played.play(

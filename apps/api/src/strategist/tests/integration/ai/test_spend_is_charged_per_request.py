@@ -15,8 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from strategist.ai.capabilities.metering import charge_spend
-from strategist.ai.graph import _explore_run, explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import _single_run, single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.persistence.models import User
 from strategist.services.provider_keys import store_key
 from strategist.services.turn_payment import turn_payment
@@ -54,7 +54,7 @@ async def user(
 @pytest.fixture
 def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(_explore_run, "charge_spend", charge_spend)
+    monkeypatch.setattr(_single_run, "charge_spend", charge_spend)
     return doubles
 
 
@@ -63,7 +63,7 @@ def played(monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles) -> PricedPl
     del doubles
     play = PricedPlay()
     monkeypatch.setattr(
-        explore_node, "resolve_explore_model_context", play.seat(DEFAULT_MODEL)
+        single_node, "resolve_single_model_context", play.seat(DEFAULT_MODEL)
     )
     return play
 
@@ -75,7 +75,7 @@ async def _run(
     runtime = Runtime(
         context=turn_runtime(user_id=user.id, db_session_factory=session_maker)
     )
-    return update_of(await make_explore_node()(state, runtime=runtime))
+    return update_of(await make_single_node()(state, runtime=runtime))
 
 
 async def _deployment_cost(

@@ -15,10 +15,10 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage, UsageLimits
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.graph._lead_stops import CUT_OFF, RunStop, run_stop_reply
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     ExploreDoubles,
@@ -74,7 +74,7 @@ class _AtItsLimit(FunctionModel):
             yield response
 
 
-def _cut_off_model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _cut_off_model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = _AtItsLimit(_cut_off, stream_function=_cut_off_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -99,7 +99,6 @@ def test_a_cut_off_call_ends_the_turn_on_a_plain_sentence() -> None:
         RunUsage(),
         UsageLimits(),
         {},
-        explore=True,
     )
 
     assert stop == RunStop(_CUT_OFF_STOP, resumable=False)
@@ -108,8 +107,8 @@ def test_a_cut_off_call_ends_the_turn_on_a_plain_sentence() -> None:
 async def test_a_cut_off_call_is_never_drawn_as_a_call(
     doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _cut_off_model)
-    monkeypatch.setattr(explore_node, "lead_usage_limits", lambda: _TWO_CALLS)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _cut_off_model)
+    monkeypatch.setattr(single_node, "lead_usage_limits", lambda: _TWO_CALLS)
 
     await run_explore(explore_state(EXPLORE_PROMPT))
 

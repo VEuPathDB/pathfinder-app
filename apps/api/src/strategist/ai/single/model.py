@@ -11,7 +11,7 @@ from pydantic_ai.settings import ModelSettings
 
 from strategist.ai.scripted import scripted
 from strategist.ai.single.code_execution import with_code_execution_settings
-from strategist.ai.single.shared_pins import EXPLORE_MODEL, ExploreAgent
+from strategist.ai.single.shared_pins import SINGLE_MODEL, SingleAgent
 from strategist.platform.config import get_settings
 from strategist.platform.identity import STRATEGIST_ASSISTANT_ID
 from strategist.platform.model_keys import is_mock_deployment, keyed_model
@@ -25,8 +25,8 @@ class LeadModelContext:
     reasoning_effort: ReasoningEffort | None
 
 
-def resolve_explore_model_context(
-    agent: ExploreAgent,
+def resolve_single_model_context(
+    agent: SingleAgent,
     *,
     model_override: str | None,
     reasoning_effort: ReasoningEffort | None,
@@ -45,7 +45,7 @@ def resolve_explore_model_context(
         settings.default_provider,
         settings.default_tier,
         EXPLORE_ROLE,
-        compile_time=EXPLORE_MODEL,
+        compile_time=SINGLE_MODEL,
     )
     effort = reasoning_effort or (
         tier_cfg.reasoning_effort if tier_cfg is not None else None

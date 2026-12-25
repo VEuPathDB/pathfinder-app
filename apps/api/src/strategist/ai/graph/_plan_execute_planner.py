@@ -15,7 +15,7 @@ from pydantic_ai.ui.vercel_ai.response_types import DataChunk
 
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.capabilities.telemetry import TurnDiagnostics
-from strategist.ai.graph._explore_run import ExploreRun
+from strategist.ai.graph._single_run import SingleRun
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.domain.execution_plan import EXECUTION_PLAN_PART, ExecutionPlan
@@ -152,13 +152,13 @@ async def draft_execution_plan(
 @dataclass(frozen=True)
 class ReviewContext:
     plan: ExecutionPlan
-    run: ExploreRun
+    run: SingleRun
     planner: PhaseTierConfig
     meter: SpendMeter
     diagnostics: TurnDiagnostics
 
 
-def needs_sparse_review(plan: ExecutionPlan, run: ExploreRun) -> bool:
+def needs_sparse_review(plan: ExecutionPlan, run: SingleRun) -> bool:
     """Review only on execution stop, failed plan step, or tool refusals."""
     if run.parked is not None:
         return False

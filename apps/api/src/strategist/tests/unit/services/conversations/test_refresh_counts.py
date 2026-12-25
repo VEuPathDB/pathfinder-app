@@ -19,7 +19,6 @@ from assistant_core.persistence.models import Conversation
 from veupathdb.domain.strategy import StrategyAst
 from veupathdb.wdk import WDKStrategyDetails
 
-from strategist.domain.modes import KeptThreadMode
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.persistence.models import ConversationStrategyView
 from strategist.persistence.repositories import ConversationRepository
@@ -173,11 +172,7 @@ def _install(
             ),
         )
 
-    async def _no_mode_kept(*_args: Any, **_kwargs: Any) -> KeptThreadMode:
-        return KeptThreadMode()
-
     monkeypatch.setattr(strategy_ops, "get_owned_thread", _owned)
-    monkeypatch.setattr(strategy_ops, "thread_mode_of", _no_mode_kept)
     monkeypatch.setattr(strategy_ops, "strategy_write_lock", _lock)
     monkeypatch.setattr(strategy_ops, "ConversationRepository", lambda _session: repo)
     monkeypatch.setattr(strategy_ops, "persist_strategy_ast_to_conversation", _persist)

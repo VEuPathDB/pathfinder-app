@@ -7,12 +7,9 @@ from veupathdb.domain.strategy import (
     StepSettings,
 )
 
-from strategist.domain.strategy.operational_spec import Criterion
-
 __all__ = [
     "OWN_LINES",
     "colocation_text",
-    "criterion_settings",
     "settings_text",
 ]
 
@@ -78,7 +75,3 @@ def settings_text(settings: StepSettings) -> str:
         if name not in OWN_LINES
     )
     return ", ".join(text for text in texts if text)
-
-
-def criterion_settings(criterion: Criterion) -> str:
-    return settings_text(StepSettings(wdk_weight=criterion.weight))

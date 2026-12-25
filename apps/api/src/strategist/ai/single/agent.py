@@ -28,20 +28,19 @@ from strategist.ai.lead.turn_budget import pinned_limit_warning
 from strategist.ai.single.code_execution import code_execution_instructions
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
-    EXPLORE_MODEL,
-    ExploreAgent,
-    explore_may_call,
+    SINGLE_MODEL,
+    SingleAgent,
     pinned_conditional_tools,
     pinned_gene_record_rule,
     pinned_research_reads,
     pinned_site_catalog_summary,
     pinned_unreadable_strategy,
+    sweep_may_call,
 )
 from strategist.ai.single.shared_toolsets import build_sweep_toolset, turn_tool_sources
 from strategist.ai.single.tools import build_single_toolset
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.follow_ups import SITE_NOT_READ, STALE, FollowUpRow
-from strategist.domain.strategy.reading_plan import picked_plan_text
 from strategist.platform.refusals import agent_capabilities
 
 
@@ -94,16 +93,6 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
             )
 
 
-def pinned_picked_reading(ctx: RunContext[LeadDeps]) -> str | None:
-    state = ctx.deps.state
-    offered = state.domain.picked_offer(state.turn_markers.picked_reading)
-    if offered is None:
-        return None
-    graph = ctx.deps.strategy_session.get_graph(None)
-    root = None if graph is None else graph.primary_root_id()
-    return picked_plan_text(offered, root)
-
-
 def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
     """Tell the model when earlier draft text in this turn was hidden from the UI."""
     start = 0
@@ -142,15 +131,15 @@ def pinned_execution_plan(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 @lru_cache(maxsize=1)
-def build_single_agent() -> ExploreAgent:
+def build_single_agent() -> SingleAgent:
     toolsets: list[AgentToolset[LeadDeps]] = [
         build_single_toolset(),
         eda.build_toolset(),
-        build_sweep_toolset().filtered(explore_may_call),
+        build_sweep_toolset().filtered(sweep_may_call),
         turn_tool_sources,
     ]
-    agent: ExploreAgent = Agent(
-        EXPLORE_MODEL,
+    agent: SingleAgent = Agent(
+        SINGLE_MODEL,
         output_type=[str, DeferredToolRequests],
         deps_type=LeadDeps,
         instructions=with_site_map(SINGLE_INSTRUCTIONS),
@@ -185,7 +174,6 @@ def build_single_agent() -> ExploreAgent:
         pinned_limit_warning,
         pinned_open_rows,
         pinned_row_outcome,
-        pinned_picked_reading,
         pinned_unshown_prose_notice,
     ):
         agent.instructions(name=fn.__name__, on_change="append")(fn)

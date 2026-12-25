@@ -14,16 +14,16 @@ from langgraph.types import Command
 
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.capabilities.telemetry import TurnDiagnostics, build_turn_telemetry
-from strategist.ai.graph._explore_run import ExploreRun
-from strategist.ai.graph._explore_stream import show_the_reply
-from strategist.ai.graph._explore_turn import (
-    ExploreTurn,
-    explore_exchange,
-    explore_state_delta,
-    record_explore_turn,
-)
 from strategist.ai.graph._lead_memory import memory_index, retrieve_memories
 from strategist.ai.graph._result_preview import show_a_changed_result
+from strategist.ai.graph._single_run import SingleRun
+from strategist.ai.graph._single_stream import show_the_reply
+from strategist.ai.graph._single_turn import (
+    SingleTurn,
+    record_single_turn,
+    single_exchange,
+    single_state_delta,
+)
 from strategist.ai.graph.arrival import record_the_strategy_found
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -69,7 +69,7 @@ async def _recalled(
 
 @dataclass(frozen=True)
 class PreparedTurn:
-    turn: ExploreTurn
+    turn: SingleTurn
     fresh: bool
     memories: list[MemoryValue]
     deps: LeadDeps
@@ -80,7 +80,7 @@ async def prepare_turn(
 ) -> PreparedTurn:
     context = runtime.context
     refuse_a_build_on_an_unreadable_plan(context.strategy_session)
-    turn = record_explore_turn(state)
+    turn = record_single_turn(state)
     fresh = turn.answered is None
     if fresh:
         memories, linked_pages = await asyncio.gather(
@@ -105,10 +105,10 @@ async def prepare_turn(
     return PreparedTurn(turn=turn, fresh=fresh, memories=memories, deps=deps)
 
 
-def start_explore_run(
+def start_single_run(
     stored: str, *, resumed: ParkedCall | None, model: LeadModelContext
-) -> ExploreRun:
-    run = ExploreRun(stored=stored, resumed=resumed)
+) -> SingleRun:
+    run = SingleRun(stored=stored, resumed=resumed)
     run.capture.lead_model = model.model_id
     run.capture.lead_reasoning_effort = model.reasoning_effort
     return run
@@ -119,7 +119,7 @@ class TurnFinalization:
     state: PipelineState
     context: Context
     deps: LeadDeps
-    turn: ExploreTurn
+    turn: SingleTurn
     model: LeadModelContext
     meter: SpendMeter
     diagnostics: TurnDiagnostics
@@ -127,7 +127,7 @@ class TurnFinalization:
     writer: Any
 
 
-async def finish_turn_reply(fin: TurnFinalization, run: ExploreRun, shown: Any) -> None:
+async def finish_turn_reply(fin: TurnFinalization, run: SingleRun, shown: Any) -> None:
     reply = show_the_reply(fin.writer, fin.deps, run, shown)
     await maybe_offer_post_reply_follow_ups(
         fin.deps,
@@ -146,14 +146,14 @@ async def finish_turn_reply(fin: TurnFinalization, run: ExploreRun, shown: Any) 
         fin.state.conversation_id,
     )
     fin.state.domain.record_exchange(
-        explore_exchange(
+        single_exchange(
             fin.state, reply=reply, parked=run.parked, answered=fin.turn.answered
         )
     )
 
 
 def finalize_turn_command(
-    fin: TurnFinalization, run: ExploreRun
+    fin: TurnFinalization, run: SingleRun
 ) -> Command[Literal["finalize_turn"]]:
     telemetry = build_turn_telemetry(
         meter=fin.meter,
@@ -163,7 +163,7 @@ def finalize_turn_command(
         paid_by=turn_paid_by(fin.model.model_id),
     )
     delta = {
-        **explore_state_delta(
+        **single_state_delta(
             fin.state,
             fin.deps,
             parked=run.parked,
@@ -185,5 +185,5 @@ __all__ = [
     "finish_turn_reply",
     "prepare_turn",
     "restored_drafts",
-    "start_explore_run",
+    "start_single_run",
 ]

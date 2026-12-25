@@ -46,7 +46,6 @@ from strategist.services.conversations.shared_context import (
     viewer_strategy,
     viewer_study,
 )
-from strategist.services.conversations.thread_mode import thread_mode_of
 from strategist.services.conversations.turn_liveness import turn_is_in_flight
 from strategist.services.eda.binding import bound_conversation_analysis
 
@@ -285,7 +284,6 @@ async def shared_context(
     detail = await build_conversation_response_with_sheets(
         conversation,
         await ConversationRepository(session).get_strategy(conversation.id),
-        kept=await thread_mode_of(session, conversation.id),
     )
     strategy = viewer_strategy(detail, token=token)
     bound = await bound_conversation_analysis(conversation_id=conversation.id)

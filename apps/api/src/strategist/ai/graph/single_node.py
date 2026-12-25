@@ -15,15 +15,15 @@ from langgraph.types import Command
 
 from strategist.ai.capabilities.metering import spend_charged_on_exit
 from strategist.ai.capabilities.telemetry import TurnDiagnostics
-from strategist.ai.graph._explore_run import turn_meter
-from strategist.ai.graph._explore_stream import StreamConfig, stream_explore_run
+from strategist.ai.graph._single_run import turn_meter
+from strategist.ai.graph._single_stream import StreamConfig, stream_single_run
 from strategist.ai.graph._turn_setup import (
     FINALIZE_NODE,
     TurnFinalization,
     finalize_turn_command,
     finish_turn_reply,
     prepare_turn,
-    start_explore_run,
+    start_single_run,
 )
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -31,14 +31,14 @@ from strategist.ai.graph.turn_node import turn_node
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
 from strategist.ai.single.agent import build_single_agent
-from strategist.ai.single.model import resolve_explore_model_context
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.model import resolve_single_model_context
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.platform.model_catalog import compaction_target
 from strategist.platform.tiers import EXPLORE_ROLE
 
 
-class ExploreNode(Protocol):
+class SingleNode(Protocol):
     def __call__(
         self,
         state: PipelineState,
@@ -49,18 +49,18 @@ class ExploreNode(Protocol):
 
 @dataclass(frozen=True)
 class _Seat:
-    build_agent: Callable[[], ExploreAgent]
+    build_agent: Callable[[], SingleAgent]
     phase: str
 
 
-async def _run_explore_turn(
+async def _run_single_turn(
     state: PipelineState, runtime: Runtime[Context], seat: _Seat
 ) -> Command[Literal["finalize_turn"]]:
     writer = get_stream_writer()
     context = runtime.context
     prepared = await prepare_turn(state, runtime, writer)
     agent = seat.build_agent()
-    model = resolve_explore_model_context(
+    model = resolve_single_model_context(
         agent,
         model_override=context.phase_models.get(EXPLORE_ROLE),
         reasoning_effort=context.phase_reasoning.get(EXPLORE_ROLE),
@@ -74,7 +74,7 @@ async def _run_explore_turn(
         ),
     )
 
-    run = start_explore_run(
+    run = start_single_run(
         state.thread_messages_json, resumed=prepared.turn.answered, model=model
     )
     meter = turn_meter(state, context.db_session_factory, writer, run.capture)
@@ -94,7 +94,7 @@ async def _run_explore_turn(
         async with spend_charged_on_exit(
             meter.absorb, meter.charge, on_embedding=meter.add_embedding_tokens
         ):
-            shown = await stream_explore_run(
+            shown = await stream_single_run(
                 StreamConfig(
                     agent=agent,
                     deps=prepared.deps,
@@ -115,22 +115,22 @@ async def _run_explore_turn(
     return finalize_turn_command(fin, run)
 
 
-def make_explore_node(
-    build_agent: Callable[[], ExploreAgent] = build_single_agent,
+def make_single_node(
+    build_agent: Callable[[], SingleAgent] = build_single_agent,
     phase: str = SINGLE_PHASE,
-) -> ExploreNode:
+) -> SingleNode:
     seat = _Seat(
         build_agent=build_agent,
         phase=phase,
     )
 
     @turn_node
-    async def explore_node(
+    async def single_node(
         state: PipelineState, *, runtime: Runtime[Context]
     ) -> Command[Literal["finalize_turn"]]:
-        return await _run_explore_turn(state, runtime, seat)
+        return await _run_single_turn(state, runtime, seat)
 
-    return explore_node
+    return single_node
 
 
-__all__ = ["ExploreNode", "make_explore_node"]
+__all__ = ["SingleNode", "make_single_node"]

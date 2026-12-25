@@ -44,9 +44,6 @@ from strategist.services.conversations.responses import (
     build_conversation_summaries,
 )
 from strategist.services.conversations.result_export import export_the_result
-from strategist.services.conversations.thread_mode import (
-    thread_mode_of,
-)
 from strategist.services.conversations.update_input import (
     ConversationUpdateInput,
     strategy_write_of,
@@ -130,7 +127,6 @@ class ConversationService:
         return await build_conversation_response_with_sheets(
             conversation,
             strategy,
-            kept=await thread_mode_of(self._session, conversation.id),
         )
 
     async def get_detail(
@@ -152,7 +148,6 @@ class ConversationService:
         return await build_conversation_response_with_sheets(
             conversation,
             strategy,
-            kept=await thread_mode_of(self._session, conversation.id),
             total_tokens=total_tokens,
             total_cost_usd=total_cost,
         )
@@ -190,7 +185,6 @@ class ConversationService:
         return await build_conversation_response_with_sheets(
             updated,
             strategy,
-            kept=await thread_mode_of(self._session, updated.id),
         )
 
     async def fork(

@@ -37,8 +37,6 @@ from strategist.ai.agents.tool_declarations import REFERENCE_READS
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.capabilities.telemetry import TurnDiagnostics
 from strategist.ai.graph._code_execution_stream import CodeExecutionStreamTranslator
-from strategist.ai.graph._explore_run import ExploreRun
-from strategist.ai.graph._explore_turn import ExploreTurn, explore_park
 from strategist.ai.graph._lead_card_hold import CardHold
 from strategist.ai.graph._lead_facts import preview_the_facts, show_the_facts
 from strategist.ai.graph._lead_stops import (
@@ -51,10 +49,12 @@ from strategist.ai.graph._lead_stops import (
     strategy_change,
 )
 from strategist.ai.graph._reply_stream import (
-    ExploreReplyGate,
     ReplyStream,
+    StreamReplyGate,
     admitted,
 )
+from strategist.ai.graph._single_run import SingleRun
+from strategist.ai.graph._single_turn import SingleTurn, single_park
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.code_execution import (
@@ -62,7 +62,7 @@ from strategist.ai.single.code_execution import (
     supports_code_execution,
 )
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.reply_note import render_note
 from strategist.platform.model_keys import is_mock_deployment
 from strategist.platform.sandbox_files import delete_sandbox_files
@@ -72,9 +72,9 @@ type RunEvent = AgentStreamEvent | AgentRunResultEvent[str | DeferredToolRequest
 
 @dataclass(frozen=True, kw_only=True)
 class StreamConfig:
-    agent: ExploreAgent
+    agent: SingleAgent
     deps: LeadDeps
-    turn: ExploreTurn
+    turn: SingleTurn
     model: LeadModelContext
     meter: SpendMeter
     diagnostics: TurnDiagnostics
@@ -87,13 +87,13 @@ class StreamConfig:
 def absorb_result(
     event: AgentRunResultEvent[str | DeferredToolRequests],
     config: StreamConfig,
-    run: ExploreRun,
+    run: SingleRun,
 ) -> None:
     output = event.result.output
     run.output = output
     run.result_messages = list(event.result.all_messages())
     if isinstance(output, DeferredToolRequests):
-        run.parked = explore_park(
+        run.parked = single_park(
             output,
             config.deps,
             run.result_messages,
@@ -115,7 +115,7 @@ def _emit_input_breach(writer: Any, breach: ToolInputBreach | None) -> None:
 
 def _build_capabilities(
     config: StreamConfig,
-    run: ExploreRun,
+    run: SingleRun,
     *,
     code_enabled: bool,
 ) -> list[Any]:
@@ -146,7 +146,7 @@ def _build_capabilities(
 
 async def _drive_stream_events(
     config: StreamConfig,
-    run: ExploreRun,
+    run: SingleRun,
     writer: Any,
     input_guard: ToolInputStreamGuard,
     usage: RunUsage,
@@ -213,17 +213,17 @@ async def _drive_stream_events(
         )
 
 
-async def stream_explore_run(
-    config: StreamConfig, run: ExploreRun, writer: Any
+async def stream_single_run(
+    config: StreamConfig, run: SingleRun, writer: Any
 ) -> tuple[CardHold, ReplyStream]:
     deps, turn = config.deps, config.turn
     input_guard = ToolInputStreamGuard()
     hold = CardHold(resumed={hint.tool_call_id for hint in turn.hints})
     reply = ReplyStream(
         show_facts=partial(preview_the_facts, writer, deps, run.capture),
-        name="explore-reply",
+        name="single-reply",
     )
-    gate = ExploreReplyGate(reply=reply, accepted=run.answered)
+    gate = StreamReplyGate(reply=reply, accepted=run.answered)
     emitter = PhaseStreamEmitter(
         message_id=str(uuid4()),
         deferred_hints=list(turn.hints),
@@ -244,7 +244,7 @@ async def stream_explore_run(
     return hold, reply
 
 
-def _reply_of(state: PipelineState, run: ExploreRun) -> str | None:
+def _reply_of(state: PipelineState, run: SingleRun) -> str | None:
     answered = run.answered()
     if answered is not None:
         return answered
@@ -256,7 +256,7 @@ def _reply_of(state: PipelineState, run: ExploreRun) -> str | None:
 
 
 def _text_chunks(text: str) -> list[BaseChunk]:
-    text_id = f"explore-reply-{uuid4()}"
+    text_id = f"single-reply-{uuid4()}"
     return [
         TextStartChunk(id=text_id),
         TextDeltaChunk(id=text_id, delta=text),
@@ -267,7 +267,7 @@ def _text_chunks(text: str) -> list[BaseChunk]:
 def show_the_reply(
     writer: Any,
     deps: LeadDeps,
-    run: ExploreRun,
+    run: SingleRun,
     shown: tuple[CardHold, ReplyStream],
 ) -> str:
     """Write what the stream left unwritten and return the reply text shown."""
@@ -285,4 +285,4 @@ def show_the_reply(
     return " ".join([note, *said] if note else said)
 
 
-__all__ = ["StreamConfig", "show_the_reply", "stream_explore_run"]
+__all__ = ["StreamConfig", "show_the_reply", "stream_single_run"]

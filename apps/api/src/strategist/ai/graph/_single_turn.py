@@ -29,7 +29,7 @@ from strategist.domain.strategy.draft_checkpoint import serialize_draft_workspac
 
 
 @dataclass(frozen=True)
-class ExploreTurn:
+class SingleTurn:
     prompt: str | Sequence[UserContent] | None
     prompt_message_id: str | None
     history: list[ModelMessage] | None
@@ -38,10 +38,10 @@ class ExploreTurn:
     answered: ParkedCall | None
 
 
-def record_explore_turn(state: PipelineState) -> ExploreTurn:
+def record_single_turn(state: PipelineState) -> SingleTurn:
     durable = state.answered_durable_call
     if durable is not None:
-        return ExploreTurn(
+        return SingleTurn(
             prompt=None,
             prompt_message_id=None,
             history=approvals.resume_history(durable),
@@ -58,7 +58,7 @@ def record_explore_turn(state: PipelineState) -> ExploreTurn:
         ):
             state.domain.replacements_asked.pop(approval.tool_call_id, None)
         if results is not None:
-            return ExploreTurn(
+            return SingleTurn(
                 prompt=None,
                 prompt_message_id=None,
                 history=approvals.resume_history(approval),
@@ -67,7 +67,7 @@ def record_explore_turn(state: PipelineState) -> ExploreTurn:
                 answered=approval,
             )
     message_id = state.user_message_id
-    return ExploreTurn(
+    return SingleTurn(
         prompt=state.user_content,
         prompt_message_id=None if message_id is None else str(message_id),
         history=thread_history(state.thread_messages_json),
@@ -77,7 +77,7 @@ def record_explore_turn(state: PipelineState) -> ExploreTurn:
     )
 
 
-def explore_park(
+def single_park(
     output: DeferredToolRequests,
     deps: LeadDeps,
     messages: list[ModelMessage],
@@ -108,7 +108,7 @@ def answer_words(state: PipelineState, card: ParkedCall) -> str:
     return f"{verdict}: {response.reason}" if response.reason else verdict
 
 
-def explore_exchange(
+def single_exchange(
     state: PipelineState,
     *,
     reply: str,
@@ -128,7 +128,7 @@ def explore_exchange(
     )
 
 
-def explore_state_delta(
+def single_state_delta(
     state: PipelineState,
     deps: LeadDeps,
     *,
@@ -160,9 +160,9 @@ def explore_state_delta(
 
 
 __all__ = [
-    "ExploreTurn",
-    "explore_exchange",
-    "explore_park",
-    "explore_state_delta",
-    "record_explore_turn",
+    "SingleTurn",
+    "record_single_turn",
+    "single_exchange",
+    "single_park",
+    "single_state_delta",
 ]

@@ -7,7 +7,7 @@ from assistant_core.graph.turn_state import PendingApproval
 from langgraph.runtime import Runtime
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.single import replacing, rows
 from strategist.domain.follow_ups import FollowUpRow
 from strategist.tests._support.explore_turns import (
@@ -120,7 +120,7 @@ async def test_a_stated_preference_saves_immediately_and_emits_saved_event(
 ) -> None:
     store = RecordingMemoryStore()
     state = explore_state(_PREFERENCE_PROMPT)
-    command = await make_explore_node()(
+    command = await make_single_node()(
         state,
         runtime=Runtime(
             context=turn_runtime(

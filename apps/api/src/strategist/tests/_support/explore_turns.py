@@ -21,15 +21,15 @@ from veupathdb_mcp.catalog import ParameterInfo
 
 from strategist.ai.capabilities.metering import ModelSpend
 from strategist.ai.conversation._turn_helpers import _extract_chunk
-from strategist.ai.graph import _explore_run, explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import _single_run, single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead import lead_memory_tools
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.domain.strategy.session import StrategySession
 from strategist.domain.withdrawn_text import ShownText
 from strategist.services.eda import analysis_kinds
-from strategist.services.experiment import reading_count, variant_comparison
+from strategist.services.experiment import variant_comparison
 from strategist.tests._support.arrival import serve_no_last_change
 from strategist.tests._support.param_infos import sheet_of
 from strategist.tests._support.record_classes import recorded_searches
@@ -147,7 +147,6 @@ def serve_recorded_readings(monkeypatch: pytest.MonkeyPatch) -> RecordedReports:
     served = RecordedReports(answers=_recorded_with_ids())
     monkeypatch.setattr(variant_comparison, "get_wdk_client", lambda _site: served)
     monkeypatch.setattr(variant_comparison, "search_parameters", _recorded_parameters)
-    monkeypatch.setattr(reading_count, "read_search_definition", _recorded_definition)
     monkeypatch.setattr(analysis_kinds, "read_search_definition", _recorded_definition)
     serve_stated_reads(monkeypatch, list(recorded_searches().values()))
     serve_variant_judgement(monkeypatch, list(recorded_searches().values()))
@@ -165,10 +164,10 @@ def install_explore_doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
         doubles.charges.append((user_id, sum(spend.tokens for spend in spent)))
         return True
 
-    monkeypatch.setattr(_explore_run, "charge_spend", _charge)
+    monkeypatch.setattr(_single_run, "charge_spend", _charge)
     serve_no_last_change(monkeypatch)
     monkeypatch.setattr(
-        explore_node, "get_stream_writer", lambda: doubles.payloads.append
+        single_node, "get_stream_writer", lambda: doubles.payloads.append
     )
     monkeypatch.setattr(
         lead_memory_tools, "get_stream_writer", lambda: doubles.payloads.append
@@ -198,7 +197,7 @@ async def run_explore(
             strategy_session=strategy_session,
         )
     )
-    return await make_explore_node()(state, runtime=runtime)
+    return await make_single_node()(state, runtime=runtime)
 
 
 def update_of(command: Command[Any]) -> dict[str, Any]:
@@ -241,7 +240,3 @@ def parked_durable(
             )
         ],
     )
-
-
-def proposal_counts(domain: StrategyDomainState) -> dict[str, int | None]:
-    return {reading.label: reading.gene_count for reading in domain.proposed_readings()}

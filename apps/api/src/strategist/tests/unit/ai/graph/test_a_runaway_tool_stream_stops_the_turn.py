@@ -8,9 +8,9 @@ import pytest
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
     ExploreDoubles,
@@ -41,7 +41,7 @@ async def _runaway_stream(
         }
 
 
-def _runaway_model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _runaway_model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = FunctionModel(stream_function=_runaway_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -58,7 +58,7 @@ def doubles(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
 async def test_a_runaway_tool_stream_closes_the_call_and_stops(
     doubles: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _runaway_model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _runaway_model)
 
     await run_explore(explore_state(EXPLORE_PROMPT))
 

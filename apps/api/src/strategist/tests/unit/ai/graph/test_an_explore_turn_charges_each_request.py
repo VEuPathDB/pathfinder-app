@@ -8,7 +8,7 @@ from assistant_core.graph.turn_state import PendingApproval
 from langgraph.types import Command
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.tests._support.explore_turns import (
     ExploreDoubles,
     explore_state,
@@ -35,7 +35,7 @@ def played(monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles) -> PricedPl
     del doubles
     play = PricedPlay()
     monkeypatch.setattr(
-        explore_node, "resolve_explore_model_context", play.seat("function:played")
+        single_node, "resolve_single_model_context", play.seat("function:played")
     )
     return play
 

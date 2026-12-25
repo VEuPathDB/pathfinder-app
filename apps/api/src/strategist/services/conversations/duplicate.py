@@ -22,7 +22,6 @@ from strategist.persistence.repositories import ConversationRepository
 from strategist.persistence.repositories.strategy_revision import (
     StrategyRevisionRepository,
 )
-from strategist.services.conversations.thread_mode import copy_thread_mode
 from strategist.services.strategies.naming import name_after
 
 
@@ -71,11 +70,6 @@ async def duplicate_conversation(
             ConversationStrategyView.model_validate(copied_strategy),
             message_id=None,
         )
-    await copy_thread_mode(
-        session,
-        source_conversation_id=conversation_id,
-        target_conversation_id=new_conv.id,
-    )
     copied_messages = [
         Message(
             id=uuid4(),

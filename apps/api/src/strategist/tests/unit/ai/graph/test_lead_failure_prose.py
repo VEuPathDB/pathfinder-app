@@ -113,7 +113,7 @@ class TestTheModelTheTurnCouldNotReach:
 
         assert prose == (
             "I stopped this turn on an error I could not recover from; what it "
-            "answered is shown beside this reply. The Exploring stage of this "
+            "answered is shown beside this reply. The Assistant stage of this "
             f"turn runs {_CHOSEN_MODEL_NAME}, and it did not answer. Choose a "
             "different "
             "model for that stage in Settings, or send the message again and I "
@@ -125,7 +125,7 @@ class TestTheModelTheTurnCouldNotReach:
 
         assert prose == (
             "I stopped this turn on an error I could not recover from; what it "
-            "answered is shown beside this reply. The Exploring stage of this "
+            "answered is shown beside this reply. The Assistant stage of this "
             f"turn runs {_CHOSEN_MODEL_NAME}, and it did not answer. Choose a "
             "different "
             "model for that stage in Settings, or send the message again and I "
@@ -145,7 +145,7 @@ class TestTheModelTheTurnCouldNotReach:
 
         assert prose == (
             "I stopped this turn on an error I could not recover from; what it "
-            "answered is shown beside this reply. The Exploring stage of this "
+            "answered is shown beside this reply. The Assistant stage of this "
             f"turn runs {_CHOSEN_MODEL_NAME}, and it did not answer. Choose a "
             "different "
             "model for that stage in Settings, or send the message again and I "

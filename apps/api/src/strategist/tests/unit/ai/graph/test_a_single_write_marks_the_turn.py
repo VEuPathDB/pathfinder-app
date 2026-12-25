@@ -6,7 +6,7 @@ import pytest
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.single import rows
 from strategist.domain.result_line import RESULT_LINE_PART
 from strategist.domain.turn_facts import UnsavedSetFact
@@ -58,7 +58,7 @@ async def test_a_single_build_stopped_by_its_budget_reports_the_change(
     mock_turn: ExploreDoubles, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        explore_node, "lead_usage_limits", lambda: UsageLimits(request_limit=1)
+        single_node, "lead_usage_limits", lambda: UsageLimits(request_limit=1)
     )
 
     session = empty_strategy()

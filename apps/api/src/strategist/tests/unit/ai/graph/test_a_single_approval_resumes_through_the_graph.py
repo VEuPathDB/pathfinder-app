@@ -25,10 +25,10 @@ from pydantic_ai.models.function import (
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.graph import builder, explore_node, nodes
+from strategist.ai.graph import builder, nodes, single_node
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.tests._support.explore_turns import install_explore_doubles
 from strategist.tests._support.run_context import turn_runtime
@@ -86,7 +86,7 @@ async def _stream(
     }
 
 
-def _model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = FunctionModel(_answer, stream_function=_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -98,7 +98,7 @@ def _model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
 @pytest.fixture
 def single_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _model)
 
     async def _no_message(**_kwargs: object) -> None:
         return None

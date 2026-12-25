@@ -23,12 +23,12 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single import rows
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.tests._support.explore_turns import (
     explore_state,
     install_explore_doubles,
@@ -149,7 +149,7 @@ class Played:
     def seat(
         self, toolsets: list[AbstractToolset[LeadDeps]] | None = None
     ) -> Callable[..., LeadModelContext]:
-        def _context(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+        def _context(agent: SingleAgent, **_settings: object) -> LeadModelContext:
             override = (
                 agent.override(model=self.model())
                 if toolsets is None
@@ -171,7 +171,7 @@ def play_turns(monkeypatch: pytest.MonkeyPatch) -> Played:
 def read_turns(monkeypatch: pytest.MonkeyPatch, played: Played) -> Reads:
     tools = Reads()
     monkeypatch.setattr(
-        explore_node, "resolve_explore_model_context", played.seat([tools.toolset()])
+        single_node, "resolve_single_model_context", played.seat([tools.toolset()])
     )
     return tools
 

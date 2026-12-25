@@ -18,13 +18,13 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
 from strategist.ai.conversation.request_body import ChatRequestBody
 from strategist.ai.graph import (
-    _explore_run,
     _plan_execute_planner,
-    explore_node,
+    _single_run,
     plan_execute_node,
+    single_node,
 )
-from strategist.ai.graph._explore_stream import stream_explore_run
 from strategist.ai.graph._plan_execute_planner import PlanDraft, ReviewVerdict
+from strategist.ai.graph._single_stream import stream_single_run
 from strategist.ai.graph.plan_execute_node import make_plan_execute_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.single.agent import build_single_agent
@@ -105,12 +105,12 @@ async def test_plan_execute_node_emits_live_checklist_and_settles_steps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(_explore_run, "spent_allowance", lambda *_a, **_kw: None)
+    monkeypatch.setattr(_single_run, "spent_allowance", lambda *_a, **_kw: None)
     monkeypatch.setattr(
         plan_execute_node, "get_stream_writer", lambda: doubles.payloads.append
     )
     monkeypatch.setattr(
-        explore_node, "get_stream_writer", lambda: doubles.payloads.append
+        single_node, "get_stream_writer", lambda: doubles.payloads.append
     )
 
     planner_calls: list[str] = []
@@ -174,7 +174,7 @@ async def test_plan_execute_node_emits_live_checklist_and_settles_steps(
         )
 
     monkeypatch.setattr(
-        plan_execute_node, "resolve_explore_model_context", _executor_ctx
+        plan_execute_node, "resolve_single_model_context", _executor_ctx
     )
 
     state = explore_state("Check kinase expression").model_copy(
@@ -271,12 +271,12 @@ async def test_plan_execute_replan_carries_lead_reasoning_effort(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(_explore_run, "spent_allowance", lambda *_a, **_kw: None)
+    monkeypatch.setattr(_single_run, "spent_allowance", lambda *_a, **_kw: None)
     monkeypatch.setattr(
         plan_execute_node, "get_stream_writer", lambda: doubles.payloads.append
     )
     monkeypatch.setattr(
-        explore_node, "get_stream_writer", lambda: doubles.payloads.append
+        single_node, "get_stream_writer", lambda: doubles.payloads.append
     )
 
     async def _fake_draft(
@@ -310,7 +310,7 @@ async def test_plan_execute_replan_carries_lead_reasoning_effort(
         captured_runs.append(
             (run.capture.lead_model, run.capture.lead_reasoning_effort)
         )
-        return await stream_explore_run(config, run, writer)
+        return await stream_single_run(config, run, writer)
 
     async def _done_stream(_m: list[ModelMessage], _i: AgentInfo) -> AsyncIterator[str]:
         yield "Done."
@@ -330,9 +330,9 @@ async def test_plan_execute_replan_carries_lead_reasoning_effort(
     monkeypatch.setattr(plan_execute_node, "draft_execution_plan", _fake_draft)
     monkeypatch.setattr(plan_execute_node, "needs_sparse_review", lambda *_a: True)
     monkeypatch.setattr(plan_execute_node, "review_execution_plan", _fake_review)
-    monkeypatch.setattr(plan_execute_node, "stream_explore_run", _spy_stream)
+    monkeypatch.setattr(plan_execute_node, "stream_single_run", _spy_stream)
     monkeypatch.setattr(
-        plan_execute_node, "resolve_explore_model_context", _executor_ctx
+        plan_execute_node, "resolve_single_model_context", _executor_ctx
     )
 
     state = explore_state("Check kinases").model_copy(

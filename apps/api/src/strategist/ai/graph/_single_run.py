@@ -30,7 +30,7 @@ from strategist.ai.graph.state import PipelineState
 
 
 @dataclass
-class ExploreRun:
+class SingleRun:
     stored: str = ""
     resumed: ParkedCall | None = None
     output: str | DeferredToolRequests | None = None
@@ -82,4 +82,4 @@ def turn_meter(
     return meter
 
 
-__all__ = ["ExploreRun", "turn_meter"]
+__all__ = ["SingleRun", "turn_meter"]

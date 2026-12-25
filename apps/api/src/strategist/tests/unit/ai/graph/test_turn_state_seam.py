@@ -48,7 +48,6 @@ TURN_FIELDS = {
 
 DOMAIN_FIELDS = {
     "turn_markers",
-    "offered_readings",
     "open_questions",
     "tail_picks",
     "discovered_searches",
@@ -134,11 +133,11 @@ def test_pipeline_state_drops_a_strategy_field_at_the_top_level() -> None:
             "user_id": str(uuid4()),
             "site_id": "plasmodb",
             "mode": "build",
-            "offered_readings": {},
+            "discovered_searches": {},
         },
     )
-    assert state.domain.offered_readings == {}
-    assert "offered_readings" not in state.model_dump()
+    assert state.domain.discovered_searches == {}
+    assert "discovered_searches" not in state.model_dump()
 
 
 def test_turn_context_carries_no_strategy_resource() -> None:

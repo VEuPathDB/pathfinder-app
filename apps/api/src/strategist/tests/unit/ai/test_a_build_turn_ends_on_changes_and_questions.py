@@ -9,12 +9,12 @@ from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo
 
-from strategist.ai.graph import explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import LeadModelContext
 from strategist.ai.single.rows import suggest_next_steps
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.platform.model_keys import is_mock_deployment
 from strategist.tests._support.agent_texts import held_tools
@@ -90,7 +90,7 @@ async def test_a_single_turn_can_reply_directly_without_suggest_next_steps(
         calls += 1
         return ModelResponse(parts=[TextPart("Built it.")])
 
-    def _model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+    def _model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
         return LeadModelContext(
             override=agent.override(model=streamed(_counting_reply)),
             model_id="function:rowless",
@@ -98,7 +98,7 @@ async def test_a_single_turn_can_reply_directly_without_suggest_next_steps(
         )
 
     install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _model)
     state = explore_state("How many genes is that?").model_copy(
         update={"mode": "build"}
     )
@@ -109,7 +109,7 @@ async def test_a_single_turn_can_reply_directly_without_suggest_next_steps(
         )
     )
 
-    node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
+    node = make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
     update = update_of(await node(state, runtime=runtime))
 
     assert calls == 1

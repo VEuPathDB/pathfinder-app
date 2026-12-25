@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from datetime import datetime
 from typing import Final
 
@@ -16,7 +15,6 @@ from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.graph_helpers import serialize_step
 from strategist.domain.count_words import counted_records
 from strategist.domain.strategy.build_outcome import built_counts
-from strategist.domain.strategy.reading_plan import OfferedReading
 from strategist.domain.strategy.session import StrategySession, strategy_root_id
 from strategist.domain.strategy.step_words import AddedSearch
 from strategist.services.strategies.result_list import live_result_list_url
@@ -146,56 +144,13 @@ def _checked(turn: TurnMarkers, session: StrategySession) -> list[str]:
     return ["The strategy was not checked against your request this turn."]
 
 
-def _plan(reading: OfferedReading) -> str:
-    title = f'"{reading.label}"'
-    if reading.gene_count is None:
-        return title
-    return f"{title}, {count_noun(reading.gene_count, 'gene')}"
-
-
-def _proposed(offered: Sequence[OfferedReading]) -> list[str]:
-    if not offered:
-        return []
-    if len(offered) == 1:
-        return [f"I proposed one plan: {_plan(offered[0])}. The row below builds it."]
-    plans = "; ".join(_plan(reading) for reading in offered)
-    return [f"I proposed {len(offered)} plans: {plans}. Each row below builds one."]
-
-
-def _held(session: StrategySession) -> list[str]:
-    return [_strategy_state(session)] if _holds_steps(session) else []
-
-
-def _explore_stop(
-    session: StrategySession,
-    spent: RunUsage,
-    limits: UsageLimits,
-    offered: Sequence[OfferedReading],
-) -> list[str]:
-    reached = (
-        f"I reached this turn's limit of {_spent_limit(spent, limits)} before I "
-        "wrote my answer."
-    )
-    return [
-        *_held(session),
-        reached,
-        *_proposed(offered),
-        "Say continue and I will go on from where I stopped.",
-    ]
-
-
 def budget_stop_report(
     session: StrategySession,
     state: PipelineState,
     spent: RunUsage,
     limits: UsageLimits,
-    *,
-    explore: bool,
 ) -> str:
     """What a turn at its whole budget produced, then the stop itself."""
-    if explore:
-        offered = state.domain.proposed_readings()
-        return "\n\n".join(_explore_stop(session, spent, limits, offered))
     turn = state.turn_markers
     parts = [
         _strategy_state(session),

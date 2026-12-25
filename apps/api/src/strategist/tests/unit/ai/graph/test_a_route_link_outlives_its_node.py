@@ -30,11 +30,11 @@ from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import OrganismHolders, ParameterInfo
 
-from strategist.ai.graph import apply_row_node, builder, explore_node, nodes
+from strategist.ai.graph import apply_row_node, builder, nodes, single_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.ai.tools.standalone import catalog_discovery
 from strategist.domain.follow_ups import (
     ClickedRow,
@@ -207,7 +207,7 @@ async def _stream(
             yield _BUILT
 
 
-def _model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     return LeadModelContext(
         override=agent.override(model=FunctionModel(_answer, stream_function=_stream)),
         model_id="function:read-then-build",
@@ -218,7 +218,7 @@ def _model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
 @pytest.fixture
 def read_then_build(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _model)
 
     async def _nothing(*_args: object, **_kwargs: object) -> None:
         return None

@@ -88,7 +88,7 @@ class ReplyGate(Protocol):
 
 
 @dataclass
-class ExploreReplyGate:
+class StreamReplyGate:
     """The model's own text, shown as the reply it may become. ``accepted`` is
     the text the run answered with, read when its result arrives."""
 
@@ -123,8 +123,8 @@ def admitted(gate: ReplyGate, hold: CardHold, chunk: BaseChunk) -> list[BaseChun
 
 
 __all__ = [
-    "ExploreReplyGate",
     "ReplyGate",
     "ReplyStream",
+    "StreamReplyGate",
     "admitted",
 ]

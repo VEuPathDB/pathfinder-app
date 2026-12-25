@@ -11,7 +11,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.graph._explore_turn import record_explore_turn
+from strategist.ai.graph._single_turn import record_single_turn
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.modes import SINGLE_PHASE
 
@@ -58,7 +58,7 @@ def test_a_no_to_a_replacement_forgets_the_revision_it_asked_about() -> None:
         ),
     )
 
-    record_explore_turn(held)
+    record_single_turn(held)
 
     assert held.domain.replacements_asked == {"other-call": "rev-2"}
 
@@ -73,7 +73,7 @@ def test_a_typed_message_over_a_replacement_forgets_the_revision() -> None:
         ),
     )
 
-    turn = record_explore_turn(held)
+    turn = record_single_turn(held)
 
     assert (turn.answered, held.domain.replacements_asked) == (
         None,
@@ -89,6 +89,6 @@ def test_a_yes_to_a_replacement_keeps_the_revision_for_the_tool_to_compare() -> 
         domain=StrategyDomainState(replacements_asked={parked.tool_call_id: "rev-1"}),
     )
 
-    record_explore_turn(held)
+    record_single_turn(held)
 
     assert held.domain.replacements_asked == {parked.tool_call_id: "rev-1"}

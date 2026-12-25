@@ -22,8 +22,8 @@ from pydantic_ai.tools import DeferredToolRequests
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from strategist.ai.graph._explore_turn import record_explore_turn
 from strategist.ai.graph._lead_durable import pending_durable_call
+from strategist.ai.graph._single_turn import record_single_turn
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
@@ -160,7 +160,7 @@ def test_the_completion_turn_answers_the_parked_call_id() -> None:
         result=_COMPUTE_RESULT,
     )
 
-    resumption = record_explore_turn(state)
+    resumption = record_single_turn(state)
 
     assert resumption.answered is state.pending_durable_call
     assert resumption.results is not None
@@ -187,7 +187,7 @@ def test_a_failed_job_reaches_the_model_as_a_failed_result() -> None:
         error="EDA compute job no-such-job failed",
     )
 
-    resumption = record_explore_turn(state)
+    resumption = record_single_turn(state)
 
     assert resumption.results is not None
     answer = resumption.results.calls["call_compute"]
@@ -204,7 +204,7 @@ def test_a_result_for_another_task_leaves_the_call_parked() -> None:
     state.pending_durable_call = _parked()
     state.durable_result = DurableTaskResult(task_id=uuid4(), status="success")
 
-    resumption = record_explore_turn(state)
+    resumption = record_single_turn(state)
 
     assert resumption.answered is None
     assert resumption.results is None

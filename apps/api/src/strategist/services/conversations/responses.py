@@ -15,7 +15,7 @@ from pydantic import Field
 from veupathdb.domain.strategy import StepKind, StrategyAst, flatten_tree
 from veupathdb.errors import SiteNotFoundError
 
-from strategist.domain.modes import KeptThreadMode, ThreadMode
+from strategist.domain.modes import ThreadMode
 from strategist.domain.strategy.revision import (
     parse_strategy_ast,
     strategy_revision,
@@ -171,7 +171,6 @@ def build_conversation_response(
     conversation: Conversation,
     strategy: ConversationStrategyView,
     *,
-    kept: KeptThreadMode,
     total_tokens: int = 0,
     total_cost_usd: Decimal | None = None,
     sheets: Sheets | None = None,
@@ -211,7 +210,7 @@ def build_conversation_response(
         parent_message_id=conversation.parent_message_id,
         strategy_revision=strategy_revision_of_raw(strategy.strategy_ast),
         strategy_unreadable=unreadable,
-        mode=kept.mode,
+        mode="auto",
     )
 
 
@@ -219,7 +218,6 @@ async def build_conversation_response_with_sheets(
     conversation: Conversation,
     strategy: ConversationStrategyView,
     *,
-    kept: KeptThreadMode,
     total_tokens: int = 0,
     total_cost_usd: Decimal | None = None,
 ) -> ConversationResponse:
@@ -234,7 +232,6 @@ async def build_conversation_response_with_sheets(
     return build_conversation_response(
         conversation,
         strategy,
-        kept=kept,
         total_tokens=total_tokens,
         total_cost_usd=total_cost_usd,
         sheets=sheets,

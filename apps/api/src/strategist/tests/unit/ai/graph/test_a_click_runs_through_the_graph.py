@@ -59,7 +59,7 @@ def visited(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         return SiteRead()
 
     serve_no_last_change(monkeypatch)
-    monkeypatch.setattr(builder, "make_explore_node", _agent)
+    monkeypatch.setattr(builder, "make_single_node", _agent)
     monkeypatch.setattr(apply_row_node, "read_the_site_into_the_thread", _read)
     return order
 

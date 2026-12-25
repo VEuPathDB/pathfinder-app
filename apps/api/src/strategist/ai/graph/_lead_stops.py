@@ -142,7 +142,7 @@ def strategy_change(state: PipelineState) -> StrategyChange:
 
 
 # The name the model settings show for each stage a researcher can set.
-_STAGE_LABEL = "Exploring"
+_STAGE_LABEL = "Assistant"
 
 
 def _what_to_do_next(capture: LeadRunCapture, *, change: StrategyChange) -> str:
@@ -237,8 +237,6 @@ def run_stop_reply(
     spent: RunUsage,
     limits: UsageLimits,
     refusals: Mapping[str, ToolRefusal],
-    *,
-    explore: bool = False,
 ) -> RunStop:
     state = deps.state
     conversation_id = str(state.conversation_id)
@@ -256,7 +254,7 @@ def run_stop_reply(
                 error=str(exc),
             )
             report = budget_stop_report(
-                deps.runtime.strategy_session, state, spent, limits, explore=explore
+                deps.runtime.strategy_session, state, spent, limits
             )
             return RunStop(report, resumable=True)
         case OutputTokenLimitExceeded():

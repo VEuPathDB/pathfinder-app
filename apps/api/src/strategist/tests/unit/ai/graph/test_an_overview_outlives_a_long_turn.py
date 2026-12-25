@@ -20,9 +20,9 @@ from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets.function import FunctionToolset
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 
-from strategist.ai.graph import explore_node
+from strategist.ai.graph import single_node
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.modes import EXPLORE_PHASE
 from strategist.tests._support.explore_turns import (
     EXPLORE_PROMPT,
@@ -108,15 +108,15 @@ def _scripted(monkeypatch: pytest.MonkeyPatch) -> _Recorder:
 
     model = MeasuredModel(_respond, _stream, model_name="scripted")
 
-    def _context(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+    def _context(agent: SingleAgent, **_settings: object) -> LeadModelContext:
         return LeadModelContext(
             override=agent.override(model=model, toolsets=[_toolset()]),
             model_id="function:scripted",
             reasoning_effort=None,
         )
 
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _context)
-    monkeypatch.setattr(explore_node, "compaction_target", lambda _model_id: _TARGET)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _context)
+    monkeypatch.setattr(single_node, "compaction_target", lambda _model_id: _TARGET)
     return recorder
 
 

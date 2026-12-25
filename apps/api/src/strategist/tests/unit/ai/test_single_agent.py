@@ -18,13 +18,13 @@ from veupathdb.domain.parameters import PhyleticTree
 from veupathdb_mcp.catalog import PhyleticExpressionResult, PhyleticPattern
 
 from strategist.ai.agents.vocabulary import USER_FACING_VOCABULARY
-from strategist.ai.graph import explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.single import tools
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.ai.tools.standalone import orthomcl_expressions
 from strategist.ai.tools.standalone.orthomcl_expressions import WrittenExpression
 from strategist.domain.modes import SINGLE_PHASE
@@ -202,7 +202,7 @@ async def _replace_stream(
     }
 
 
-def _replacing_model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _replacing_model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = FunctionModel(_replace_call, stream_function=_replace_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -215,7 +215,7 @@ async def test_the_single_node_parks_its_card_under_its_own_phase(
     monkeypatch: pytest.MonkeyPatch, asked: Asked
 ) -> None:
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _replacing_model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _replacing_model)
     state = explore_state("Start over with every gene").model_copy(
         update={"mode": "build"}
     )
@@ -226,7 +226,7 @@ async def test_the_single_node_parks_its_card_under_its_own_phase(
         )
     )
 
-    node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
+    node = make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
     command = await node(state, runtime=runtime)
 
     park = update_of(command)["pending_approval"]
@@ -240,7 +240,7 @@ async def test_a_resumed_single_turn_emits_no_turn_route(
 ) -> None:
     del asked
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _replacing_model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _replacing_model)
     state = explore_state("Start over with every gene").model_copy(
         update={"mode": "build"}
     )
@@ -250,7 +250,7 @@ async def test_a_resumed_single_turn_emits_no_turn_route(
             strategy_session=held_strategy(),
         )
     )
-    node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
+    node = make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
     parked = await node(state, runtime=runtime)
     card = update_of(parked)["pending_approval"]
     answered = state.model_copy(

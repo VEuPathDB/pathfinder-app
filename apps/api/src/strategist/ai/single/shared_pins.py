@@ -15,15 +15,15 @@ from strategist.services.strategies.record_classes import (
     site_transforms,
 )
 
-ExploreAgent = Agent[LeadDeps, str | DeferredToolRequests]
+SingleAgent = Agent[LeadDeps, str | DeferredToolRequests]
 
-EXPLORE_MODEL: Final = EXPLORE_MODELS["openai"]["default"]
+SINGLE_MODEL: Final = EXPLORE_MODELS["openai"]["default"]
 
-EXPLORE_GENE_RECORD_RULE = (
+SINGLE_GENE_RECORD_RULE = (
     "## Gene records\nRead genes with ``read_genes`` before you describe them."
 )
 
-EXPLORE_RESEARCH_READS = (
+SINGLE_RESEARCH_READS = (
     "## Literature and web search\n"
     "Search the literature with ``research_literature_search``, read open-access "
     "full text (such as methods, cutoffs, and tables) with ``research_read_paper`` "
@@ -49,7 +49,7 @@ _SHARED_TOOLS: Final = frozenset(
 )
 
 
-def explore_may_call(ctx: RunContext[LeadDeps], tool_def: ToolDefinition) -> bool:
+def sweep_may_call(ctx: RunContext[LeadDeps], tool_def: ToolDefinition) -> bool:
     del ctx
     return tool_def.name in _SHARED_TOOLS
 
@@ -67,12 +67,12 @@ def pinned_unreadable_strategy(ctx: RunContext[LeadDeps]) -> str | None:
 
 def pinned_research_reads(ctx: RunContext[LeadDeps]) -> str:
     return research_reads(
-        EXPLORE_RESEARCH_READS, served=research_served(ctx.deps.runtime.tool_sources)
+        SINGLE_RESEARCH_READS, served=research_served(ctx.deps.runtime.tool_sources)
     )
 
 
 async def pinned_gene_record_rule(ctx: RunContext[LeadDeps]) -> str | None:
-    return EXPLORE_GENE_RECORD_RULE if await genes_are_held(ctx.deps.site_id) else None
+    return SINGLE_GENE_RECORD_RULE if await genes_are_held(ctx.deps.site_id) else None
 
 
 async def pinned_site_catalog_summary(ctx: RunContext[LeadDeps]) -> str | None:
@@ -121,14 +121,14 @@ def pinned_conditional_tools(ctx: RunContext[LeadDeps]) -> str | None:
 
 
 __all__ = [
-    "EXPLORE_GENE_RECORD_RULE",
-    "EXPLORE_MODEL",
-    "EXPLORE_RESEARCH_READS",
-    "ExploreAgent",
-    "explore_may_call",
+    "SINGLE_GENE_RECORD_RULE",
+    "SINGLE_MODEL",
+    "SINGLE_RESEARCH_READS",
+    "SingleAgent",
     "pinned_conditional_tools",
     "pinned_gene_record_rule",
     "pinned_research_reads",
     "pinned_site_catalog_summary",
     "pinned_unreadable_strategy",
+    "sweep_may_call",
 ]

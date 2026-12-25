@@ -20,7 +20,7 @@ from veupathdb_mcp.controls import (
 )
 from veupathdb_mcp.tool_payloads import ControlOutcome
 
-from strategist.ai.graph._explore_turn import record_explore_turn
+from strategist.ai.graph._single_turn import record_single_turn
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
@@ -121,7 +121,7 @@ async def test_a_durable_control_test_is_recorded_as_the_worker_filed_it() -> No
         task_id=_TASK_ID, status="success", result=_worker_answer()
     )
 
-    record_explore_turn(deps.state)
+    record_single_turn(deps.state)
 
     runs = deps.state.turn_markers.control_tests
     assert [run.tool_call_id for run in runs] == ["call_controls"]
@@ -168,7 +168,7 @@ async def test_a_sweep_records_each_setting_it_scored() -> None:
         result=sweep.model_dump(by_alias=True, mode="json"),
     )
 
-    record_explore_turn(deps.state)
+    record_single_turn(deps.state)
 
     runs = deps.state.turn_markers.control_tests
     assert [(run.tool_call_id, run.origin) for run in runs] == [
@@ -217,7 +217,7 @@ async def test_a_sweep_on_a_saved_set_names_the_set_on_each_setting() -> None:
         result=sweep.model_dump(by_alias=True, mode="json"),
     )
 
-    record_explore_turn(deps.state)
+    record_single_turn(deps.state)
 
     runs = deps.state.turn_markers.control_tests
     assert [run.tool_call_id for run in runs] == ["call_sweep:v0", "call_sweep:v1"]
@@ -232,6 +232,6 @@ async def test_a_failed_control_test_records_nothing() -> None:
         task_id=_TASK_ID, status="failed", error="WDK rejected step 440299573"
     )
 
-    record_explore_turn(deps.state)
+    record_single_turn(deps.state)
 
     assert deps.state.turn_markers.control_tests == []

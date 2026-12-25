@@ -27,14 +27,14 @@ from pydantic_ai.models.function import (
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import UsageLimits
 
-from strategist.ai.graph import explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single import rows
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.follow_ups import FINISH_LABEL, FollowUpRow, FollowUpRows
 from strategist.domain.modes import SINGLE_PHASE
@@ -99,7 +99,7 @@ class _Seen:
     def model(self) -> FunctionModel:
         return FunctionModel(self._reply, stream_function=self._stream)
 
-    def lead_model(self, agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+    def lead_model(self, agent: SingleAgent, **_settings: object) -> LeadModelContext:
         return LeadModelContext(
             override=agent.override(model=self.model()),
             model_id="function:held",
@@ -137,14 +137,14 @@ async def _build_turn(
     monkeypatch: pytest.MonkeyPatch, domain: StrategyDomainState
 ) -> tuple[_Seen, StrategyDomainState]:
     seen = _Seen([("suggest_next_steps", _ROWS)])
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", seen.lead_model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", seen.lead_model)
     state: PipelineState = explore_state("Narrow it down").model_copy(
         update={"mode": "build", "domain": domain, "user_message_id": uuid4()}
     )
     runtime = Runtime(
         context=turn_runtime(user_id=state.user_id, strategy_session=held_strategy())
     )
-    node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
+    node = make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
     update = update_of(await node(state, runtime=runtime))
     return seen, update["domain"]
 
@@ -188,7 +188,7 @@ def _sheet_tools() -> FunctionToolset[LeadDeps]:
 
 @pytest.mark.parametrize("build", [build_single_agent], ids=lambda b: b.__name__)
 async def test_a_sheet_opened_mid_turn_follows_the_call(
-    build: Callable[[], ExploreAgent], monkeypatch: pytest.MonkeyPatch
+    build: Callable[[], SingleAgent], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(rows, "get_stream_writer", lambda: lambda _chunk: None)
     seen = _Seen([("open_a_sheet", {}), _CLOSING[build.__name__]])
@@ -228,14 +228,13 @@ _PINS: dict[str, list[str]] = {
         *_SHARED_PINS,
         "pinned_open_rows",
         "pinned_row_outcome",
-        "pinned_picked_reading",
         "pinned_unshown_prose_notice",
     ],
 }
 
 
 @pytest.mark.parametrize("build", [build_single_agent], ids=lambda b: b.__name__)
-def test_each_agent_pins_its_sections(build: Callable[[], ExploreAgent]) -> None:
+def test_each_agent_pins_its_sections(build: Callable[[], SingleAgent]) -> None:
     pins = [name for name in pinned_instructions(build()) if name.startswith("pinned_")]
 
     assert pins == _PINS[build.__name__]
@@ -254,7 +253,7 @@ def _reads() -> FunctionToolset[LeadDeps]:
 
 @pytest.mark.parametrize("build", [build_single_agent], ids=lambda b: b.__name__)
 async def test_the_limit_warning_arrives_once_near_the_limit(
-    build: Callable[[], ExploreAgent], monkeypatch: pytest.MonkeyPatch
+    build: Callable[[], SingleAgent], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(rows, "get_stream_writer", lambda: lambda _chunk: None)
     reads: list[_Call] = [("read_a_page", {})] * 74

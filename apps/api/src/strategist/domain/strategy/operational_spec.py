@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from assistant_core.platform.pydantic_base import computed
 from pydantic import ConfigDict, Field, ValidationError, model_validator
@@ -11,7 +11,6 @@ from veupathdb.model import CamelModel
 from strategist.domain.eda_parts import VolcanoCut
 from strategist.domain.shown_name import ShownName
 from strategist.domain.strategy.combine_words import combine_words
-from strategist.domain.strategy.ranking import Weight
 from strategist.domain.strategy.step_rationale import ControlsRationale
 from strategist.domain.strategy.structure_reading import (
     NODE_SHAPES,
@@ -19,6 +18,8 @@ from strategist.domain.strategy.structure_reading import (
     record_class_at,
     shape_refusal,
 )
+
+Weight = Annotated[int | None, Field(exclude_if=lambda weight: weight is None)]
 
 CriterionRole = Literal["seed", "filter", "transform", "exclude"]
 ValueSource = Literal["chosen", "card", "held"]

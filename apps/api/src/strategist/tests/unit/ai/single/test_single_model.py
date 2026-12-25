@@ -14,7 +14,7 @@ from strategist.ai.single import agent as single_agent
 from strategist.ai.single import shared_toolsets
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.descriptions import CONSULT_DESCRIPTION
-from strategist.ai.single.model import resolve_explore_model_context
+from strategist.ai.single.model import resolve_single_model_context
 from strategist.ai.single.tools import build_single_toolset
 from strategist.domain.provider_keys import ProviderKeyring
 from strategist.platform.config import get_settings
@@ -82,7 +82,7 @@ def test_single_runs_on_the_deployment_tier_s_model(
 ) -> None:
     monkeypatch.setattr(get_settings(), "default_tier", tier, raising=False)
 
-    resolved = resolve_explore_model_context(
+    resolved = resolve_single_model_context(
         build_single_agent(), model_override=None, reasoning_effort=None
     )
 
@@ -94,7 +94,7 @@ def test_a_picked_model_wins() -> None:
     own = ProviderKeyring(active={"anthropic": SecretStr("sk-ant-user-sentinel-0")})
 
     with attach_keyring(own, build=ProviderWire().build):
-        resolved = resolve_explore_model_context(
+        resolved = resolve_single_model_context(
             build_single_agent(), model_override=FABLE, reasoning_effort="high"
         )
 
@@ -108,7 +108,7 @@ def test_the_mock_deployment_runs_the_mock_model(
         get_settings(), "strategist_chat_provider", "mock", raising=False
     )
 
-    resolved = resolve_explore_model_context(
+    resolved = resolve_single_model_context(
         build_single_agent(), model_override=None, reasoning_effort=None
     )
 

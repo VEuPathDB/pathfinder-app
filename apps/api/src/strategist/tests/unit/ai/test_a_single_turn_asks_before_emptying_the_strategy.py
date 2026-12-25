@@ -14,12 +14,12 @@ from pydantic_ai.models.function import (
     FunctionModel,
 )
 
-from strategist.ai.graph import explore_node
-from strategist.ai.graph.explore_node import make_explore_node
+from strategist.ai.graph import single_node
+from strategist.ai.graph.single_node import make_single_node
 from strategist.ai.single import tools
 from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import LeadModelContext
-from strategist.ai.single.shared_pins import ExploreAgent
+from strategist.ai.single.shared_pins import SingleAgent
 from strategist.domain.modes import SINGLE_PHASE
 from strategist.domain.strategy.session import StrategySession
 from strategist.services.strategies.sync_state import ensure_sync_state
@@ -131,7 +131,7 @@ async def _clear_stream(
     }
 
 
-def _clearing_model(agent: ExploreAgent, **_settings: object) -> LeadModelContext:
+def _clearing_model(agent: SingleAgent, **_settings: object) -> LeadModelContext:
     model = FunctionModel(_clear_call, stream_function=_clear_stream)
     return LeadModelContext(
         override=agent.override(model=model),
@@ -144,7 +144,7 @@ async def test_a_single_turn_parks_the_clear_card(
     monkeypatch: pytest.MonkeyPatch, asked: Asked
 ) -> None:
     doubles = install_explore_doubles(monkeypatch)
-    monkeypatch.setattr(explore_node, "resolve_explore_model_context", _clearing_model)
+    monkeypatch.setattr(single_node, "resolve_single_model_context", _clearing_model)
     state = explore_state("Clear the current strategy").model_copy(
         update={"mode": "build"}
     )
@@ -153,7 +153,7 @@ async def test_a_single_turn_parks_the_clear_card(
         context=turn_runtime(user_id=state.user_id, strategy_session=session)
     )
 
-    node = make_explore_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
+    node = make_single_node(build_agent=build_single_agent, phase=SINGLE_PHASE)
     park = update_of(await node(state, runtime=runtime))["pending_approval"]
 
     graph = session.graph
