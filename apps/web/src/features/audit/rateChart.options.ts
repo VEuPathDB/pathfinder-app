@@ -43,7 +43,14 @@ export function buildRateOption(
   const color = tokens.series[0] ?? UNRESOLVED_SERIES_COLOR;
   return {
     animation: false,
-    grid: { left: 16, right: 24, top: 8, bottom: 32, containLabel: true },
+    grid: {
+      left: 16,
+      right: 24,
+      top: 8,
+      bottom: 32,
+      outerBoundsMode: "same",
+      outerBoundsContain: "axisLabel",
+    },
     xAxis: {
       type: "value",
       min: 0,

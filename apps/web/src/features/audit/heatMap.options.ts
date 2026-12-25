@@ -96,7 +96,14 @@ export function buildHeatOption(
 ): EChartsOption {
   return {
     animation: false,
-    grid: { left: 16, right: 24, top: 8, bottom: 32, containLabel: true },
+    grid: {
+      left: 16,
+      right: 24,
+      top: 8,
+      bottom: 32,
+      outerBoundsMode: "same",
+      outerBoundsContain: "axisLabel",
+    },
     xAxis: {
       type: "category",
       data: heat.checks.map((check) => words.checks[check]),

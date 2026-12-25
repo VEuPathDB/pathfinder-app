@@ -39,7 +39,14 @@ export function HistogramChart(props: HistogramChartProps) {
   const option: EChartsOption = {
     animation: false,
     grid: denseCategories
-      ? { left: 54, right: 20, top: 32, bottom: 24, containLabel: true }
+      ? {
+          left: 54,
+          right: 20,
+          top: 32,
+          bottom: 24,
+          outerBoundsMode: "same",
+          outerBoundsContain: "axisLabel",
+        }
       : { left: 54, right: 20, top: 32, bottom: 44 },
     xAxis: {
       type: "category",

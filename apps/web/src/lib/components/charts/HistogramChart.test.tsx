@@ -43,7 +43,7 @@ type BarSeries = {
 };
 
 type BarOption = {
-  grid?: { containLabel?: boolean };
+  grid?: { outerBoundsMode?: string; outerBoundsContain?: string };
   xAxis: {
     type: string;
     data: string[];
@@ -206,7 +206,8 @@ describe("HistogramChart", () => {
       />,
     );
     expect(option.series[0]?.barCategoryGap).toBe("28%");
-    expect(option.grid?.containLabel).toBe(true);
+    expect(option.grid?.outerBoundsMode).toBe("same");
+    expect(option.grid?.outerBoundsContain).toBe("axisLabel");
     expect(option.xAxis.axisLabel).toEqual({
       interval: 0,
       rotate: 30,
