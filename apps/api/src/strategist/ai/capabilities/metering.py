@@ -43,6 +43,7 @@ from veupathdb_mcp import embeddings
 from strategist.platform.model_catalog import get_model_entry
 from strategist.platform.model_keys import turn_paid_by
 from strategist.services.turn_payment import spent_deployment_budget
+from strategist.services.users import effective_monthly_limit_usd
 
 logger = get_logger(__name__)
 
@@ -377,18 +378,21 @@ async def spend_charged_to(
         yield meter
 
 
-async def _allowance_resets(
-    session_factory: DBSessionFactory, user_id: UUID
-) -> datetime | None:
-    async with session_factory() as session:
-        budget = await spent_deployment_budget(session, user_id)
-    return None if budget is None else budget.resets_at
-
-
 def spent_allowance(
     session_factory: DBSessionFactory, *, user_id: UUID
 ) -> AllowanceRead:
-    return partial(_allowance_resets, session_factory, user_id)
+    cached_limit: list[Decimal] = []
+
+    async def _read() -> datetime | None:
+        async with session_factory() as session:
+            if not cached_limit:
+                cached_limit.append(await effective_monthly_limit_usd(session, user_id))
+            budget = await spent_deployment_budget(
+                session, user_id, limit_usd=cached_limit[0]
+            )
+        return None if budget is None else budget.resets_at
+
+    return _read
 
 
 def _report_embedding(model: str, input_tokens: int) -> None:

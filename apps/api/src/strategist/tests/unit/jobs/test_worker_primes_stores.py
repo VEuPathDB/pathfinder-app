@@ -61,7 +61,7 @@ async def test_amain_primes_langgraph_stores_before_serving_workers(
         order.append("prime")
 
     def _make_worker(**kwargs: Any) -> MagicMock:
-        name = "audit-run" if "name" in kwargs else "run"
+        name = f"{kwargs['name']}-run" if "name" in kwargs else "run"
         w = MagicMock()
         w.worker_id = 7
         w.run = AsyncMock(side_effect=lambda: order.append(name))
@@ -81,6 +81,7 @@ async def test_amain_primes_langgraph_stores_before_serving_workers(
     app.perform_import_paths = MagicMock()
     registry = MagicMock()
     registry.checkpoint_types = MagicMock(return_value=(dict,))
+    registry.ids = MagicMock(return_value=())
 
     def _noop(*_args: object, **_kwargs: object) -> None:
         return None
@@ -111,6 +112,13 @@ async def test_amain_primes_langgraph_stores_before_serving_workers(
     monkeypatch.setattr(worker_module, "get_assistant_registry", lambda: registry)
     monkeypatch.setattr(worker_module, "Worker", _make_worker)
     monkeypatch.setattr(worker_module, "HeartbeatThread", _fake_heartbeat)
+
+    @contextlib.asynccontextmanager
+    async def _noop_store(*_args: object, **_kwargs: object) -> AsyncIterator[None]:
+        yield
+
+    monkeypatch.setattr(worker_module, "lifespan_checkpointer", _noop_store)
+    monkeypatch.setattr(worker_module, "lifespan_memory_store", _noop_store)
     monkeypatch.setattr(worker_module, "_prime_langgraph_stores", _fake_prime)
     monkeypatch.setattr(
         worker_module,
@@ -136,4 +144,4 @@ async def test_amain_primes_langgraph_stores_before_serving_workers(
     await amain()
 
     assert order[0] == "prime"
-    assert set(order[1:]) == {"run", "audit-run"}
+    assert set(order[1:]) == {"run", "background-run", "audit-run"}

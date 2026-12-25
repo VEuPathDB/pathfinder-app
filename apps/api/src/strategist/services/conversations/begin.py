@@ -52,10 +52,11 @@ async def refuse_a_thread_of_another_caller(
     *,
     conversation_id: UUID,
     user_id: UUID,
-) -> None:
+) -> Conversation | None:
     repo = ConversationRepository(session)
-    if await repo.get_by_id(conversation_id) is not None:
-        await get_visible_conversation(repo, conversation_id, user_id)
+    if await repo.get_by_id(conversation_id) is None:
+        return None
+    return await get_visible_conversation(repo, conversation_id, user_id)
 
 
 async def begin_conversation(
@@ -65,7 +66,10 @@ async def begin_conversation(
     user_id: UUID,
     site_id: str,
     assistant_id: str,
+    existing: Conversation | None = None,
 ) -> BeginResult:
+    if existing is not None:
+        return BeginResult(conversation=existing, is_new=False)
     application_id = calling_application()
     stmt = (
         insert(Conversation)

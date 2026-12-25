@@ -3,6 +3,7 @@ vocabularies a step's own parent values answer."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 
 from assistant_core.platform.logging import get_logger
@@ -65,16 +66,20 @@ async def catalog_search_definition(
 type SheetReads = dict[str, list[ParameterInfo] | Unread]
 
 
-async def _parameters_read(
-    site_id: str, search_names: Collection[str], read: DefinitionRead
-) -> SheetReads:
-    sheets: SheetReads = {}
-    for search_name in sorted(set(search_names)):
+_SHEET_CONCURRENCY = 4
+
+
+async def _read_one_sheet(
+    site_id: str,
+    search_name: str,
+    read: DefinitionRead,
+    sem: asyncio.Semaphore,
+) -> tuple[str, list[ParameterInfo] | Unread]:
+    async with sem:
         try:
             listed_under = await _listed_under(site_id, search_name)
             if listed_under is None:
-                sheets[search_name] = _UNLISTED
-                continue
+                return search_name, _UNLISTED
             definition = await read(site_id, listed_under, search_name)
         except (VEuPathDBError, OSError) as exc:
             logger.warning(
@@ -82,10 +87,21 @@ async def _parameters_read(
                 search_name=search_name,
                 error=str(exc),
             )
-            sheets[search_name] = Unread(reason=site_words(exc))
-            continue
-        sheets[search_name] = await _sheet_of(site_id, definition)
-    return sheets
+            return search_name, Unread(reason=site_words(exc))
+        return search_name, await _sheet_of(site_id, definition)
+
+
+async def _parameters_read(
+    site_id: str, search_names: Collection[str], read: DefinitionRead
+) -> SheetReads:
+    unique = sorted(set(search_names))
+    if not unique:
+        return {}
+    sem = asyncio.Semaphore(_SHEET_CONCURRENCY)
+    pairs = await asyncio.gather(
+        *(_read_one_sheet(site_id, name, read, sem) for name in unique)
+    )
+    return dict(pairs)
 
 
 async def _sheet_of(site_id: str, definition: WDKSearch) -> list[ParameterInfo]:

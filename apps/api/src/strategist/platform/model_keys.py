@@ -8,12 +8,15 @@ deployment's, is recorded for the turn.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from typing import Any
+from weakref import WeakKeyDictionary
 
+import httpx2
 from assistant_core.errors import ModelDeclinedError
 from assistant_core.models.claude_profiles import ClaudeProvider
 from assistant_core.platform.logging import get_logger
@@ -72,18 +75,52 @@ _PROBE_TOKENS = 16
 # A provider that asks the caller to wait did not judge the key.
 _WAIT_STATUSES = frozenset({408, 429})
 _SERVER_ERROR = 500
+_PROVIDER_TIMEOUT = httpx2.Timeout(600.0, connect=30.0)
+_PROVIDER_LIMITS = httpx2.Limits(max_connections=100, max_keepalive_connections=20)
+_provider_clients: WeakKeyDictionary[
+    asyncio.AbstractEventLoop, dict[KeyableProvider, httpx2.AsyncClient]
+] = WeakKeyDictionary()
+
+
+def _pooled_http_client(name: KeyableProvider) -> httpx2.AsyncClient | None:
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return None
+    bucket = _provider_clients.setdefault(loop, {})
+    client = bucket.get(name)
+    if client is None or client.is_closed:
+        client = httpx2.AsyncClient(
+            timeout=_PROVIDER_TIMEOUT,
+            limits=_PROVIDER_LIMITS,
+        )
+        bucket[name] = client
+    return client
+
+
+async def close_provider_clients() -> None:
+    """Close pooled provider HTTP clients bound to the running event loop."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    bucket = _provider_clients.pop(loop, {})
+    for client in bucket.values():
+        if not client.is_closed:
+            await client.aclose()
 
 
 def build_provider(name: KeyableProvider, key: SecretStr) -> Provider[Any]:
     """The provider client that sends ``key``, and no key from the environment."""
     secret = key.get_secret_value()
+    http_client = _pooled_http_client(name)
     match name:
         case "openai":
-            return OpenAIProvider(api_key=secret)
+            return OpenAIProvider(api_key=secret, http_client=http_client)
         case "anthropic":
-            return ClaudeProvider(api_key=secret)
+            return ClaudeProvider(api_key=secret, http_client=http_client)
         case "google":
-            return GoogleProvider(api_key=secret)
+            return GoogleProvider(api_key=secret, http_client=http_client)
 
 
 @dataclass

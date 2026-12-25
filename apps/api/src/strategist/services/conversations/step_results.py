@@ -26,8 +26,8 @@ from strategist.persistence.repositories import ConversationRepository
 from strategist.services.conversations.authz import get_owned_thread
 from strategist.services.export.links import ResultAsk, result_link
 from strategist.services.export.step_report import (
-    plan_step_report,
     report_attribute_fields,
+    report_plan_for_resolved,
     report_row,
 )
 from strategist.services.record_pages import record_page_url
@@ -173,7 +173,12 @@ async def read_step_results(
     resolved = await resolve_step(
         ConversationRepository(session), conversation_id, user_id, query.step
     )
-    plan = await plan_step_report(resolved.site_id, resolved.wdk_step_id)
+    plan = report_plan_for_resolved(
+        wdk_step_id=resolved.wdk_step_id,
+        step=resolved.step,
+        record_type=resolved.record_type,
+        search=resolved.search,
+    )
     field_by_name = {field.name: field for field in resolved.fields}
 
     sorting: list[WDKSortSpec] | None = None

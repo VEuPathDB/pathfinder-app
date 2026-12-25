@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 
 from veupathdb.domain.strategy import StepKind, StrategyStep
@@ -36,19 +37,41 @@ async def _title(
             return None
 
 
+_TITLE_CONCURRENCY = 4
+
+
 async def step_titles(
     site_id: str, steps: Mapping[str, StrategyStep]
 ) -> dict[str, StepTitle]:
-    titles: dict[str, StepTitle] = {}
-    for step in steps.values():
-        match step:
-            case StrategyStep(search_name=str(search_name)) if _unnamed(step):
-                title = await _title(site_id, search_name, step)
-                if title is not None and title.name != search_name:
-                    titles[step.id] = title
-            case _:
-                pass
-    return titles
+    targets = [
+        (step.id, step.search_name, step)
+        for step in steps.values()
+        if isinstance(step, StrategyStep)
+        and isinstance(step.search_name, str)
+        and _unnamed(step)
+    ]
+    if not targets:
+        return {}
+    sem = asyncio.Semaphore(_TITLE_CONCURRENCY)
+
+    async def _one(
+        step_id: str, search_name: str, step: StrategyStep
+    ) -> tuple[str, StepTitle] | None:
+        async with sem:
+            title = await _title(site_id, search_name, step)
+        if title is not None and title.name != search_name:
+            return step_id, title
+        return None
+
+    results = await asyncio.gather(
+        *(_one(step_id, search_name, step) for step_id, search_name, step in targets)
+    )
+    return {
+        step_id: title
+        for item in results
+        if item is not None
+        for step_id, title in (item,)
+    }
 
 
 def name_the_steps(graph: StrategyGraph, titles: Mapping[str, StepTitle]) -> None:

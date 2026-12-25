@@ -87,11 +87,33 @@ async def _noop_open() -> AsyncIterator[None]:
     yield
 
 
+@contextlib.asynccontextmanager
+async def _noop_store(*_args: object, **_kwargs: object) -> AsyncIterator[None]:
+    yield
+
+
+def _patch_worker_stores(stack: contextlib.ExitStack) -> None:
+    registry = MagicMock()
+    registry.checkpoint_types = MagicMock(return_value=())
+    registry.ids = MagicMock(return_value=())
+    for target, value in (
+        ("strategist.jobs.worker._prime_langgraph_stores", AsyncMock()),
+        ("strategist.jobs.worker.lifespan_checkpointer", _noop_store),
+        ("strategist.jobs.worker.lifespan_memory_store", _noop_store),
+    ):
+        stack.enter_context(patch(target, value))
+    stack.enter_context(patch("strategist.jobs.worker.install_assistant_registry"))
+    stack.enter_context(
+        patch("strategist.jobs.worker.get_assistant_registry", return_value=registry)
+    )
+
+
 @dataclass
 class _AmainRun:
     """What ``amain`` built, and the order it did the startup work in."""
 
     worker_kwargs: dict[str, Any]
+    background_kwargs: dict[str, Any]
     audit_kwargs: dict[str, Any]
     heartbeat_kwargs: dict[str, Any]
     marks: list[str]
@@ -135,7 +157,7 @@ async def _run_amain(
     strategy_lines: list[tuple[str, dict[str, object]]] = []
 
     def make_worker(**kwargs: Any) -> MagicMock:
-        name = "audit-run" if "name" in kwargs else "run"
+        name = f"{kwargs['name']}-run" if "name" in kwargs else "run"
         built[name] = kwargs
         worker = MagicMock()
         worker.worker_id = 11
@@ -230,15 +252,16 @@ async def _run_amain(
         stack.enter_context(
             patch("strategist.jobs.worker.HeartbeatThread", side_effect=make_heartbeat)
         )
-        stack.enter_context(
-            patch("strategist.jobs.worker._prime_langgraph_stores", new=AsyncMock())
-        )
+
+        _patch_worker_stores(stack)
         stack.enter_context(
             patch(
                 "strategist.jobs.worker.get_settings",
                 return_value=MagicMock(
                     worker_concurrency=worker_concurrency,
                     audit_concurrency=2,
+                    worker_lock_pool_size=1,
+                    worker_lock_pool_overflow=3,
                     worker_heartbeat_interval_seconds=heartbeat_interval,
                     database_url="postgresql+asyncpg://user@host/db",
                     search_line_pool_size=1,
@@ -256,6 +279,7 @@ async def _run_amain(
         await amain()
     return _AmainRun(
         worker_kwargs=built["run"],
+        background_kwargs=built["background-run"],
         audit_kwargs=built["audit-run"],
         heartbeat_kwargs=heartbeat_built,
         marks=marks,
@@ -310,8 +334,8 @@ async def test_amain_keeps_serving_every_queue() -> None:
     """Concurrency does not change the set of queues the worker consumes."""
     run = await _run_amain()
 
-    assert run.worker_kwargs["queues"] == [
-        "chat_turn",
+    assert run.worker_kwargs["queues"] == ["chat_turn"]
+    assert run.background_kwargs["queues"] == [
         "default",
         "maintenance",
         "verification",
@@ -322,13 +346,34 @@ async def test_amain_beats_around_the_worker_run() -> None:
     """The heartbeat starts before the jobs and stops after them."""
     run = await _run_amain()
 
-    assert run.marks[:6] == ["start", "start", "run", "audit-run", "stop", "stop"]
+    assert run.marks[:9] == [
+        "start",
+        "start",
+        "start",
+        "run",
+        "background-run",
+        "audit-run",
+        "stop",
+        "stop",
+        "stop",
+    ]
 
 
 async def test_amain_awaits_the_catalog_syncs_after_the_workers_stop() -> None:
     run = await _run_amain()
 
-    assert run.marks == ["start", "start", "run", "audit-run", "stop", "stop", "settle"]
+    assert run.marks == [
+        "start",
+        "start",
+        "start",
+        "run",
+        "background-run",
+        "audit-run",
+        "stop",
+        "stop",
+        "stop",
+        "settle",
+    ]
 
 
 async def test_amain_reads_no_audit_run_before_the_workers_serve() -> None:
@@ -369,8 +414,11 @@ class TestTheWorkerBuildsTheJudgeBeforeItConsumesAJob:
             "build",
             "start",
             "start",
+            "start",
             "run",
+            "background-run",
             "audit-run",
+            "stop",
             "stop",
             "stop",
             "settle",
@@ -400,8 +448,11 @@ class TestTheWorkerBuildsTheJudgeBeforeItConsumesAJob:
         assert run.marks == [
             "start",
             "start",
+            "start",
             "run",
+            "background-run",
             "audit-run",
+            "stop",
             "stop",
             "stop",
             "settle",

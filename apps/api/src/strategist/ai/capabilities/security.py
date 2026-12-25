@@ -69,6 +69,7 @@ def _judge_on(model_id: str) -> ModelInjectionJudge:
         _judge_model(model_id),
         context=_SCREENING_CONTEXT,
         capabilities=[deployment_runs_metered()],
+        model_settings={"max_tokens": 256},
     )
 
 

@@ -41,6 +41,9 @@ async def _load_one(
         readiness.mark_catalog_ready(site_id)
 
 
+_MAX_CONCURRENT_PRELOADS = 4
+
+
 async def preload_catalogs(
     *,
     loader: CatalogLoader,
@@ -48,13 +51,17 @@ async def preload_catalogs(
     readiness: ReadinessState,
     budget_seconds: float,
 ) -> None:
-    """Load every site's catalog at once, each inside its own budget."""
+    """Load site catalogs concurrently with a bounded semaphore, each inside its own budget."""
     sites = list(site_ids)
     for site_id in sites:
         readiness.register_catalog(site_id)
-    await asyncio.gather(
-        *(_load_one(loader, site_id, readiness, budget_seconds) for site_id in sites)
-    )
+    semaphore = asyncio.Semaphore(_MAX_CONCURRENT_PRELOADS)
+
+    async def _bounded(site_id: str) -> None:
+        async with semaphore:
+            await _load_one(loader, site_id, readiness, budget_seconds)
+
+    await asyncio.gather(*(_bounded(site_id) for site_id in sites))
 
 
 async def retry_degraded_catalogs(

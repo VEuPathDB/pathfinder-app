@@ -65,7 +65,7 @@ from strategist.platform.metrics import (
 )
 from strategist.platform.migrations import init_db
 from strategist.platform.model_catalog import install_catalog_prices
-from strategist.platform.model_keys import is_mock_deployment
+from strategist.platform.model_keys import close_provider_clients, is_mock_deployment
 from strategist.platform.observability import setup_observability, trace_routes
 from strategist.platform.principal import SERVICE_AUTH_HEADER
 from strategist.platform.readiness import (
@@ -153,27 +153,30 @@ async def _warm_up_subsystems() -> None:
         logger.exception("[warm-up] Embedding backend failed")
         readiness.mark_failed("embedding_backend", str(e))
 
-    try:
-        logger.info("[warm-up] Preloading discovery catalogs (all sites)")
-        # One catalog builds at a time, so the slow portals go last and a
-        # component site's budget is not spent waiting behind them.
-        sites = sorted(
-            get_site_router().list_sites(), key=lambda site: (site.is_portal, site.id)
-        )
-        await preload_catalogs(
-            loader=get_discovery_service().get_catalog,
-            site_ids=[site.id for site in sites],
-            readiness=readiness,
-            budget_seconds=get_settings().site_preload_timeout_seconds,
-        )
-    except VEuPathDBError, OSError, RuntimeError:
-        logger.exception("[warm-up] Discovery preload raised")
+    async def _preload_catalogs() -> None:
+        try:
+            logger.info("[warm-up] Preloading discovery catalogs (all sites)")
+            sites = sorted(
+                get_site_router().list_sites(),
+                key=lambda site: (site.is_portal, site.id),
+            )
+            await preload_catalogs(
+                loader=get_discovery_service().get_catalog,
+                site_ids=[site.id for site in sites],
+                readiness=readiness,
+                budget_seconds=get_settings().site_preload_timeout_seconds,
+            )
+        except VEuPathDBError, OSError, RuntimeError:
+            logger.exception("[warm-up] Discovery preload raised")
 
-    try:
-        logger.info("[warm-up] Syncing the EDA study index")
-        await preload_study_index()
-    except VEuPathDBError, OSError, RuntimeError:
-        logger.exception("[warm-up] EDA study index sync raised")
+    async def _preload_studies() -> None:
+        try:
+            logger.info("[warm-up] Syncing the EDA study index")
+            await preload_study_index()
+        except VEuPathDBError, OSError, RuntimeError:
+            logger.exception("[warm-up] EDA study index sync raised")
+
+    await asyncio.gather(_preload_catalogs(), _preload_studies())
 
 
 def _report_warm_up_death(task: asyncio.Task[Any]) -> None:
@@ -305,6 +308,7 @@ async def _close_the_clients() -> None:
     await settle_catalog_tasks()
     await close_all_clients()
     await close_all_eda_clients()
+    await close_provider_clients()
     await close_listen_hub()
     await close_lock_engine()
     await close_db()

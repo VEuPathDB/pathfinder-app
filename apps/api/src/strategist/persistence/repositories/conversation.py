@@ -13,10 +13,13 @@ from assistant_core.persistence.repositories.conversation import ThreadRemoval
 from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from strategist.persistence.models import ConversationStrategy, ConversationStrategyView
 from strategist.persistence.repositories.conversation_strategy import (
     ConversationWithStrategy,
+    strategy_summary_values,
+    strategy_summary_view_of,
     strategy_view_of,
 )
 from strategist.persistence.repositories.conversation_update import (
@@ -82,24 +85,32 @@ class ConversationRepository:
     async def _projections(
         self,
         conversation_ids: list[UUID],
+        *,
+        defer_ast: bool = False,
     ) -> dict[UUID, ConversationStrategy]:
         """The strategy rows of these threads, keyed by thread."""
         if not conversation_ids:
             return {}
-        rows = await self.session.execute(
+        stmt = (
             select(ConversationStrategy)
             .where(ConversationStrategy.conversation_id.in_(conversation_ids))
             .execution_options(populate_existing=True)
         )
+        if defer_ast:
+            stmt = stmt.options(defer(ConversationStrategy.strategy_ast))
+        rows = await self.session.execute(stmt)
         return {row.conversation_id: row for row in rows.scalars().all()}
 
     async def _paired(
         self,
         threads: list[Conversation],
     ) -> list[ConversationWithStrategy]:
-        projections = await self._projections([thread.id for thread in threads])
+        projections = await self._projections(
+            [thread.id for thread in threads], defer_ast=True
+        )
         return [
-            (thread, strategy_view_of(projections.get(thread.id))) for thread in threads
+            (thread, strategy_summary_view_of(projections.get(thread.id)))
+            for thread in threads
         ]
 
     async def get_with_strategy(
@@ -183,16 +194,23 @@ class ConversationRepository:
             return
         if await self._threads.get_by_id(conversation_id) is None:
             return
-        await self.session.execute(
+        if "strategy_ast" in values:
+            values = {**values, **strategy_summary_values(values["strategy_ast"])}
+        result = await self.session.execute(
             insert(ConversationStrategy)
             .values(conversation_id=conversation_id, **values)
             .on_conflict_do_update(
                 index_elements=[ConversationStrategy.conversation_id],
                 set_=values,
-            ),
+            )
+            .returning(ConversationStrategy),
         )
+        row = result.scalar_one()
         if values.keys() - {"generated_name_seed"}:
-            await self._record_revision(conversation_id)
+            await StrategyRevisionRepository(self.session).record(
+                conversation_id,
+                strategy_view_of(row),
+            )
 
     async def _record_revision(self, conversation_id: UUID) -> None:
         """Append the resulting state to the thread's revision history."""
@@ -218,6 +236,9 @@ class ConversationRepository:
                 is_saved=False,
                 step_count=0,
                 estimated_size=None,
+                strategy_revision=None,
+                description=None,
+                root_wdk_step_id=None,
             )
         )
         await self._record_revision(conversation_id)
@@ -233,7 +254,12 @@ class ConversationRepository:
         await self.session.execute(
             update(ConversationStrategy)
             .where(ConversationStrategy.conversation_id == conversation_id)
-            .values(strategy_ast={})
+            .values(
+                strategy_ast={},
+                strategy_revision=None,
+                description=None,
+                root_wdk_step_id=None,
+            )
         )
         await self._record_revision(conversation_id)
         await self.session.flush()

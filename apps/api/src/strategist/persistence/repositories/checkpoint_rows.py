@@ -197,6 +197,7 @@ async def cut_checkpoints(
     writes = rows_changed(
         await session.execute(
             delete(checkpoint_writes).where(
+                checkpoint_writes.c.thread_id == thread_id,
                 exists(
                     select(literal(1))
                     .where(_same_checkpoint(checkpoint_writes), at_or_after)

@@ -9,6 +9,7 @@ with its decoded form, never with a spec value.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 
 from assistant_core.platform.logging import get_logger
@@ -192,6 +193,9 @@ async def fold_the_sites_values(
             )
 
 
+_STEP_SYNC_CONCURRENCY = 4
+
+
 async def _take_the_sites_values(
     steps: Mapping[str, StrategyStep],
     local_of: Mapping[int, str],
@@ -201,23 +205,28 @@ async def _take_the_sites_values(
     own: TheTurnsOwn,
 ) -> list[str]:
     nodes = {node.id: node for node in walk(tree.ast.root)}
-    moved: list[str] = []
-    for wdk_key, wdk_step in live.steps.items():
+    sem = asyncio.Semaphore(_STEP_SYNC_CONCURRENCY)
+
+    async def _one(wdk_key: str, wdk_step: WDKStep) -> str | None:
         step = _held_step(steps, local_of, wdk_key)
         if step is None:
-            continue
-        taken = step.kind is not StepKind.COMBINE and await _take_the_parameters(
-            step, wdk_step.search_name, wire_of(wdk_step), site_id=site_id, own=own
-        )
+            return None
+        async with sem:
+            taken = step.kind is not StepKind.COMBINE and await _take_the_parameters(
+                step, wdk_step.search_name, wire_of(wdk_step), site_id=site_id, own=own
+            )
         node = nodes.get(wdk_key)
         settled = (
             node is not None
             and (node.infer_kind() == "combine") == (step.kind is StepKind.COMBINE)
             and _take_the_settings(step, settings_of(node), own)
         )
-        if taken or settled:
-            moved.append(step.id)
-    return moved
+        return step.id if (taken or settled) else None
+
+    results = await asyncio.gather(
+        *(_one(wdk_key, wdk_step) for wdk_key, wdk_step in live.steps.items())
+    )
+    return [step_id for step_id in results if step_id is not None]
 
 
 def wire_of(step: WDKStep) -> WireStep:

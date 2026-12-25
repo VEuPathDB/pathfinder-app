@@ -26,6 +26,7 @@ from assistant_core.tasks.app import worker_queues
 from assistant_core.tasks.completion_turn import install_completion_turn
 from assistant_core.tasks.heartbeat import HeartbeatThread, postgres_beat_writer
 from assistant_core.tasks.job_context import install_durable_job_context
+from assistant_core.tasks.names import CHAT_TURN_QUEUE
 from assistant_core.tasks.runner import install_worker_context, register_durable_jobs
 from procrastinate import signals
 from procrastinate.worker import Worker
@@ -42,6 +43,7 @@ from strategist.assistants.registry import get_assistant_registry
 from strategist.jobs.app import FINISHED_JOBS_DELETED, procrastinate_app
 from strategist.jobs.completion import open_completion_turn
 from strategist.jobs.impls import register_all_tools
+from strategist.jobs.impls.chat_turn_impl import WorkerResources, use_worker_resources
 from strategist.jobs.job_context import TurnJobContext
 from strategist.jobs.logging_filters import install_procrastinate_redaction
 from strategist.jobs.runtime import build_worker_context
@@ -50,6 +52,7 @@ from strategist.platform.config import Settings, get_settings
 from strategist.platform.langfuse.client import shutdown_langfuse
 from strategist.platform.metrics import StrategistObserver, serve_metrics
 from strategist.platform.model_catalog import install_catalog_prices
+from strategist.platform.model_keys import close_provider_clients
 from strategist.platform.observability import setup_observability
 from strategist.platform.tool_sources import admitted_tool_sources
 from strategist.services.audit.lease_pool import close_audit_lease_engine
@@ -57,6 +60,7 @@ from strategist.services.audit.queue import AUDIT_QUEUE
 from strategist.services.search_waits import runs_on_the_deployment_line
 
 AUDIT_SHUTDOWN_SECONDS = 5.0
+BACKGROUND_WORKER_CONCURRENCY = 2
 _CANNOT_SCREEN = "the injection judge did not build; this worker consumes no jobs"
 
 
@@ -100,12 +104,22 @@ class ServingWorker(Protocol):
 
 def serving_workers(
     app: procrastinate.App, settings: Settings
-) -> tuple[ServingWorker, ServingWorker]:
+) -> tuple[ServingWorker, ServingWorker, ServingWorker]:
     turns = Worker(
         app=app,
         delete_jobs=FINISHED_JOBS_DELETED,
-        queues=list(worker_queues()),
+        queues=[CHAT_TURN_QUEUE],
         concurrency=settings.worker_concurrency,
+        install_signal_handlers=False,
+        update_heartbeat_interval=settings.worker_heartbeat_interval_seconds,
+    )
+    background_queues = [q for q in worker_queues() if q != CHAT_TURN_QUEUE]
+    background = Worker(
+        app=app,
+        name="background",
+        delete_jobs=FINISHED_JOBS_DELETED,
+        queues=background_queues,
+        concurrency=BACKGROUND_WORKER_CONCURRENCY,
         install_signal_handlers=False,
         update_heartbeat_interval=settings.worker_heartbeat_interval_seconds,
     )
@@ -119,7 +133,7 @@ def serving_workers(
         shutdown_graceful_timeout=AUDIT_SHUTDOWN_SECONDS,
         update_heartbeat_interval=settings.worker_heartbeat_interval_seconds,
     )
-    return turns, audits
+    return turns, background, audits
 
 
 def _stop(workers: tuple[ServingWorker, ...]) -> None:
@@ -200,17 +214,43 @@ async def amain() -> None:
     procrastinate_app.perform_import_paths()
     # The workers are built here rather than through run_worker_async so each
     # heartbeat thread can read the worker id procrastinate registers.
-    turns, audits = serving_workers(procrastinate_app, settings)
-    heartbeats = [_heartbeat(worker, settings) for worker in (turns, audits)]
-    async with procrastinate_app.open_async():
+    turns, background, audits = serving_workers(procrastinate_app, settings)
+    heartbeats = [
+        _heartbeat(worker, settings) for worker in (turns, background, audits)
+    ]
+    async with (
+        procrastinate_app.open_async(),
+        lifespan_checkpointer(
+            settings.database_url,
+            checkpoint_types=registry.checkpoint_types(),
+            pooled=True,
+            run_setup=False,
+        ) as saver,
+        lifespan_memory_store(
+            settings.database_url,
+            pooled=True,
+            run_setup=False,
+        ) as store,
+        use_worker_resources(
+            WorkerResources(
+                saver=saver,
+                store=store,
+                graphs={
+                    assistant_id: registry.resolve(assistant_id).build_graph(saver)
+                    for assistant_id in registry.ids()
+                },
+            )
+        ),
+    ):
         for heartbeat in heartbeats:
             heartbeat.start()
         try:
-            await serve_workers(turns, audits)
+            await serve_workers(turns, background, audits)
         finally:
             for heartbeat in heartbeats:
                 heartbeat.stop()
             await settle_catalog_tasks()
+            await close_provider_clients()
             await close_audit_lease_engine()
             await close_lock_engine()
             shutdown_observability()

@@ -45,6 +45,8 @@ class TurnDiagnosticStats:
     tool_retries: int = 0
     tool_result_chars_by_tool: dict[str, int] = field(default_factory=dict)
     started_at: float = field(default_factory=time.monotonic)
+    _last_tool_defs: tuple[ToolDefinition, ...] | None = None
+    _last_tool_chars: int = 0
 
 
 @dataclass
@@ -57,21 +59,27 @@ class TurnDiagnostics(AbstractCapability[Any]):
         self, ctx: RunContext[Any], tool_defs: list[ToolDefinition]
     ) -> list[ToolDefinition]:
         del ctx
-        chars = sum(
-            len(
-                json.dumps(
-                    {
-                        "name": tool.name,
-                        "description": tool.description or "",
-                        "parameters": tool.parameters_json_schema,
-                    },
-                    separators=(",", ":"),
+        snapshot = tuple(tool_defs)
+        if snapshot == self.stats._last_tool_defs:
+            chars = self.stats._last_tool_chars
+        else:
+            chars = sum(
+                len(
+                    json.dumps(
+                        {
+                            "name": tool.name,
+                            "description": tool.description or "",
+                            "parameters": tool.parameters_json_schema,
+                        },
+                        separators=(",", ":"),
+                    )
                 )
+                for tool in snapshot
             )
-            for tool in tool_defs
-        )
+            self.stats._last_tool_defs = snapshot
+            self.stats._last_tool_chars = chars
         self.stats.offered_tools_count = max(
-            self.stats.offered_tools_count, len(tool_defs)
+            self.stats.offered_tools_count, len(snapshot)
         )
         self.stats.offered_tools_chars = max(self.stats.offered_tools_chars, chars)
         return tool_defs

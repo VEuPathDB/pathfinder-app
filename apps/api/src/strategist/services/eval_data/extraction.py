@@ -292,12 +292,28 @@ def extract_from_rows(
     )
 
 
-async def build_extract(
+async def logged_chunks_batch(
     session: AsyncSession,
+    conversation_ids: Sequence[UUID],
+) -> dict[UUID, list[LoggedChunk]]:
+    """Load event logs for a batch of conversations in a single query."""
+    if not conversation_ids:
+        return {}
+    rows = await session.scalars(
+        select(ConversationEvent)
+        .where(ConversationEvent.conversation_id.in_(conversation_ids))
+        .order_by(ConversationEvent.conversation_id, ConversationEvent.id)
+    )
+    grouped: dict[UUID, list[LoggedChunk]] = {cid: [] for cid in conversation_ids}
+    for row in rows:
+        grouped[row.conversation_id].append(LoggedChunk.model_validate(row))
+    return grouped
+
+
+def _extract_candidate(
     candidate: Candidate,
+    rows: Sequence[LoggedChunk],
 ) -> EvalExtract | None:
-    """The candidate as an extract, or None when the thread holds no request."""
-    rows = await logged_chunks(session, candidate.conversation_id)
     return extract_from_rows(
         site_id=candidate.site_id,
         assistant_id=candidate.assistant_id,
@@ -308,6 +324,15 @@ async def build_extract(
             strategy_ast=candidate.strategy.strategy_ast,
         ),
     )
+
+
+async def build_extract(
+    session: AsyncSession,
+    candidate: Candidate,
+) -> EvalExtract | None:
+    """The candidate as an extract, or None when the thread holds no request."""
+    rows = await logged_chunks(session, candidate.conversation_id)
+    return _extract_candidate(candidate, rows)
 
 
 async def extract_eval_candidates(
@@ -321,11 +346,16 @@ async def extract_eval_candidates(
     staged = 0
     async with session_factory() as session:
         candidates = await find_candidates(session, limit=limit)
+        chunks_by_conversation = await logged_chunks_batch(
+            session, [candidate.conversation_id for candidate in candidates]
+        )
         extracts: list[tuple[Candidate, EvalExtract]] = []
         for candidate in candidates:
             considered += 1
             try:
-                extract = await build_extract(session, candidate)
+                extract = _extract_candidate(
+                    candidate, chunks_by_conversation.get(candidate.conversation_id, ())
+                )
             except ValidationError as exc:
                 if not failed_redaction(exc):
                     raise
@@ -369,4 +399,5 @@ __all__ = [
     "failed_redaction",
     "find_candidates",
     "logged_chunks",
+    "logged_chunks_batch",
 ]

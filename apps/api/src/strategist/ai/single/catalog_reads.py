@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from typing import Annotated
 
@@ -55,11 +56,17 @@ async def search_for_searches(
         limit: The most results to return.
     """
     inner = inner_context(ctx)
-    found = await catalog.search_for_searches(
-        inner, query, record_type, keywords, category, limit
-    )
+    col_task = asyncio.create_task(record_columns_block(ctx.deps.site_id, query))
+    try:
+        found = await catalog.search_for_searches(
+            inner, query, record_type, keywords, category, limit
+        )
+    except BaseException:
+        col_task.cancel()
+        await asyncio.gather(col_task, return_exceptions=True)
+        raise
+    block = await col_task
     ctx.deps.shown_experiments.update(inner.deps.agent_state.elsewhere)
-    block = await record_columns_block(ctx.deps.site_id, query)
     if block is None:
         return found
     rows = TypeAdapter(list[JSONObject]).validate_python(found.return_value)

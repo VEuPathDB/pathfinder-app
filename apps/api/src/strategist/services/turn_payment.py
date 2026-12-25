@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from decimal import Decimal
 from uuid import UUID
 
 from assistant_core import quota
@@ -33,11 +34,19 @@ async def turn_payment(
 
 
 async def spent_deployment_budget(
-    session: AsyncSession, user_id: UUID
+    session: AsyncSession,
+    user_id: UUID,
+    *,
+    limit_usd: Decimal | None = None,
 ) -> QuotaStatus | None:
+    resolved_limit = (
+        await effective_monthly_limit_usd(session, user_id)
+        if limit_usd is None
+        else limit_usd
+    )
     status_now = await quota.get_current(
         session,
         user_id,
-        limit_usd=await effective_monthly_limit_usd(session, user_id),
+        limit_usd=resolved_limit,
     )
     return status_now if status_now.used_usd >= status_now.limit_usd else None

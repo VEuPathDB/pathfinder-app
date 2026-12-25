@@ -269,6 +269,9 @@ class ConversationStrategy(Base):
     generated_name_seed: Mapped[dict[str, dict[str, str]] | None] = mapped_column(
         JSONB, nullable=True
     )
+    strategy_revision: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    root_wdk_step_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class ConversationStrategyView(BaseModel):
@@ -292,6 +295,9 @@ class ConversationStrategyView(BaseModel):
     imported_saved_strategy_ids: list[int] = Field(default_factory=list)
     replaced_wdk_step_ids: list[int] = Field(default_factory=list)
     generated_name_seed: NameSeed | None = None
+    strategy_revision: str | None = None
+    description: str | None = None
+    root_wdk_step_id: int | None = None
 
 
 class PersistedStrategyGraph(CamelModel):
@@ -326,6 +332,14 @@ class StrategyRevision(Base):
             "conversation_id",
             "created_at",
             "id",
+        ),
+        Index("ix_strategy_revisions_conv_id", "conversation_id", "id"),
+        Index(
+            "ix_strategy_revisions_conv_msg_id",
+            "conversation_id",
+            "message_id",
+            "id",
+            postgresql_where=text("message_id IS NOT NULL"),
         ),
     )
 
@@ -782,6 +796,7 @@ class AuditRun(Base):
         ),
         Index("ix_audit_runs_user_app", "user_id", "application_id"),
         Index("ix_audit_runs_conversation_id", "conversation_id"),
+        Index("ix_audit_runs_status_updated", "status", "updated_at"),
     )
 
     id: Mapped[UUID] = mapped_column(GUID(), primary_key=True, default=uuid4)
@@ -951,6 +966,7 @@ class AuditEvidence(Base):
             "(status = 'stored') = (payload IS NOT NULL)",
             name="ck_audit_evidence_stored_has_payload",
         ),
+        Index("ix_audit_evidence_status_finding", "status", "finding_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)

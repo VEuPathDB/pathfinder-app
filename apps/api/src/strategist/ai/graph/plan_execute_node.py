@@ -257,16 +257,19 @@ async def _run_plan_execute_turn(
     refuse_a_build_on_an_unreadable_plan(context.strategy_session)
     turn = record_explore_turn(state)
     fresh = turn.answered is None
-    memories = (
-        await _recalled(state, runtime, writer)
-        if fresh
-        else list(state.retrieved_memories)
-    )
+    if fresh:
+        memories, linked_pages = await asyncio.gather(
+            _recalled(state, runtime, writer),
+            read_linked_pages(state.user_prompt),
+        )
+    else:
+        memories = list(state.retrieved_memories)
+        linked_pages = await read_linked_pages(state.user_prompt)
     deps = LeadDeps(
         state=state,
         runtime=context,
         retrieved_memories=memories,
-        linked_pages=await read_linked_pages(state.user_prompt),
+        linked_pages=linked_pages,
         drafts=restored_drafts(state, fresh=fresh),
     )
     if fresh:

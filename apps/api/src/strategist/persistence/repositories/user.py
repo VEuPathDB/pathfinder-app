@@ -20,9 +20,10 @@ class UserRepository:
         return await self.session.get(User, user_id)
 
     async def get_or_create(self, user_id: UUID) -> User:
-        """Get existing user or create new one."""
-        # Avoid race conditions when multiple concurrent requests attempt to create
-        # the same user (e.g. initial page load triggering parallel API calls).
+        """Get existing user or create new one without burning an XID on hits."""
+        existing = await self.get_by_id(user_id)
+        if existing is not None:
+            return existing
         stmt = (
             pg_insert(User)
             .values(id=user_id)
@@ -31,7 +32,6 @@ class UserRepository:
         await self.session.execute(stmt)
         user = await self.get_by_id(user_id)
         if user is None:
-            # Should be impossible, but keep behavior explicit.
             user = User(id=user_id)
             self.session.add(user)
             await self.session.flush()
@@ -40,9 +40,16 @@ class UserRepository:
     async def get_or_create_by_external_id(self, external_id: str) -> User:
         """Lookup a user by external identity (e.g. VEuPathDB email).
 
-        Creates a new row if none exists yet, avoiding race conditions with
-        ``INSERT ... ON CONFLICT``.
+        Reads first to skip write locks on hits; falls back to
+        ``INSERT ... ON CONFLICT`` to handle concurrent first sign-ins.
         """
+        existing = (
+            await self.session.execute(
+                select(User).where(User.external_id == external_id)
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            return existing
         stmt = (
             pg_insert(User)
             .values(external_id=external_id)

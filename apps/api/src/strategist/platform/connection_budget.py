@@ -15,9 +15,9 @@ __all__ = [
 
 DATABASE_CONNECTION_LIMIT = 100
 CONNECTION_BUDGET = 90
-PROCRASTINATE_WORKERS = 2
+PROCRASTINATE_WORKERS = 3
 OPENER_CALLS = {
-    "assistant_core.conversation.checkpointer": 1,
+    "assistant_core.conversation.checkpointer": 2,
     "assistant_core.conversation.listen_hub": 1,
     # One store connection/pool plus one setup-only advisory-lock connection.
     "assistant_core.memory.lifespan": 2,

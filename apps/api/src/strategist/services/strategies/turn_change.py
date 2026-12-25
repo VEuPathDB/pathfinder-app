@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Collection
 from uuid import UUID
 
@@ -53,18 +54,20 @@ async def turn_strategy_change(
             return None
         case (was, now):
             search_names = searches_to_label(was, now)
-            sheets = await parameters_of_searches(
-                site_id=conversation.site_id, search_names=search_names
+            sheets, moved, phyletic_tree = await asyncio.gather(
+                parameters_of_searches(
+                    site_id=conversation.site_id, search_names=search_names
+                ),
+                moved_genes(revisions, conversation.site_id, before=before, last=last),
+                _phyletic_tree(conversation.site_id, search_names),
             )
             change = strategy_change(
                 revision_id=last.id,
                 before=was,
                 after=now,
                 sheets=read_sheets(sheets),
-                moved=await moved_genes(
-                    revisions, conversation.site_id, before=before, last=last
-                ),
-                phyletic_tree=await _phyletic_tree(conversation.site_id, search_names),
+                moved=moved,
+                phyletic_tree=phyletic_tree,
             )
             await session.commit()
             return change

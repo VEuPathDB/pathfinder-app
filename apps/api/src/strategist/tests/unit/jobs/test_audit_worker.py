@@ -29,12 +29,17 @@ def test_the_turn_worker_never_takes_an_audit_and_the_audit_worker_takes_only_au
     settings = get_settings().model_copy(
         update={"worker_concurrency": 4, "audit_concurrency": 3}
     )
-    turns, audits = serving_workers(
+    turns, background, audits = serving_workers(
         procrastinate.App(connector=InMemoryConnector()), settings
     )
 
-    assert turns.queues == ["chat_turn", "default", "maintenance", "verification"]
+    assert turns.queues == ["chat_turn"]
     assert (turns.concurrency, turns.install_signal_handlers) == (4, False)
+    assert (
+        background.queues,
+        background.concurrency,
+        background.install_signal_handlers,
+    ) == (["default", "maintenance", "verification"], 2, False)
     assert (audits.queues, audits.concurrency, audits.install_signal_handlers) == (
         [AUDIT_QUEUE],
         3,
@@ -68,17 +73,17 @@ async def test_a_turn_runs_while_the_audits_fill_every_slot_they_have() -> None:
     settings = get_settings().model_copy(
         update={"worker_concurrency": 1, "audit_concurrency": 2}
     )
-    turns, audits = serving_workers(app, settings)
+    turns, background, audits = serving_workers(app, settings)
     async with app.open_async():
         for index in range(3):
             await audit.defer_async(index=index)
         await turn.defer_async()
-        working = [asyncio.create_task(w.run()) for w in (turns, audits)]
+        working = [asyncio.create_task(w.run()) for w in (turns, background, audits)]
         await asyncio.wait_for(two_running.wait(), _SETTLE_SECONDS)
         await asyncio.wait_for(turn_ran.wait(), _SETTLE_SECONDS)
         held = sorted(running)
         release.set()
-        for worker in (turns, audits):
+        for worker in (turns, background, audits):
             worker.stop()
         await asyncio.gather(*working)
 

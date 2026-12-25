@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from functools import lru_cache
+
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai import Agent, DeferredToolRequests, RunContext
@@ -147,6 +149,7 @@ def a_check_may_send_back(deps: LeadDeps) -> bool:
     return explore_may_send_back(deps) or deps.turn_markers.owes_a_check
 
 
+@lru_cache(maxsize=1)
 def build_single_agent() -> ExploreAgent:
     toolsets: list[AgentToolset[LeadDeps]] = [
         build_single_toolset(),

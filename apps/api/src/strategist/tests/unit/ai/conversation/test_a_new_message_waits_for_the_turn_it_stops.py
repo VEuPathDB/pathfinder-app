@@ -99,11 +99,14 @@ def order(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             conversation=SimpleNamespace(assistant_id=_SPEC.assistant_id), is_new=False
         )
 
+    async def scanned(*_: object, **__: object) -> None:
+        calls.append("scan")
+
     monkeypatch.setattr(dispatcher, "stop_turns_and_wait", stop_and_wait)
     monkeypatch.setattr(dispatcher, "append_user_message_once", append)
     monkeypatch.setattr(dispatcher, "latest_turn_boundary", boundary)
     monkeypatch.setattr(dispatcher, "require_a_free_turn", nothing)
-    monkeypatch.setattr(dispatcher, "scan_user_input", nothing)
+    monkeypatch.setattr(dispatcher, "scan_user_input", scanned)
     monkeypatch.setattr(dispatcher, "keep_thread_mode", nothing)
     monkeypatch.setattr(dispatcher, "defer_chat_turn", deferred)
     monkeypatch.setattr(dispatcher, "hold_thread", held)
@@ -127,6 +130,7 @@ async def test_the_running_turn_closes_before_the_new_message_is_logged(
 
     assert order == [
         "owned",
+        "scan",
         "held",
         "stop",
         "logged",

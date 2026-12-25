@@ -14,11 +14,11 @@ from sqlalchemy.orm import InstrumentedAttribute
 from strategist.domain.audit.findings import Certainty, ErrorType, FindingTally
 from strategist.domain.audit.run_state import EvidenceTally
 from strategist.domain.audit.scope import CheckName
-from strategist.persistence.models import AuditEvidence, AuditFinding
+from strategist.persistence.models import AuditEvidence, AuditFinding, AuditVerdict
 from strategist.persistence.repositories.audit_finding_filter import (
     effective_certainty,
     effective_error_type,
-    rejected_by_review,
+    not_rejected_by_review,
 )
 
 __all__ = ["AuditTallyRepository"]
@@ -91,10 +91,11 @@ class AuditTallyRepository:
         grouped = ("effective_type", AuditFinding.genome, "effective_certainty")
         found = await self.session.execute(
             select(error_type, AuditFinding.genome, certainty, func.count())
+            .outerjoin(AuditVerdict, AuditVerdict.finding_id == AuditFinding.id)
             .where(
                 AuditFinding.run_id == run_id,
                 effective_error_type().is_not(None),
-                ~rejected_by_review(),
+                not_rejected_by_review(),
             )
             .group_by(*grouped)
             .order_by(*grouped)
@@ -107,10 +108,11 @@ class AuditTallyRepository:
         error_type = effective_error_type().label("effective_type")
         found = await self.session.execute(
             select(error_type, AuditFinding.check_name)
+            .outerjoin(AuditVerdict, AuditVerdict.finding_id == AuditFinding.id)
             .where(
                 AuditFinding.run_id == run_id,
                 effective_error_type().is_not(None),
-                ~rejected_by_review(),
+                not_rejected_by_review(),
             )
             .group_by("effective_type", AuditFinding.check_name)
             .order_by("effective_type", AuditFinding.check_name)

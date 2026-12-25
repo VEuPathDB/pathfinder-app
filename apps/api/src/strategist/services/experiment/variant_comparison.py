@@ -289,15 +289,17 @@ async def run_variant_search(
     *,
     attributes: Sequence[str] = (),
     every_transcript: bool = False,
+    num_records: int | None = None,
 ) -> WDKAnswer:
-    """One variant's answer, capped at ``READ_CAP`` ids and creating no step.
+    """One variant's answer, capped at ``num_records`` ids (or ``READ_CAP``).
 
     A transcript search reports one row per gene, so the cap counts genes.
     """
+    limit = READ_CAP if num_records is None else num_records
     client = get_wdk_client(site_id)
     report: JSONObject = {
         "attributes": list(attributes),
-        "pagination": {"offset": 0, "numRecords": READ_CAP},
+        "pagination": {"offset": 0, "numRecords": limit},
     }
     return await client.run_search_report(
         spec.record_type,

@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from typing import cast
 
 from assistant_core.models.capture import maybe_wrap_model
 from assistant_core.models.settings import build_model_settings
 from assistant_core.platform.types import ReasoningEffort
+from pydantic_ai.settings import ModelSettings
 
 from strategist.ai.scripted import scripted
 from strategist.ai.single.code_execution import with_code_execution_settings
@@ -53,6 +55,10 @@ def resolve_explore_model_context(
         build_model_settings(model_id, thinking=effort),
         enabled=code_execution_enabled,
     )
+    if model_id.startswith("openai:"):
+        merged: dict[str, object] = dict(model_settings)
+        merged["openai_prompt_cache_key"] = "strategist-single"
+        model_settings = cast("ModelSettings", merged)
     return LeadModelContext(
         override=agent.override(
             model=maybe_wrap_model(keyed_model(model_id), EXPLORE_ROLE),

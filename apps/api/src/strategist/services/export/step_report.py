@@ -99,6 +99,27 @@ def _asked(step: WDKStep, asked: Sequence[str], offered: list[str]) -> list[str]
     return list(asked)
 
 
+def report_plan_for_resolved(
+    *,
+    wdk_step_id: int,
+    step: WDKStep,
+    record_type: WDKRecordType,
+    search: WDKSearch,
+    columns: Sequence[str] = (),
+) -> ReportPlan:
+    shown = _asked(step, columns, _report_columns(record_type, search))
+    shown = (
+        shown or step.display_preferences.column_selection or search.default_attributes
+    )
+    record_id = record_type.record_id_attribute_name
+    return ReportPlan(
+        wdk_step_id=wdk_step_id,
+        record_class=step.record_class_name,
+        columns=(record_id, *(name for name in shown if name != record_id)),
+        record_count=step.estimated_size,
+    )
+
+
 async def plan_step_report(
     site_id: str, wdk_step_id: int, columns: Sequence[str] = ()
 ) -> ReportPlan:
@@ -109,18 +130,12 @@ async def plan_step_report(
     search = await api.client.get_search_details(
         record_class, step.search_name, expand_params=False
     )
-    shown = _asked(step, columns, _report_columns(record_type, search.search_data))
-    shown = (
-        shown
-        or step.display_preferences.column_selection
-        or search.search_data.default_attributes
-    )
-    record_id = record_type.record_id_attribute_name
-    return ReportPlan(
+    return report_plan_for_resolved(
         wdk_step_id=wdk_step_id,
-        record_class=step.record_class_name,
-        columns=(record_id, *(name for name in shown if name != record_id)),
-        record_count=step.estimated_size,
+        step=step,
+        record_type=record_type,
+        search=search.search_data,
+        columns=columns,
     )
 
 

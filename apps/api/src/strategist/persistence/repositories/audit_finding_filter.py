@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import ColumnElement, Select, exists, func, select
-from sqlalchemy.orm import aliased
+from sqlalchemy import ColumnElement, Select, func
 
 from strategist.domain.audit.findings import Certainty, ErrorType, FindingStatus
 from strategist.domain.audit.scope import CheckName
@@ -13,40 +12,31 @@ __all__ = [
     "effective_certainty",
     "effective_error_type",
     "filtered",
-    "rejected_by_review",
+    "not_rejected_by_review",
+    "with_verdict",
 ]
 
 type _Query = Select[tuple[AuditFinding]]
 
 
-def _reviewed(key: str) -> ColumnElement[str | None]:
-    verdict = aliased(AuditVerdict)
-    return (
-        select(verdict.verdict[key].astext)
-        .where(verdict.finding_id == AuditFinding.id)
-        .correlate(AuditFinding)
-        .scalar_subquery()
-    )
-
-
 def effective_error_type() -> ColumnElement[str | None]:
-    return func.coalesce(_reviewed("errorType"), AuditFinding.error_type)
+    return func.coalesce(
+        AuditVerdict.verdict["errorType"].astext, AuditFinding.error_type
+    )
 
 
 def effective_certainty() -> ColumnElement[str | None]:
-    return func.coalesce(_reviewed("certainty"), AuditFinding.certainty)
-
-
-def rejected_by_review() -> ColumnElement[bool]:
-    verdict = aliased(AuditVerdict)
-    return exists(
-        select(verdict.id)
-        .where(
-            verdict.finding_id == AuditFinding.id,
-            verdict.verdict["verdict"].astext == "no_error",
-        )
-        .correlate(AuditFinding)
+    return func.coalesce(
+        AuditVerdict.verdict["certainty"].astext, AuditFinding.certainty
     )
+
+
+def not_rejected_by_review() -> ColumnElement[bool]:
+    return func.coalesce(AuditVerdict.verdict["verdict"].astext, "") != "no_error"
+
+
+def with_verdict[S: Select[tuple[AuditFinding]]](query: S) -> S:
+    return query.outerjoin(AuditVerdict, AuditVerdict.finding_id == AuditFinding.id)
 
 
 class FindingFilter(BaseModel):
@@ -66,17 +56,20 @@ class FindingFilter(BaseModel):
 
 
 def _by_kind(query: _Query, where: FindingFilter) -> _Query:
+    needs_verdict = bool(where.error_types or where.certainties)
+    if needs_verdict:
+        query = with_verdict(query)
     if where.checks:
         query = query.where(AuditFinding.check_name.in_(where.checks))
     if where.statuses:
         query = query.where(AuditFinding.status.in_(where.statuses))
     if where.error_types:
         query = query.where(
-            effective_error_type().in_(where.error_types), ~rejected_by_review()
+            effective_error_type().in_(where.error_types), not_rejected_by_review()
         )
     if where.certainties:
         query = query.where(
-            effective_certainty().in_(where.certainties), ~rejected_by_review()
+            effective_certainty().in_(where.certainties), not_rejected_by_review()
         )
     if where.named is not None:
         named = AuditFinding.error_type.is_not(None)

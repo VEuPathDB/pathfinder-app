@@ -43,6 +43,9 @@ STRATEGY_COLUMNS = {
     "imported_saved_strategy_ids",
     "replaced_wdk_step_ids",
     "generated_name_seed",
+    "strategy_revision",
+    "description",
+    "root_wdk_step_id",
 }
 
 

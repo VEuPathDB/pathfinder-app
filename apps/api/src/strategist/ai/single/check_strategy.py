@@ -303,13 +303,20 @@ def _not_reviewed(reason: str) -> Mismatch:
 
 
 async def _judged(ctx: RunContext[LeadDeps], prompt: str) -> list[Mismatch]:
+    prior = cast("ModelSettings | None", ctx.model_settings)
+    prior_max = prior.get("max_tokens") if prior is not None else None
+    judge_settings: ModelSettings = {
+        "max_tokens": 2048 if prior_max is None else min(prior_max, 2048)
+    }
+    if prior is not None and "timeout" in prior:
+        judge_settings["timeout"] = prior["timeout"]
     match ctx.model:
         case Model() as model:
             try:
                 result = await _judge.run(
                     prompt,
                     model=model,
-                    model_settings=cast("ModelSettings | None", ctx.model_settings),
+                    model_settings=judge_settings,
                     usage=ctx.usage,
                 )
             except AgentRunError as exc:

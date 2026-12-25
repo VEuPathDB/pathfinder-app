@@ -87,6 +87,7 @@ async def first_step_gene_ids(
     api = get_strategy_api(site_id)
     view_filters = await step_view_filters(api, step_id)
     ids: list[str] = []
+    seen: set[str] = set()
     offset = total = 0
     while len(ids) < limit:
         answer = await api.get_step_records(
@@ -96,8 +97,13 @@ async def first_step_gene_ids(
             view_filters=view_filters,
         )
         total = answer.meta.records_returned()
-        read = (extract_gene_id(r) for r in answer.records)
-        ids = dedup_ordered([*ids, *(gene_id for gene_id in read if gene_id)])[:limit]
+        for record in answer.records:
+            gene_id = extract_gene_id(record)
+            if gene_id and gene_id not in seen:
+                seen.add(gene_id)
+                ids.append(gene_id)
+                if len(ids) >= limit:
+                    break
         offset += len(answer.records)
         if not answer.records or offset >= _rows(answer.meta, total):
             break

@@ -10,6 +10,7 @@ from assistant_core.conversation.event_writer import (
 )
 from assistant_core.graph.approvals import approval_answer_events
 from assistant_core.graph.stream_events import turn_status_event
+from assistant_core.persistence.models import Conversation
 from assistant_core.persistence.repositories.message import MessagesRepository
 from assistant_core.platform.db import async_session_factory
 from assistant_core.spec import AssistantSpec
@@ -43,17 +44,22 @@ async def dispatch(
     user_id: UUID,
     spec: AssistantSpec,
 ) -> Response:
-    await refuse_a_thread_of_another_caller(
+    require_audits_offered(spec.assistant_id, body.site_id)
+    existing = await refuse_a_thread_of_another_caller(
         session,
         conversation_id=body.conversation_id,
         user_id=user_id,
     )
+    if not body.is_approval_resume:
+        async with spend_charged_to(async_session_factory, user_id=user_id):
+            await scan_user_input(body.last_user_text)
     async with hold_thread(body.conversation_id):
         after = await _enqueue_turn(
             body=body,
             session=session,
             user_id=user_id,
             spec=spec,
+            existing=existing,
         )
     return event_tail(body.conversation_id, after=after)
 
@@ -64,8 +70,9 @@ async def _enqueue_turn(
     session: AsyncSession,
     user_id: UUID,
     spec: AssistantSpec,
+    existing: Conversation | None,
 ) -> int:
-    """Scan user input, persist it, and enqueue a turn job.
+    """Persist the user message and enqueue a turn job.
 
     Two trigger modes:
 
@@ -76,7 +83,6 @@ async def _enqueue_turn(
       ``state.approval_responses`` from the request body and resumes the
       deferred tool.
     """
-    require_audits_offered(spec.assistant_id, body.site_id)
     await require_a_free_turn(
         session, user_id=user_id, conversation_id=body.conversation_id
     )
@@ -86,6 +92,7 @@ async def _enqueue_turn(
         user_id=user_id,
         site_id=body.site_id,
         assistant_id=spec.assistant_id,
+        existing=existing,
     )
     # The row is the authority. A concurrent first turn can create the thread
     # under another assistant between the resolve and the insert.
@@ -106,8 +113,6 @@ async def _enqueue_turn(
 
     if not body.is_approval_resume:
         await stop_turns_and_wait([body.conversation_id])
-        async with spend_charged_to(async_session_factory, user_id=user_id):
-            await scan_user_input(body.last_user_text)
 
         await MessagesRepository(session).insert_message(
             message_id=body.last_user_message_id,

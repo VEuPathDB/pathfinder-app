@@ -3,6 +3,7 @@ the dataset a step runs on, read from the catalog."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
@@ -31,6 +32,23 @@ from strategist.domain.strategy.validate import first_cross_organism_refusal
 from strategist.services.strategies.record_classes import search_record_types
 
 logger = get_logger(__name__)
+_ORG_CONCURRENCY = 4
+
+
+async def _one_organism_param(
+    site_id: str, search_name: str, listed_under: str, sem: asyncio.Semaphore
+) -> tuple[str, str] | None:
+    async with sem:
+        try:
+            marked = await organism_parameter(site_id, listed_under, search_name)
+        except (VEuPathDBError, OSError) as exc:
+            logger.warning(
+                "organism parameter unreadable",
+                search_name=search_name,
+                error=str(exc),
+            )
+            return None
+    return None if marked is None else (search_name, marked)
 
 
 async def organism_parameters(
@@ -42,21 +60,19 @@ async def organism_parameters(
     A search the catalog does not list, or cannot read, names none, so a check
     that reads the map abstains on it.
     """
-    marks: dict[str, str] = {}
     listed = await search_record_types(site_id, search_names)
-    for search_name, listed_under in sorted(listed.items()):
-        try:
-            marked = await organism_parameter(site_id, listed_under, search_name)
-        except (VEuPathDBError, OSError) as exc:
-            logger.warning(
-                "organism parameter unreadable",
-                search_name=search_name,
-                error=str(exc),
-            )
-            continue
-        if marked is not None:
-            marks[search_name] = marked
-    return marks
+    if not listed:
+        return {}
+    sem = asyncio.Semaphore(_ORG_CONCURRENCY)
+    results = await asyncio.gather(
+        *(
+            _one_organism_param(site_id, name, under, sem)
+            for name, under in sorted(listed.items())
+        )
+    )
+    return {
+        name: marked for item in results if item is not None for name, marked in (item,)
+    }
 
 
 async def step_dataset_organisms(
@@ -79,6 +95,16 @@ def _reads_an_organism(nodes: list[StrategyStepNode]) -> bool:
     )
 
 
+async def _one_step_dataset_organisms(
+    site_id: str, node: StrategyStepNode, sem: asyncio.Semaphore
+) -> tuple[str, frozenset[str]] | None:
+    async with sem:
+        organisms = await step_dataset_organisms(
+            site_id, node.search_name, node.parameters
+        )
+    return (node.id, frozenset(organisms)) if organisms else None
+
+
 async def tree_dataset_organisms(
     site_id: str, root: StrategyStepNode, organism_params: Mapping[str, str]
 ) -> dict[str, frozenset[str]]:
@@ -88,16 +114,18 @@ async def tree_dataset_organisms(
     nodes = walk(root)
     if not _reads_an_organism(nodes):
         return {}
-    found: dict[str, frozenset[str]] = {}
-    for node in nodes:
-        if node.infer_kind() == "combine" or node.search_name in organism_params:
-            continue
-        organisms = await step_dataset_organisms(
-            site_id, node.search_name, node.parameters
-        )
-        if organisms:
-            found[node.id] = frozenset(organisms)
-    return found
+    targets = [
+        node
+        for node in nodes
+        if node.infer_kind() != "combine" and node.search_name not in organism_params
+    ]
+    if not targets:
+        return {}
+    sem = asyncio.Semaphore(_ORG_CONCURRENCY)
+    results = await asyncio.gather(
+        *(_one_step_dataset_organisms(site_id, node, sem) for node in targets)
+    )
+    return {sid: orgs for item in results if item is not None for sid, orgs in (item,)}
 
 
 async def tree_organism_parameters(
@@ -130,6 +158,21 @@ def sheet_taxa(
     return taxa
 
 
+async def _one_definition(
+    site_id: str, search_name: str, listed_under: str, sem: asyncio.Semaphore
+) -> tuple[str, WDKSearch | None]:
+    async with sem:
+        try:
+            return search_name, await read_search_definition(
+                site_id, listed_under, search_name
+            )
+        except (VEuPathDBError, OSError) as exc:
+            logger.warning(
+                "organism tree unreadable", search_name=search_name, error=str(exc)
+            )
+            return search_name, None
+
+
 async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> SiteTaxa:
     """The organisms under each entry of the organism tree of every marked search.
 
@@ -140,17 +183,19 @@ async def organism_taxa(site_id: str, organism_params: Mapping[str, str]) -> Sit
     definitions: dict[str, WDKSearch] = {}
     listed = await search_record_types(site_id, organism_params)
     unread = set(organism_params) - set(listed)
-    for search_name, listed_under in sorted(listed.items()):
-        try:
-            definitions[search_name] = await read_search_definition(
-                site_id, listed_under, search_name
+    if listed:
+        sem = asyncio.Semaphore(_ORG_CONCURRENCY)
+        results = await asyncio.gather(
+            *(
+                _one_definition(site_id, name, under, sem)
+                for name, under in sorted(listed.items())
             )
-        except (VEuPathDBError, OSError) as exc:
-            logger.warning(
-                "organism tree unreadable", search_name=search_name, error=str(exc)
-            )
-            unread.add(search_name)
-            continue
+        )
+        for search_name, definition in results:
+            if definition is None:
+                unread.add(search_name)
+            else:
+                definitions[search_name] = definition
     taxa = sheet_taxa(definitions, organism_params)
     if not unread:
         return SiteTaxa(under=taxa)

@@ -69,7 +69,7 @@ def _membership_of(
 
 async def search_count(site_id: str, spec: VariantSpec) -> SearchCount:
     """How many genes the search returns, read from its report's count."""
-    answer = await run_variant_search(site_id, spec)
+    answer = await run_variant_search(site_id, spec, attributes=(), num_records=0)
     return SearchCount(
         label=spec.label,
         search_name=spec.search_name,

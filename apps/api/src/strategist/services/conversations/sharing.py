@@ -14,7 +14,7 @@ from assistant_core.conversation.event_stream import (
     latest_event,
     latest_snapshot_boundary,
 )
-from assistant_core.persistence.models import Conversation
+from assistant_core.persistence.models import Conversation, ConversationEvent
 from assistant_core.platform.pydantic_base import CamelModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -258,6 +258,21 @@ async def shared_snapshot(
     return await fetch_snapshot_chunks(conversation.id)
 
 
+async def _analysis_state_chunks(
+    session: AsyncSession, conversation_id: UUID
+) -> list[dict[str, object]]:
+    rows = await session.scalars(
+        select(ConversationEvent.chunk)
+        .where(
+            ConversationEvent.conversation_id == conversation_id,
+            ConversationEvent.task_id.is_(None),
+            ConversationEvent.chunk["type"].astext == "data-eda.analysis-state",
+        )
+        .order_by(ConversationEvent.id.asc())
+    )
+    return list(rows)
+
+
 async def shared_context(
     session: AsyncSession, *, token: str, password: str
 ) -> SharedContext:
@@ -278,7 +293,8 @@ async def shared_context(
         None
         if bound is None
         else newest_study(
-            (await fetch_snapshot_chunks(conversation.id)).chunks, bound.analysis_id
+            await _analysis_state_chunks(session, conversation.id),
+            bound.analysis_id,
         )
     )
     return SharedContext(

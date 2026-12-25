@@ -69,15 +69,17 @@ class ConversationResponse(CamelModel):
 
 
 def _compute_wdk_url(
-    site_id: str, wdk_strategy_id: int | None, payload: StrategyAst | None
+    site_id: str,
+    wdk_strategy_id: int | None,
+    payload: StrategyAst | None,
+    *,
+    root_wdk_step_id: int | None = None,
 ) -> str | None:
     if wdk_strategy_id is None or not site_id:
         return None
-    root = (
-        None
-        if payload is None or payload.wdk_step_ids is None
-        else payload.wdk_step_ids.get(payload.root.id)
-    )
+    root = root_wdk_step_id
+    if root is None and payload is not None and payload.wdk_step_ids is not None:
+        root = payload.wdk_step_ids.get(payload.root.id)
     # A thread on a site this deployment no longer serves still lists.
     try:
         return result_list_url(site_id, wdk_strategy_id, root)
@@ -248,18 +250,34 @@ def build_conversation_summary(
     """Build a list-view ``ConversationResponse`` (steps=[]) from a ``Conversation``."""
     effective_site_id = site_id or conversation.site_id
     payload: StrategyAst | None = None
-    match parse_strategy_ast(strategy.strategy_ast):
-        case StrategyAst() as parsed:
-            payload = parsed
-        case _:
-            pass
-    wdk_url = _compute_wdk_url(effective_site_id, strategy.wdk_strategy_id, payload)
+    if strategy.strategy_ast:
+        match parse_strategy_ast(strategy.strategy_ast):
+            case StrategyAst() as parsed:
+                payload = parsed
+            case _:
+                pass
+    wdk_url = _compute_wdk_url(
+        effective_site_id,
+        strategy.wdk_strategy_id,
+        payload,
+        root_wdk_step_id=strategy.root_wdk_step_id,
+    )
+    description = (
+        strategy.description
+        if strategy.description is not None
+        else extract_strategy_description(payload)
+    )
+    revision = (
+        strategy.strategy_revision
+        if strategy.strategy_revision is not None
+        else strategy_revision(payload)
+    )
 
     return ConversationResponse(
         id=conversation.id,
         name=conversation.name,
         title=conversation.name,
-        description=extract_strategy_description(payload),
+        description=description,
         assistant_id=conversation.assistant_id,
         site_id=effective_site_id,
         record_type=strategy.record_type,
@@ -277,7 +295,7 @@ def build_conversation_summary(
         dismissed_at=conversation.dismissed_at,
         parent_conversation_id=conversation.parent_conversation_id,
         parent_message_id=conversation.parent_message_id,
-        strategy_revision=strategy_revision(payload),
+        strategy_revision=revision,
     )
 
 
