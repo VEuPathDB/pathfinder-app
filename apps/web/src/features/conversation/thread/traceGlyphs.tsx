@@ -71,6 +71,7 @@ const SEARCH_TOOLS = new Set([
 
 const STRATEGY_TOOLS = new Set([
   "combine_drafts",
+  "commit_gene_list",
   "commit_strategy",
   "build_strategy",
   "check_strategy",

@@ -7,6 +7,7 @@ export const TOOL_LABELS: Record<string, string> = {
   combine_drafts: "Combine steps",
   diff_steps: "Compare gene sets",
   commit_strategy: "Save strategy",
+  commit_gene_list: "Save gene list as strategy",
   list_columns: "List columns",
   read_records: "Read records",
   count_search: "Count a search",
@@ -132,6 +133,7 @@ export const TOOL_APPROVAL_PROMPTS: Record<string, string> = {
  */
 const ASKED_BY_THE_API: ReadonlySet<string> = new Set([
   "build_strategy",
+  "commit_gene_list",
   "insert_saved_strategy",
   "delete_step",
   "remember",

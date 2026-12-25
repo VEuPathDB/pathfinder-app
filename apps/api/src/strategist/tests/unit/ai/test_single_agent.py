@@ -70,6 +70,7 @@ _TOOLS = frozenset(
         "combine_drafts",
         "diff_steps",
         "commit_strategy",
+        "commit_gene_list",
         "count_by_column",
         "build_strategy",
         "update_leaf_params",

@@ -122,6 +122,35 @@ def pinned_code_execution_rule(ctx: RunContext[LeadDeps]) -> str | None:
     return code_execution_instructions(ctx.model.model_id)
 
 
+_MAX_PINNED_COLUMNS = 12
+
+
+def pinned_staged_tables(ctx: RunContext[LeadDeps]) -> str | None:
+    """Remind the model which tables were staged previously; containers do not persist."""
+    if not ctx.deps.state.code_execution_enabled:
+        return None
+    tables = ctx.deps.state.domain.staged_tables
+    if not tables:
+        return None
+    lines = [
+        "## Previously staged tables",
+        (
+            "Python sandbox containers reset across turns. Re-stage any table you need "
+            "before running pandas on it:"
+        ),
+    ]
+    for item in tables:
+        cols = ", ".join(item.columns[:_MAX_PINNED_COLUMNS])
+        if len(item.columns) > _MAX_PINNED_COLUMNS:
+            cols = f"{cols} (+{len(item.columns) - _MAX_PINNED_COLUMNS} more)"
+        trunc = " (truncated)" if item.truncated else ""
+        lines.append(
+            f"- `{item.filename}` ({item.row_count:,} rows{trunc}, site={item.site_id}, "
+            f"cols=[{cols}]): {item.rehydrate_hint}"
+        )
+    return "\n".join(lines)
+
+
 def pinned_execution_plan(ctx: RunContext[LeadDeps]) -> str | None:
     plan = ctx.deps.state.domain.active_plan
     if plan is None or not ctx.deps.state.plan_execute:
@@ -167,6 +196,7 @@ def build_single_agent() -> SingleAgent:
         pinned_gene_record_rule,
         pinned_site_catalog_summary,
         pinned_code_execution_rule,
+        pinned_staged_tables,
         pinned_execution_plan,
         pinned_unreadable_strategy,
         pinned_limit_warning,

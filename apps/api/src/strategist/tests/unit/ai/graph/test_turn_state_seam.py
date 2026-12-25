@@ -69,6 +69,7 @@ DOMAIN_FIELDS = {
     "replacements_asked",
     "parked_drafts",
     "active_plan",
+    "staged_tables",
 }
 
 STRATEGY_RESOURCES = {

@@ -218,6 +218,7 @@ _SHARED_PINS = [
     "pinned_gene_record_rule",
     "pinned_site_catalog_summary",
     "pinned_code_execution_rule",
+    "pinned_staged_tables",
     "pinned_execution_plan",
     "pinned_unreadable_strategy",
     "pinned_limit_warning",

@@ -12,6 +12,7 @@ from assistant_core.graph.turn_state import (
     UserQuestionAnswer,
 )
 from assistant_core.memory.store import StoredMemory
+from assistant_core.platform.pydantic_base import CamelModel
 from assistant_core.platform.types import ModelProvider
 from pydantic import (
     AfterValidator,
@@ -42,6 +43,23 @@ from strategist.domain.strategy.draft_checkpoint import SerializedDraftWorkspace
 from strategist.domain.strategy.question_options import PickTail, TailRule
 from strategist.domain.strategy.questions import OpenQuestion
 from strategist.domain.strategy.session import StrategyGraph
+
+_MAX_STAGED_TABLE_SPECS = 4
+
+
+class StagedTableSpec(CamelModel):
+    """Cross-turn metadata for a table staged into an ephemeral sandbox container."""
+
+    model_config = ConfigDict(frozen=True)
+
+    filename: str
+    source: str
+    site_id: str
+    columns: list[str] = Field(default_factory=list)
+    row_count: int
+    byte_size: int
+    truncated: bool = False
+    rehydrate_hint: str
 
 
 class StrategyDomainState(BaseModel):
@@ -94,6 +112,8 @@ class StrategyDomainState(BaseModel):
     parked_drafts: SerializedDraftWorkspace | None = None
     # Active checklist for opt-in plan-execute turns.
     active_plan: ExecutionPlan | None = None
+    # Recent sandbox-staged table specs so later turns can re-stage after containers reset.
+    staged_tables: list[StagedTableSpec] = Field(default_factory=list)
 
     def for_another_account(self) -> StrategyDomainState:
         return self.model_copy(
@@ -107,8 +127,15 @@ class StrategyDomainState(BaseModel):
                 "replacements_asked": {},
                 "parked_drafts": None,
                 "active_plan": None,
+                "staged_tables": [],
             }
         )
+
+    def record_staged_table(self, spec: StagedTableSpec) -> None:
+        """Keep the newest staged table specs, deduplicated by filename."""
+        kept = [item for item in self.staged_tables if item.filename != spec.filename]
+        kept.append(spec)
+        self.staged_tables = kept[-_MAX_STAGED_TABLE_SPECS:]
 
     def attach_control_set(self, attached: NamedControlSet) -> None:
         """Attach a saved control set; a set attached before is held once."""

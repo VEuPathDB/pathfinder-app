@@ -81,6 +81,7 @@ from strategist.ai.tools.standalone.draft_tools import (
 from strategist.ai.tools.standalone.enrichment import run_enrichment
 from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene import read_genes
+from strategist.ai.tools.standalone.gene_list_commit import commit_gene_list
 from strategist.ai.tools.standalone.gene_record import offered_where_genes_are_held
 from strategist.ai.tools.standalone.ortholog_mapping import (
     map_orthologs,
@@ -260,6 +261,7 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(combine_drafts, sequential=True),
             Tool(diff_steps),
             Tool(commit_strategy),
+            Tool(commit_gene_list),
             Tool(count_by_column),
             Tool(build_strategy, description=_BUILD_DESCRIPTION),
             Tool(

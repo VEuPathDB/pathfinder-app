@@ -28,6 +28,15 @@ ACTION_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Save",
         ),
     ),
+    "commit_gene_list": ToolDeclaration(
+        effect=ToolEffect.BUILDS,
+        words=ToolWords(
+            verb="Saved",
+            one="a gene list as a strategy",
+            doing="Saving",
+            base="Save",
+        ),
+    ),
     "open_study_analysis": ToolDeclaration(
         effect=ToolEffect.BUILDS,
         words=ToolWords(verb="Opened", one="a study", doing="Opening", base="Open"),

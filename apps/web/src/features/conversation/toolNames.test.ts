@@ -34,6 +34,7 @@ const REGISTERED = [
   "check_strategy",
   "clear_strategy",
   "combine_drafts",
+  "commit_gene_list",
   "commit_strategy",
   "compare_variants_scored",
   "consult_user",

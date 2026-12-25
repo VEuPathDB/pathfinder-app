@@ -14,7 +14,7 @@ from strategist.ai.single.code_execution import (
     MAX_STAGED_TURN_BYTES,
     truncate_head_tail,
 )
-from strategist.ai.tools.standalone import sandbox_staging
+from strategist.ai.tools.standalone import _sandbox_tsv_collect, sandbox_staging
 from strategist.ai.tools.standalone.sandbox_staging import stage_table_for_sandbox
 from strategist.tests._support.run_context import lead_run_context
 
@@ -85,7 +85,7 @@ async def test_staging_uploads_tsv_caches_and_reports_truncation(
     monkeypatch.setattr(sandbox_staging, "is_mock_deployment", lambda: False)
     rows = [(f"G{i}", {"product": f"kinase {'x' * 40}"}) for i in range(5)]
     monkeypatch.setattr(
-        sandbox_staging,
+        _sandbox_tsv_collect,
         "_fetch_page",
         AsyncMock(return_value=_answer(rows, total=5)),
     )
@@ -139,7 +139,7 @@ async def test_staging_refuses_id_only_result_when_columns_omitted(
 ) -> None:
     monkeypatch.setattr(sandbox_staging, "is_mock_deployment", lambda: False)
     monkeypatch.setattr(
-        sandbox_staging,
+        _sandbox_tsv_collect,
         "_fetch_page",
         AsyncMock(return_value=_answer([("DS_1", {}), ("DS_2", {})], total=2)),
     )

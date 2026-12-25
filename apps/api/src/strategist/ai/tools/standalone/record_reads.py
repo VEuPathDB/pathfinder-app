@@ -27,6 +27,7 @@ from veupathdb_mcp.wdk import StepColumn
 from strategist.ai.capabilities.site_reads import read_in_time
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone._draft_staging import stage_draft_for_sandbox
 from strategist.ai.tools.standalone._result_models import MAX_SAMPLE_LIMIT
 from strategist.ai.tools.standalone._result_step import (
     columns_named_or_retried,
@@ -231,6 +232,36 @@ def _table_facts(table: SearchTable) -> list[ReadFact]:
     return [heading, *(_row_fact(table, row) for row in table.rows)]
 
 
+async def _stage_draft_return(
+    ctx: RunContext[LeadDeps],
+    *,
+    draft_handle: str,
+    columns: list[str] | None,
+    to_sandbox: bool,
+    conflicts: tuple[object, ...],
+) -> ToolReturn[
+    StepRows | StepGeneIds | StepMembership | SearchTable | StagedTableResult
+]:
+    if not to_sandbox:
+        msg = "draft_handle requires to_sandbox=True."
+        raise ModelRetry(msg)
+    if any(v is not None and v is not False for v in conflicts):
+        msg = (
+            "Do not mix draft_handle with step, request, ids_only, gene_ids, or limit."
+        )
+        raise ModelRetry(msg)
+    staged = await stage_draft_for_sandbox(
+        ctx, draft_handle=draft_handle, columns=columns or ()
+    )
+    return with_summary(
+        staged,
+        action=f"Staged draft {draft_handle} for Python",
+        result=f"{staged.row_count:,} rows ({staged.byte_size:,} B)",
+        ctx=ctx,
+        status="warn" if staged.truncated else "ok",
+    )
+
+
 async def read_records(
     ctx: RunContext[LeadDeps],
     *,
@@ -241,6 +272,7 @@ async def read_records(
     limit: Annotated[int | None, Field(ge=1, le=MAX_SAMPLE_LIMIT)] = None,
     request: TableRequest | None = None,
     site_id: str | None = None,
+    draft_handle: str | None = None,
     to_sandbox: bool = False,
 ) -> ToolReturn[
     StepRows | StepGeneIds | StepMembership | SearchTable | StagedTableResult
@@ -266,10 +298,20 @@ async def read_records(
         limit: Max sampled IDs when ``ids_only=True``.
         request: Standalone non-gene search table query (``TableRequest``).
         site_id: Optional site ID when reading a standalone ``request`` table.
+        draft_handle: Uncommitted draft handle (e.g. ``'d1'``) to stage into Python
+            (requires ``to_sandbox=True``; omit ``columns`` for zero-WDK IDs).
         to_sandbox: Stage the full table (up to 100 columns, 20 MiB/file, 50 MiB/turn)
             as a TSV file mounted in Python code execution instead of returning inline
             rows. OpenAI and Anthropic only.
     """
+    if draft_handle is not None:
+        return await _stage_draft_return(
+            ctx,
+            draft_handle=draft_handle,
+            columns=columns,
+            to_sandbox=to_sandbox,
+            conflicts=(wdk_step_id, request, ids_only, gene_ids, limit),
+        )
     if to_sandbox:
         if ids_only or gene_ids is not None:
             msg = "Do not combine to_sandbox=True with ids_only or gene_ids."
