@@ -76,3 +76,53 @@ test("as any in a test file is left alone", () => {
     [],
   );
 });
+
+test("a relative cross-feature import breaks rule 1", () => {
+  const violations = checkSource(
+    imports("../eda/api/compute"),
+    "features/saved/SavedList.tsx",
+  );
+  assert.deepEqual(
+    violations.map((v) => v.rule),
+    [1],
+  );
+  assert.match(violations[0].message, /\.\.\/eda\/api\/compute/);
+});
+
+test("a relative same-feature import is allowed", () => {
+  assert.deepEqual(rulesOf(imports("./kind"), "features/strategy/graph/layout.ts"), []);
+});
+
+test("relative imports from lib into features or state break rule 4", () => {
+  assert.deepEqual(
+    rulesOf(
+      imports("../../features/eda/api/compute", "../../state/useSessionStore"),
+      "lib/api/geneSets.ts",
+    ),
+    [4, 4],
+  );
+});
+
+test("relative imports from state into features or app break rule 5", () => {
+  assert.deepEqual(
+    rulesOf(
+      imports("../features/eda/api/compute", "../app/layout"),
+      "state/useSessionStore.ts",
+    ),
+    [5, 5],
+  );
+});
+
+test("a relative import escaping src breaks rule 3 in production but not tests", () => {
+  assert.deepEqual(
+    rulesOf(
+      imports("../../../../packages/spec/audit_words.json"),
+      "features/audit/format.ts",
+    ),
+    [3],
+  );
+  assert.deepEqual(
+    rulesOf(imports("../../../vitest.msw-setup"), "features/audit/format.test.ts"),
+    [],
+  );
+});

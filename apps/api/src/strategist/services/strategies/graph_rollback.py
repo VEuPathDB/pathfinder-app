@@ -1,6 +1,8 @@
 """What a batch writes on a graph beside its steps, and how a refused batch puts
 the graph back."""
 
+from dataclasses import dataclass
+
 from pydantic import BaseModel, ConfigDict, Field
 from veupathdb.domain.strategy import StrategyAst, flatten_tree
 
@@ -95,3 +97,27 @@ def restore_graph(
         sync_state.wdk_step_ids = dict(entry.sync.wdk_step_ids)
         sync_state.replaced_wdk_step_ids = list(entry.sync.replaced_wdk_step_ids)
         sync_state.wdk_push_errors = dict(entry.sync.wdk_push_errors)
+
+
+@dataclass(frozen=True)
+class RollbackPoint:
+    """Deep-copied AST snapshot and graph labels captured before a mutation."""
+
+    old_ast: StrategyAst | None
+    labels: GraphLabels
+
+    def restore(
+        self, graph: StrategyGraph, sync_state: WDKSyncState | None = None
+    ) -> None:
+        restore_graph(graph, self.old_ast, self.labels, sync_state)
+
+
+def capture_rollback(
+    graph: StrategyGraph,
+    sync_state: WDKSyncState | None = None,
+) -> RollbackPoint:
+    """Capture the pre-mutation tree and metadata so failed edits roll back cleanly."""
+    snapshot = graph.to_strategy_ast(sync_state=sync_state)
+    # Deep-copy because apply_operation mutates live nodes in place.
+    old_ast = snapshot.model_copy(deep=True) if snapshot is not None else None
+    return RollbackPoint(old_ast=old_ast, labels=graph_labels(graph, sync_state))

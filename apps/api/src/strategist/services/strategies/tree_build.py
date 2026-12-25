@@ -28,10 +28,7 @@ from strategist.services.strategies.commit_shapes import CommitTarget, Committed
 from strategist.services.strategies.commit_tree import commit_tree
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
-from strategist.services.strategies.graph_rollback import (
-    graph_labels,
-    restore_graph,
-)
+from strategist.services.strategies.graph_rollback import capture_rollback
 from strategist.services.strategies.live_counts import replace_counts_with_wdks
 from strategist.services.strategies.naming import name_the_push
 from strategist.services.strategies.persist import (
@@ -120,10 +117,10 @@ async def build_the_tree(
 
     titles = await step_titles(deps.site_id, flatten_tree(root))
     sync_state = ensure_sync_state(session)
-    before = graph.to_strategy_ast(sync_state=sync_state)
-    old = None if before is None else before.model_copy(deep=True)
-    refuse_an_unwritten_document(root, held=old, vouched=deps.vouched_documents)
-    entry = graph_labels(graph, sync_state)
+    rollback = capture_rollback(graph, sync_state)
+    refuse_an_unwritten_document(
+        root, held=rollback.old_ast, vouched=deps.vouched_documents
+    )
     _replace_graph_contents(
         graph,
         root,
@@ -142,7 +139,7 @@ async def build_the_tree(
             site_id=deps.site_id,
             steps=graph.steps,
             root_id=root.id,
-            old=old,
+            old=rollback.old_ast,
             sync_state=sync_state,
             target=CommitTarget(
                 name=await name_the_push(deps, graph, root.id),
@@ -151,10 +148,10 @@ async def build_the_tree(
             ),
         )
     except PlanDeparturesError, VEuPathDBError, ApplyError:
-        restore_graph(graph, old, entry, sync_state)
+        rollback.restore(graph, sync_state)
         raise
     if committed.not_read:
-        restore_graph(graph, old, entry, sync_state)
+        rollback.restore(graph, sync_state)
     if committed.record_type is not None:
         graph.record_type = committed.record_type
     if committed.put:
@@ -176,7 +173,7 @@ async def build_the_tree(
     if (
         committed.put
         and not committed.failures
-        and answer_revision(after) != answer_revision(before)
+        and answer_revision(after) != answer_revision(rollback.old_ast)
     ):
         await defer_the_gene_set_refresh(deps)
     return outcome

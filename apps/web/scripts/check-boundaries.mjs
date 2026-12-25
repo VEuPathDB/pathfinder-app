@@ -150,6 +150,15 @@ const LAYER_BANS = new Map([
   ["state", { rule: 5, banned: ["@/features/", "@/app/"] }],
 ]);
 
+function normalizeSpecifier(specifier, srcRelPath) {
+  if (!specifier.startsWith(".")) return specifier;
+  const resolved = path.posix.normalize(
+    path.posix.join(path.posix.dirname(srcRelPath), specifier),
+  );
+  if (resolved.startsWith("..")) return specifier;
+  return `@/${resolved}`;
+}
+
 function layerOf(srcRelPath) {
   return srcRelPath.split("/")[0];
 }
@@ -172,8 +181,9 @@ export function checkSource(source, srcRelPath) {
     const allowedCrossTargets = CROSS_FEATURE_EXCEPTIONS.get(selfFeature) ?? new Set();
 
     for (const { specifier, lineNum } of imports) {
-      // Rule 1: cross-feature via @/features/
-      const crossMatch = specifier.match(/^@\/features\/([^/]+)/);
+      const normalized = normalizeSpecifier(specifier, srcRelPath);
+      // Rule 1: cross-feature via @/features/ or relative paths resolved under src/
+      const crossMatch = normalized.match(/^@\/features\/([^/]+)/);
       if (crossMatch) {
         const targetFeature = crossMatch[1];
         if (targetFeature === selfFeature) continue;
@@ -188,7 +198,10 @@ export function checkSource(source, srcRelPath) {
       }
 
       // Rule 3: only allowed import sources (production code only)
-      if (isProduction && !isAllowedFeatureImport(specifier, selfFeature)) {
+      if (
+        isProduction &&
+        (normalized.startsWith(".") || !isAllowedFeatureImport(normalized, selfFeature))
+      ) {
         add(
           3,
           lineNum,
@@ -202,7 +215,8 @@ export function checkSource(source, srcRelPath) {
   const ban = LAYER_BANS.get(layerOf(srcRelPath));
   if (ban) {
     for (const { specifier, lineNum } of imports) {
-      const hit = ban.banned.find((p) => specifier.startsWith(p));
+      const normalized = normalizeSpecifier(specifier, srcRelPath);
+      const hit = ban.banned.find((p) => normalized.startsWith(p));
       if (hit) {
         add(
           ban.rule,

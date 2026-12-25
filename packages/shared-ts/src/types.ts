@@ -388,49 +388,7 @@ export interface ResearchSourcesPayload {
   sources?: ResearchSourceRef[];
 }
 
-export type KnownDataPartKind =
-  | "data-facts"
-  | "data-background-task-started"
-  | "data-task-progress"
-  | "data-task-completed"
-  | "data-control-test-results"
-  | "data-separation-result"
-  | "data-graph-snapshot"
-  | "data-graph-cleared"
-  | "data-draft-snapshot"
-  | "data-variant-comparison"
-  | "data-column-tally"
-  | "data-scored-comparison"
-  | "data-memory-retrieved"
-  | "data-memory-saved"
-  | "data-gene-set"
-  | "data-gene-set-list"
-  | "data-strategy-change"
-  | "data-focused-steps"
-  | "data-user-question-answers"
-  | "data-conversation-title"
-  | "data-scratchpad-updated"
-  | "data-turn-usage"
-  | "data-turn-status"
-  | "data-turn-stopped"
-  | "data-turn-failed"
-  | "data-turn-withdrawn"
-  | "data-reply-links"
-  | "data-follow-ups"
-  | "data-work-lines"
-  | "data-result-line"
-  | "data-code-execution"
-  | "data-execution-plan"
-  | "data-lead-usage"
-  | "data-tool-summary"
-  | "data-tool-approval"
-  | "data-audit-start"
-  | "data-eda.analysis-state"
-  | "data-eda.subset-preview"
-  | "data-eda.viz"
-  | "data-eda.pca"
-  | "data-eda.statistics"
-  | "data-research.sources";
+export type KnownDataPartKind = keyof DataPartPayloadMap;
 
 /**
  * Kinds this app renders, plus whatever another assistant registers. An

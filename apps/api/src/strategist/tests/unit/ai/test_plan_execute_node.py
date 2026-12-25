@@ -271,3 +271,88 @@ def test_with_step_status_advances_next_step_and_instructions_require_batching()
     assert "next_step_id" in instructions
     assert "in the same" in instructions.lower()
     assert "never spend a separate turn" in instructions.lower()
+
+
+async def test_plan_execute_replan_carries_lead_reasoning_effort(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    doubles = install_explore_doubles(monkeypatch)
+    monkeypatch.setattr(_explore_run, "spent_allowance", lambda *_a, **_kw: None)
+    monkeypatch.setattr(
+        plan_execute_node, "get_stream_writer", lambda: doubles.payloads.append
+    )
+    monkeypatch.setattr(
+        explore_node, "get_stream_writer", lambda: doubles.payloads.append
+    )
+
+    async def _fake_draft(
+        _state: Any,
+        _deps: Any,
+        *,
+        planner: Any,
+        executor: Any,
+        meter: Any,
+        diagnostics: Any,
+    ) -> ExecutionPlan:
+        del meter, diagnostics
+        return ExecutionPlan.from_titles(
+            plan_id="plan-replan-capture",
+            goal="Check kinases",
+            titles=["Search kinases"],
+            planner_model=planner.model_id,
+            executor_model=executor.model_id,
+        )
+
+    async def _fake_review(_ctx: Any) -> ReviewVerdict:
+        return ReviewVerdict(
+            action="replan",
+            revised_steps=["Search kinases broadly"],
+            guidance="Relax filter",
+        )
+
+    captured_runs: list[tuple[str | None, str | None]] = []
+    real_stream = plan_execute_node.stream_explore_run
+
+    async def _spy_stream(config: Any, run: Any, writer: Any) -> Any:
+        captured_runs.append(
+            (run.capture.lead_model, run.capture.lead_reasoning_effort)
+        )
+        return await real_stream(config, run, writer)
+
+    async def _done_stream(_m: list[ModelMessage], _i: AgentInfo) -> AsyncIterator[str]:
+        yield "Done."
+
+    def _executor_ctx(agent: Any, **_settings: object) -> LeadModelContext:
+        return LeadModelContext(
+            override=agent.override(
+                model=FunctionModel(
+                    lambda _m, _i: ModelResponse(parts=[TextPart(content="Done.")]),
+                    stream_function=_done_stream,
+                )
+            ),
+            model_id="google:gemini-3.5-flash-lite",
+            reasoning_effort="high",
+        )
+
+    monkeypatch.setattr(plan_execute_node, "draft_execution_plan", _fake_draft)
+    monkeypatch.setattr(plan_execute_node, "needs_sparse_review", lambda *_a: True)
+    monkeypatch.setattr(plan_execute_node, "review_execution_plan", _fake_review)
+    monkeypatch.setattr(plan_execute_node, "stream_explore_run", _spy_stream)
+    monkeypatch.setattr(
+        plan_execute_node, "resolve_explore_model_context", _executor_ctx
+    )
+
+    state = explore_state("Check kinases").model_copy(
+        update={
+            "mode": "build",
+            "plan_execute": True,
+            "plan_execute_provider": "google",
+        }
+    )
+    runtime = Runtime(context=turn_runtime(user_id=state.user_id))
+    await make_plan_execute_node(build_agent=build_single_agent)(state, runtime=runtime)
+
+    assert captured_runs == [
+        ("google:gemini-3.5-flash-lite", "high"),
+        ("google:gemini-3.5-flash-lite", "high"),
+    ]

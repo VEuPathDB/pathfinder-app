@@ -35,9 +35,8 @@ from strategist.services.strategies.commit_tree import commit_tree, drop_the_tre
 from strategist.services.strategies.context import StrategyMutationContext
 from strategist.services.strategies.gene_set_refresh import defer_the_gene_set_refresh
 from strategist.services.strategies.graph_rollback import (
-    GraphLabels,
-    graph_labels,
-    restore_graph,
+    RollbackPoint,
+    capture_rollback,
 )
 from strategist.services.strategies.live_counts import replace_counts_with_wdks
 from strategist.services.strategies.naming import (
@@ -98,9 +97,8 @@ async def apply_and_commit(
 
 def _the_tree_the_batch_leaves(
     graph: StrategyGraph,
-    old_ast: StrategyAst | None,
+    rollback: RollbackPoint,
     sync_state: WDKSyncState,
-    entry_labels: GraphLabels,
 ) -> StrategyAst | None:
     """The tree the applied batch leaves, or a refusal that puts the old one back.
 
@@ -112,7 +110,7 @@ def _the_tree_the_batch_leaves(
     try:
         return graph.to_strategy_ast(sync_state=sync_state)
     except (ValueError, RecursionError) as exc:
-        restore_graph(graph, old_ast, entry_labels, sync_state)
+        rollback.restore(graph, sync_state)
         reason = " ".join(str(exc).split())
         msg = (
             f"the strategy this batch leaves cannot be read back, so the "
@@ -165,11 +163,10 @@ async def _the_tree_without_departures(
     departures: Problems,
     sync_state: WDKSyncState,
     *,
-    rollback: tuple[StrategyAst | None, GraphLabels],
+    rollback: RollbackPoint,
 ) -> _LeftTree:
-    old_ast, entry_labels = rollback
     try:
-        full = _the_tree_the_batch_leaves(graph, old_ast, sync_state, entry_labels)
+        full = _the_tree_the_batch_leaves(graph, rollback, sync_state)
     except ApplyError as unreadable:
         key = RefusalKey(check=Check.THE_TREE_TO_ITS_READ_BACK)
         raise PlanDeparturesError(
@@ -185,7 +182,7 @@ async def _the_tree_without_departures(
                 deps.site_id, graph.steps, offered.root.id
             )
         )
-        restore_graph(graph, old_ast, entry_labels, sync_state)
+        rollback.restore(graph, sync_state)
         raise PlanDeparturesError(classes.plus(problems))
     return _LeftTree(full=full, offered=offered)
 
@@ -214,12 +211,7 @@ async def apply_operations_and_commit(
     )
     entry = entry_state(graph)
     sync_state = ensure_sync_state(deps.strategy_session)
-    snapshot = graph.to_strategy_ast(sync_state=sync_state)
-    # Deep-copy: apply_operation mutates the live nodes in-place, so a shallow
-    # snapshot would alias the post-mutation state and defeat the planner's
-    # change detection.
-    old_ast = snapshot.model_copy(deep=True) if snapshot is not None else None
-    entry_labels = graph_labels(graph, sync_state)
+    rollback = capture_rollback(graph, sync_state)
 
     descriptions: list[str] = []
     dropped_step_ids: list[str] = []
@@ -234,9 +226,9 @@ async def apply_operations_and_commit(
             dropped_step_ids.extend(step_result.dropped_step_ids)
         titles = await step_titles(deps.site_id, graph.steps)
     except Exception:
-        restore_graph(graph, old_ast, entry_labels, sync_state)
+        rollback.restore(graph, sync_state)
         raise
-    renamed = bool(graph.name) and graph.name != entry_labels.name
+    renamed = bool(graph.name) and graph.name != rollback.labels.name
     name_the_steps(graph, titles)
     graph.note_words(deps.step_words)
 
@@ -244,7 +236,7 @@ async def apply_operations_and_commit(
         graph=graph, entry=entry, slot_writes=slot_writes
     )
     new_ast, wdk_ast = await _the_tree_without_departures(
-        deps, graph, departures, sync_state, rollback=(old_ast, entry_labels)
+        deps, graph, departures, sync_state, rollback=rollback
     )
 
     result = ApplyResult(
@@ -258,7 +250,7 @@ async def apply_operations_and_commit(
         committed = await _commit_the_tree(
             deps=deps,
             graph=graph,
-            old_ast=old_ast,
+            old_ast=rollback.old_ast,
             wdk_ast=wdk_ast,
             stated=_stated_by_the_ops(ops),
             renamed=renamed,
@@ -266,11 +258,11 @@ async def apply_operations_and_commit(
     except VEuPathDBError, ApplyError:
         # The push raises for a step VEuPathDB already holds, so the batch is
         # rolled back rather than left ahead of the strategy it edits.
-        restore_graph(graph, old_ast, entry_labels, sync_state)
+        rollback.restore(graph, sync_state)
         raise
 
     if committed is not None and committed.not_read:
-        restore_graph(graph, old_ast, entry_labels, sync_state)
+        rollback.restore(graph, sync_state)
         sync_result = None
     else:
         sync_result = None if committed is None else committed.sync
@@ -279,7 +271,7 @@ async def apply_operations_and_commit(
             graph=graph,
             sync_result=sync_result,
         )
-    if answer_revision(new_ast) != answer_revision(old_ast):
+    if answer_revision(new_ast) != answer_revision(rollback.old_ast):
         await defer_the_gene_set_refresh(deps)
     if renamed:
         await name_the_thread_as_the_graph(deps, graph)

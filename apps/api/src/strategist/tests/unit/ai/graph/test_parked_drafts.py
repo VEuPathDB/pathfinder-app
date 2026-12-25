@@ -10,7 +10,7 @@ from veupathdb.domain.strategy import StrategyStepNode
 from strategist.ai.capabilities.metering import SpendMeter
 from strategist.ai.graph import route_node
 from strategist.ai.graph._explore_turn import explore_state_delta, record_explore_turn
-from strategist.ai.graph.explore_node import restored_drafts
+from strategist.ai.graph._turn_setup import restored_drafts
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import ClickedRow, FollowUpRow, FollowUpRows

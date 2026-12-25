@@ -4,6 +4,8 @@ Steps are keyed by id and refer to each other by id, so one operation changes
 one step.
 """
 
+from typing import assert_never
+
 from veupathdb.domain.strategy import (
     CombineOp,
     DuplicateStepIdError,
@@ -48,56 +50,87 @@ from strategist.domain.strategy.operations.types import (
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.step_words import StepWords
 
+type _AddOp = AddLeafOp | AddCombineOp | AddTransformOp | DuplicateStepOp
+type _StructuralOp = _AddOp | DeleteStepOp | ReplaceSubtreeOp | ReplaceStrategyOp
+type _FieldOp = (
+    UpdateStepParamsOp
+    | UpdateCombineOperatorOp
+    | UpdateStepMetaOp
+    | SetStepFilterOp
+    | UpdateStrategyMetaOp
+    | WireInputOp
+)
+
 
 def apply_operation(graph: StrategyGraph, op: GraphOperation) -> ApplyResult:
-    structural = _try_apply_structural(graph, op)
-    if structural is not None:
-        return structural
-    return _apply_field_update(graph, op)
+    match op:
+        case (
+            AddLeafOp()
+            | AddCombineOp()
+            | AddTransformOp()
+            | DuplicateStepOp()
+            | DeleteStepOp()
+            | ReplaceSubtreeOp()
+            | ReplaceStrategyOp()
+        ):
+            return _apply_structural(graph, op)
+        case (
+            UpdateStepParamsOp()
+            | UpdateCombineOperatorOp()
+            | UpdateStepMetaOp()
+            | SetStepFilterOp()
+            | UpdateStrategyMetaOp()
+            | WireInputOp()
+        ):
+            return _apply_field_update(graph, op)
+        case _:
+            assert_never(op)
 
 
-def _try_apply_structural(
-    graph: StrategyGraph, op: GraphOperation
-) -> ApplyResult | None:
-    add_result = _try_apply_add_op(graph, op)
-    if add_result is not None:
-        return add_result
-    if isinstance(op, DeleteStepOp):
-        return _apply_delete_step(graph, op)
-    if isinstance(op, ReplaceSubtreeOp):
-        return _apply_replace_subtree(graph, op)
-    if isinstance(op, ReplaceStrategyOp):
-        return _apply_replace_strategy(graph, op)
-    return None
+def _apply_structural(graph: StrategyGraph, op: _StructuralOp) -> ApplyResult:
+    match op:
+        case AddLeafOp() | AddCombineOp() | AddTransformOp() | DuplicateStepOp():
+            return _apply_add_op(graph, op)
+        case DeleteStepOp():
+            return _apply_delete_step(graph, op)
+        case ReplaceSubtreeOp():
+            return _apply_replace_subtree(graph, op)
+        case ReplaceStrategyOp():
+            return _apply_replace_strategy(graph, op)
+        case _:
+            assert_never(op)
 
 
-def _try_apply_add_op(graph: StrategyGraph, op: GraphOperation) -> ApplyResult | None:
-    if isinstance(op, AddLeafOp):
-        return _apply_add_leaf(graph, op)
-    if isinstance(op, AddCombineOp):
-        return _apply_add_combine(graph, op)
-    if isinstance(op, AddTransformOp):
-        return _apply_add_transform(graph, op)
-    if isinstance(op, DuplicateStepOp):
-        return _apply_duplicate_step(graph, op)
-    return None
+def _apply_add_op(graph: StrategyGraph, op: _AddOp) -> ApplyResult:
+    match op:
+        case AddLeafOp():
+            return _apply_add_leaf(graph, op)
+        case AddCombineOp():
+            return _apply_add_combine(graph, op)
+        case AddTransformOp():
+            return _apply_add_transform(graph, op)
+        case DuplicateStepOp():
+            return _apply_duplicate_step(graph, op)
+        case _:
+            assert_never(op)
 
 
-def _apply_field_update(graph: StrategyGraph, op: GraphOperation) -> ApplyResult:
-    if isinstance(op, UpdateStepParamsOp):
-        return _apply_update_params(graph, op)
-    if isinstance(op, UpdateCombineOperatorOp):
-        return _apply_update_combine_operator(graph, op)
-    if isinstance(op, UpdateStepMetaOp):
-        return _apply_update_step_meta(graph, op)
-    if isinstance(op, SetStepFilterOp):
-        return _apply_set_step_filter(graph, op)
-    if isinstance(op, UpdateStrategyMetaOp):
-        return _apply_update_strategy_meta(graph, op)
-    if isinstance(op, WireInputOp):
-        return _apply_wire_input(graph, op)
-    msg = f"unsupported operation: {type(op).__name__}"
-    raise ApplyError(msg)
+def _apply_field_update(graph: StrategyGraph, op: _FieldOp) -> ApplyResult:
+    match op:
+        case UpdateStepParamsOp():
+            return _apply_update_params(graph, op)
+        case UpdateCombineOperatorOp():
+            return _apply_update_combine_operator(graph, op)
+        case UpdateStepMetaOp():
+            return _apply_update_step_meta(graph, op)
+        case SetStepFilterOp():
+            return _apply_set_step_filter(graph, op)
+        case UpdateStrategyMetaOp():
+            return _apply_update_strategy_meta(graph, op)
+        case WireInputOp():
+            return _apply_wire_input(graph, op)
+        case _:
+            assert_never(op)
 
 
 def _apply_add_leaf(graph: StrategyGraph, op: AddLeafOp) -> ApplyResult:

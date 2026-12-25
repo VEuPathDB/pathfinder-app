@@ -1,5 +1,5 @@
 import type { FocusedStepBadge, Step } from "@strategist/shared";
-import { create } from "zustand";
+import { createStore } from "./middleware";
 
 interface SelectedStepState {
   conversationId: string | null;
@@ -32,99 +32,102 @@ function emptySelection(): Pick<
   };
 }
 
-export const useSelectedStepStore = create<SelectedStepState>((set) => ({
-  ...emptySelection(),
-  submittedByMessageId: {},
+export const useSelectedStepStore = createStore<SelectedStepState>(
+  "SelectedStepStore",
+  (set) => ({
+    ...emptySelection(),
+    submittedByMessageId: {},
 
-  selectStep: (conversationId, stepId) =>
-    set(
-      stepId === null
-        ? emptySelection()
-        : {
+    selectStep: (conversationId, stepId) =>
+      set(
+        stepId === null
+          ? emptySelection()
+          : {
+              conversationId,
+              stepId,
+              stepIds: [stepId],
+              anchorStepId: stepId,
+            },
+      ),
+
+    toggleStep: (conversationId, stepId) =>
+      set((state) =>
+        state.conversationId === conversationId &&
+        state.stepIds.length === 1 &&
+        state.stepIds[0] === stepId
+          ? emptySelection()
+          : {
+              conversationId,
+              stepId,
+              stepIds: [stepId],
+              anchorStepId: stepId,
+            },
+      ),
+
+    toggleInSelection: (conversationId, stepId) =>
+      set((state) => {
+        if (state.conversationId !== conversationId) {
+          return {
             conversationId,
             stepId,
             stepIds: [stepId],
             anchorStepId: stepId,
-          },
-    ),
-
-  toggleStep: (conversationId, stepId) =>
-    set((state) =>
-      state.conversationId === conversationId &&
-      state.stepIds.length === 1 &&
-      state.stepIds[0] === stepId
-        ? emptySelection()
-        : {
-            conversationId,
-            stepId,
-            stepIds: [stepId],
-            anchorStepId: stepId,
-          },
-    ),
-
-  toggleInSelection: (conversationId, stepId) =>
-    set((state) => {
-      if (state.conversationId !== conversationId) {
+          };
+        }
+        const exists = state.stepIds.includes(stepId);
+        const next = exists
+          ? state.stepIds.filter((id) => id !== stepId)
+          : [...state.stepIds, stepId];
+        if (next.length === 0) return emptySelection();
         return {
           conversationId,
-          stepId,
-          stepIds: [stepId],
+          stepId: next[0] ?? null,
+          stepIds: next,
           anchorStepId: stepId,
         };
-      }
-      const exists = state.stepIds.includes(stepId);
-      const next = exists
-        ? state.stepIds.filter((id) => id !== stepId)
-        : [...state.stepIds, stepId];
-      if (next.length === 0) return emptySelection();
-      return {
-        conversationId,
-        stepId: next[0] ?? null,
-        stepIds: next,
-        anchorStepId: stepId,
-      };
-    }),
+      }),
 
-  selectRange: (conversationId, targetStepId, orderedStepIds, fromStepId) =>
-    set((state) => {
-      const anchor =
-        fromStepId ??
-        (state.conversationId === conversationId ? state.anchorStepId : null);
-      const anchorIndex = anchor === null ? -1 : orderedStepIds.indexOf(anchor);
-      const targetIndex = orderedStepIds.indexOf(targetStepId);
-      if (anchorIndex === -1 || targetIndex === -1 || anchor === null) {
+    selectRange: (conversationId, targetStepId, orderedStepIds, fromStepId) =>
+      set((state) => {
+        const anchor =
+          fromStepId ??
+          (state.conversationId === conversationId ? state.anchorStepId : null);
+        const anchorIndex = anchor === null ? -1 : orderedStepIds.indexOf(anchor);
+        const targetIndex = orderedStepIds.indexOf(targetStepId);
+        if (anchorIndex === -1 || targetIndex === -1 || anchor === null) {
+          return {
+            conversationId,
+            stepId: targetStepId,
+            stepIds: [targetStepId],
+            anchorStepId: targetStepId,
+          };
+        }
+        const start = Math.min(anchorIndex, targetIndex);
+        const end = Math.max(anchorIndex, targetIndex);
+        const range = orderedStepIds.slice(start, end + 1);
         return {
           conversationId,
-          stepId: targetStepId,
-          stepIds: [targetStepId],
-          anchorStepId: targetStepId,
+          stepId: range[0] ?? targetStepId,
+          stepIds: range,
+          anchorStepId: anchor,
         };
-      }
-      const start = Math.min(anchorIndex, targetIndex);
-      const end = Math.max(anchorIndex, targetIndex);
-      const range = orderedStepIds.slice(start, end + 1);
-      return {
-        conversationId,
-        stepId: range[0] ?? targetStepId,
-        stepIds: range,
-        anchorStepId: anchor,
-      };
-    }),
+      }),
 
-  recordSubmitted: (messageId, steps) =>
-    set((state) =>
-      steps.length === 0
-        ? state
-        : {
-            submittedByMessageId: {
-              ...state.submittedByMessageId,
-              [messageId]: [...steps],
+    recordSubmitted: (messageId, steps) =>
+      set((state) =>
+        steps.length === 0
+          ? state
+          : {
+              submittedByMessageId: {
+                ...state.submittedByMessageId,
+                [messageId]: [...steps],
+              },
             },
-          },
-    ),
+      ),
 
-  clearStep: () => set(emptySelection()),
-}));
+    clearStep: () => set(emptySelection()),
+  }),
+);
 
 /** Collect `rootStepId` and every ancestor input step feeding it inside `steps`. */
 export function subtreeStepIds(
