@@ -58,6 +58,7 @@ from strategist.platform.tool_sources import admitted_tool_sources
 from strategist.services.audit.lease_pool import close_audit_lease_engine
 from strategist.services.audit.queue import AUDIT_QUEUE
 from strategist.services.search_waits import runs_on_the_deployment_line
+from strategist.services.wdk_answer_cache import use_wdk_cache_session_factory
 
 AUDIT_SHUTDOWN_SECONDS = 5.0
 BACKGROUND_WORKER_CONCURRENCY = 2
@@ -175,8 +176,9 @@ async def amain() -> None:
     setup_observability(service_name="strategist-worker")
     install_procrastinate_redaction()
     install_catalog_prices()
-    # The index shares this process's pool instead of opening a second one.
+    # The index and build-keyed WDK cache share this process's pool.
     use_embedding_session_factory(async_session_factory)
+    use_wdk_cache_session_factory(async_session_factory)
     install_decisions_transport()
     install_spend_reporters()
     logging.getLogger(__name__).info("Strategist worker starting")

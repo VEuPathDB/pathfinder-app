@@ -1036,6 +1036,37 @@ class AuditVerdict(Base):
     created_at: Mapped[datetime] = _stamp()
 
 
+class WdkAnswerCache(Base):
+    """Build-keyed cache of anonymous WDK answers and derived site summaries."""
+
+    __tablename__ = "wdk_answer_cache"
+    __table_args__ = (
+        Index(
+            "ix_wdk_answer_cache_site_build_accessed",
+            "site_id",
+            "build_number",
+            "last_accessed_at",
+        ),
+    )
+
+    site_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    build_number: Mapped[str] = mapped_column(String(64), primary_key=True)
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload_gz: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    last_accessed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+
 class AuditRunRecord(BaseModel):
     model_config = ConfigDict(frozen=True, from_attributes=True)
 

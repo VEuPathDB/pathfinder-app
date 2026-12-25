@@ -85,6 +85,7 @@ from strategist.platform.site_catalogs import (
 )
 from strategist.services.eda.catalog import preload_study_index
 from strategist.services.search_waits import runs_on_the_deployment_line
+from strategist.services.wdk_answer_cache import use_wdk_cache_session_factory
 from strategist.transport.http.deps import bind_request_log_ids
 from strategist.transport.http.openapi import StrategistAPI
 from strategist.transport.http.routers import (
@@ -226,8 +227,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger.info("Starting Strategist API", version=__version__, env=settings.api_env)
 
     readiness = get_readiness()
-    # The index shares this process's pool instead of opening a second one.
+    # The index and build-keyed WDK cache share this process's pool.
     use_embedding_session_factory(async_session_factory)
+    use_wdk_cache_session_factory(async_session_factory)
 
     try:
         await init_db()
