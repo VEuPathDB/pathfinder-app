@@ -7,6 +7,14 @@ import type { EChartsOption } from "echarts";
 
 import { useChartThemeVersion } from "./chartTheme";
 
+let registryPromise: Promise<{ initChart: (node: HTMLElement) => EChartsType }> | null =
+  null;
+
+function loadEchartsRegistry() {
+  registryPromise ??= import("./echartsRegistry");
+  return registryPromise;
+}
+
 export interface EChartProps {
   option: EChartsOption;
   height: number;
@@ -32,7 +40,7 @@ export function EChart({ option, height, ariaLabel, testId }: EChartProps) {
     let observer: ResizeObserver | null = null;
     let rafId: number | null = null;
 
-    void import("./echartsRegistry").then(({ initChart }) => {
+    void loadEchartsRegistry().then(({ initChart }) => {
       if (cancelled) return;
       const initialized = initChart(node);
       chart = initialized;

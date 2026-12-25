@@ -24,6 +24,7 @@ from strategist.ai.graph import (
     plan_execute_node,
     route_node,
 )
+from strategist.ai.graph._explore_stream import stream_explore_run
 from strategist.ai.graph._plan_execute_planner import PlanDraft, ReviewVerdict
 from strategist.ai.graph.plan_execute_node import make_plan_execute_node
 from strategist.ai.graph.route_node import route_turn_node
@@ -311,13 +312,12 @@ async def test_plan_execute_replan_carries_lead_reasoning_effort(
         )
 
     captured_runs: list[tuple[str | None, str | None]] = []
-    real_stream = plan_execute_node.stream_explore_run
 
     async def _spy_stream(config: Any, run: Any, writer: Any) -> Any:
         captured_runs.append(
             (run.capture.lead_model, run.capture.lead_reasoning_effort)
         )
-        return await real_stream(config, run, writer)
+        return await stream_explore_run(config, run, writer)
 
     async def _done_stream(_m: list[ModelMessage], _i: AgentInfo) -> AsyncIterator[str]:
         yield "Done."

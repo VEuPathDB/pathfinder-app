@@ -2,24 +2,25 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { listAuditFindingsSuspenseQueryOptions } from "@strategist/shared/generated/hooks/useListAuditFindingsSuspense";
 import type { FindingPage } from "@strategist/shared/generated/types/FindingPage";
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace }),
-  useSearchParams: () => new URLSearchParams("origin=target"),
-}));
-vi.mock("@/lib/components/charts/echartsRegistry", () => ({
-  initChart: () => ({
+const { replace, initChart } = vi.hoisted(() => ({
+  replace: vi.fn(),
+  initChart: vi.fn(() => ({
     setOption: vi.fn(),
     resize: vi.fn(),
     dispose: vi.fn(),
     isDisposed: () => false,
-  }),
+  })),
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams("origin=target"),
+}));
+vi.mock("@/lib/components/charts/echartsRegistry", () => ({ initChart }));
 
 import { auditWordsOptions } from "@/lib/api/audits";
 import { createTestWrapper } from "@/lib/query/testing";
@@ -85,5 +86,6 @@ describe("AuditRunPage", () => {
     expect(
       screen.getByRole("button", { name: "Retry what was not read" }),
     ).toBeEnabled();
+    await waitFor(() => expect(initChart).toHaveBeenCalledTimes(2));
   });
 });
