@@ -116,31 +116,18 @@ async def run_enrichment(
     analyses: list[EnrichmentAnalysisType] | None = None,
     organism: str | None = None,
 ) -> dict[str, Any]:
-    """Run the site's GO, pathway and word enrichment on a result.
+    """Run GO, pathway, and word enrichment on a built step (single organism unless named).
 
-    These are the analyses the site offers beside a result's table: each tests
-    which GO terms, metabolic pathways or product description words occur in
-    the result's genes more often than in their organism's genome. Use it to
-    say what a result's genes do. It changes no step; the site keeps each
-    analysis on the step, as one the researcher runs there, and a later call
-    reads a finished one again instead of adding it twice. Durable: the site
-    runs the analyses, which can take minutes, and the turn ends while they
-    run. You are called again with each analysis's best terms by p-value, at
-    most ten, with the result genes and background genes that carry each term,
-    its fold enrichment, odds ratio, p-value and its Benjamini (fdr) and
-    Bonferroni adjusted p-values; ``termsFound`` counts every term under the
-    site's p-value cutoff, and ``genesAnalyzed`` counts the genes it tested.
-    An analysis runs on one organism's genes: a result of several organisms
-    is refused and names them, unless ``organism`` names one, and then only
-    that organism's genes are tested.
+    Durable: runs in the background and returns up to 10 top terms per analysis
+    with fold enrichment, odds ratio, p-value, Benjamini FDR, Bonferroni,
+    ``termsFound``, and ``genesAnalyzed``. Does not modify the strategy; finished
+    analyses on the same step are reused.
 
     Args:
-        wdk_step_id: A built step of this conversation's strategy. Leave it out
-            for the strategy's result.
-        analyses: The analyses to run, from go_process, go_function,
-            go_component, pathway and word. Leave it out for all five.
-        organism: The organism whose genes are tested, only one the researcher
-            names. Leave it out for a result of one organism.
+        wdk_step_id: Built step ID; omit for the strategy's root.
+        analyses: Subset of go_process, go_function, go_component, pathway, word;
+            omit for all five.
+        organism: Organism to test when the step spans multiple organisms.
     """
     del ctx, wdk_step_id, analyses, organism
     msg = "run_enrichment runs on the worker via @durable_agent_tool"

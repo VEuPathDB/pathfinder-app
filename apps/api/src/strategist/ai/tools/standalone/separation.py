@@ -109,33 +109,20 @@ async def separate_controls(
         int, Field(ge=SEPARATION_BUDGET_MIN, le=SEPARATION_BUDGET_MAX)
     ] = SEPARATION_BUDGET,
 ) -> dict[str, Any]:
-    """Find the strategy that tells known positive genes from known negatives.
+    """Find a WDK strategy separating positive controls from negative controls.
 
-    The worker measures candidate searches with real WDK steps against both
-    lists: the conversation's own searches, the ``literature`` queries, the site's GO
-    and pathway enrichment of the positives, their product phrases and the
-    catalog's gene searches. It assembles the AND/OR/MINUS the counts support
-    and reads that tree back from the site. The model estimates nothing.
-
-    ``mode`` "exact" asks for every positive and no negative; "similar" asks
-    for every positive in a result that returns the positives above chance.
-
-    Call this directly: the researcher approves the run on its card, so do
-    not also ask in prose. ``reply`` streams above the card and names the two
-    lists, the mode, the budget and that the run takes about five minutes.
-    Durable: the run happens on the worker, the turn ends, and you are called
-    again with the report. When it carries an ``offer``, write the reply from
-    its counts and adopt it with that task id.
+    Durable and approval-gated (~5 min): call directly without also asking in
+    prose. ``mode`` "exact" keeps all positives and no negatives; "similar"
+    ranks above chance. ``reply`` streams above the card naming lists, mode,
+    budget, and runtime. Adopt a returned ``offer`` by task id.
 
     Args:
-        reply: Your reply, which the researcher reads above the card.
-        positive_controls: Gene ids the strategy should return.
-        negative_controls: Gene ids it should not return.
+        reply: Short reply shown above the approval card.
+        positive_controls: Gene IDs the strategy should return.
+        negative_controls: Gene IDs it should exclude.
         mode: "exact" or "similar".
-        literature: Catalog query words drawn from a paper this turn read,
-            each with the url, DOI or PMID it came from.
-        budget: An estimate of the WDK requests the run may make; one
-            measured search costs about ten.
+        literature: Query words from papers read this turn (with url/DOI/PMID).
+        budget: Approximate WDK request budget (~10 per measured search).
     """
     del ctx, reply, positive_controls, negative_controls, mode, literature, budget
     msg = "separate_controls runs on the worker via @durable_agent_tool"

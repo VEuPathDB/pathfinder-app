@@ -149,6 +149,11 @@ _ALLOWED: tuple[tuple[str, int, str], ...] = (
         1,
         "gzipped EdaVizArtifactPayload row for lazy plot loading",
     ),
+    (
+        f"{_PACKAGE}/services/wdk_answer_cache.py",
+        1,
+        "build-keyed cached WDK answer payload",
+    ),
 )
 
 

@@ -1,20 +1,24 @@
-"""Context-gating and Turn-1 pin tests for the single agent tool surface."""
+"""Static per-site tool surface and runtime prerequisite tests for the single agent."""
 
 from __future__ import annotations
 
 import pytest
-from pydantic_ai import ToolDefinition
+from assistant_core.capabilities.refused_calls import CallRefused
+from pydantic_ai import ModelRetry, ToolDefinition
 from pydantic_ai.toolsets import CombinedToolset
 from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.single.agent import build_single_agent
-from strategist.ai.single.shared_pins import (
-    pinned_conditional_tools,
-    pinned_site_catalog_summary,
+from strategist.ai.single.restores import (
+    NO_EARLIER_REVISION,
+    adopt_separating_strategy,
+    undo_last_change,
 )
-from strategist.ai.single.tools import build_single_toolset
+from strategist.ai.single.shared_pins import pinned_site_catalog_summary
+from strategist.ai.single.tools import build_single_toolset, clear_strategy
 from strategist.ai.tools.standalone import gene_record, orthomcl_expressions
+from strategist.ai.tools.standalone._eda_open import NO_STUDY_OPEN
 from strategist.ai.tools.toolsets import eda
 from strategist.domain.eda_parts import OpenEdaSheet
 from strategist.domain.evidence import NamedControlSet
@@ -112,49 +116,42 @@ async def _offered_names(deps: LeadDeps) -> dict[str, ToolDefinition]:
     return extra
 
 
-async def test_turn1_plasmodb_gates_off_conditional_tools(
+async def test_plasmodb_tool_definitions_stay_identical_across_state_transitions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _patch_site_metadata(monkeypatch, site_id="plasmodb")
-    ctx = lead_run_context(site_id="plasmodb")
+    before_ctx = lead_run_context(site_id="plasmodb")
+    before = await _offered_names(before_ctx.deps)
+    before_names = set(before)
 
-    offered = await _offered_names(ctx.deps)
-    names = set(offered)
+    assert before_names >= _GENE_SITE_TOOLS
+    assert before_names >= _EDA_DISCOVERY_TOOLS
+    assert before_names >= _EDA_OPEN_TOOLS
+    assert before_names >= _POST_STRATEGY_TOOLS
+    assert before_names >= _CONTROL_DEPENDENT_TOOLS
+    assert "adopt_separating_strategy" in before_names
+    assert "write_phyletic_expression" not in before_names
 
-    assert names >= _GENE_SITE_TOOLS
-    assert names >= _EDA_DISCOVERY_TOOLS
-    assert _EDA_OPEN_TOOLS.isdisjoint(names)
-    assert _POST_STRATEGY_TOOLS.isdisjoint(names)
-    assert _CONTROL_DEPENDENT_TOOLS.isdisjoint(names)
-    assert "adopt_separating_strategy" not in names
-    assert "write_phyletic_expression" not in names
-
-
-async def test_state_transitions_unlock_gated_tools(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _patch_site_metadata(monkeypatch, site_id="plasmodb")
     session = StrategySession(site_id="plasmodb")
     graph = StrategyGraph("g1", "g", "plasmodb")
     graph.steps = flatten_tree(StrategyStepNode(id="s1", search_name="GenesByText"))
     graph.recompute_roots()
     session.add_graph(graph)
 
-    ctx = lead_run_context(site_id="plasmodb", strategy_session=session)
-    ctx.deps.state.domain.attach_control_set(
+    after_ctx = lead_run_context(site_id="plasmodb", strategy_session=session)
+    after_ctx.deps.state.domain.attach_control_set(
         NamedControlSet(id=_SET_ID, name="Signal peptides")
     )
-    ctx.deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_study")
+    after_ctx.deps.state.domain.open_eda_sheet = OpenEdaSheet(dataset_id="DS_study")
     offer = recorded_offer()
-    ctx.deps.state.domain.separation_offers[offer.task_id] = offer
+    after_ctx.deps.state.domain.separation_offers[offer.task_id] = offer
 
-    offered = await _offered_names(ctx.deps)
-    names = set(offered)
+    after = await _offered_names(after_ctx.deps)
 
-    assert names >= _POST_STRATEGY_TOOLS
-    assert names >= _CONTROL_DEPENDENT_TOOLS
-    assert names >= _EDA_OPEN_TOOLS
-    assert "adopt_separating_strategy" in names
+    assert set(after) == before_names
+    for name in before_names:
+        assert after[name].parameters_json_schema == before[name].parameters_json_schema
+        assert after[name].description == before[name].description
 
 
 async def test_orthomcl_offers_phyletic_writer_and_hides_gene_and_eda_tools(
@@ -172,7 +169,7 @@ async def test_orthomcl_offers_phyletic_writer_and_hides_gene_and_eda_tools(
     assert _CONTROL_DEPENDENT_TOOLS.isdisjoint(names)
 
 
-async def test_pinned_site_catalog_summary_and_conditional_hints(
+async def test_pinned_site_catalog_summary_lists_records_and_transforms(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _patch_site_metadata(monkeypatch, site_id="plasmodb")
@@ -182,17 +179,22 @@ async def test_pinned_site_catalog_summary_and_conditional_hints(
     assert catalog_text is not None
     assert "transcript (Genes)" in catalog_text
     assert "GenesByOrthologs (transcript -> transcript)" in catalog_text
-    assert pinned_conditional_tools(ctx) is None
 
-    graph = StrategyGraph("g1", "g", "plasmodb")
-    graph.steps = flatten_tree(StrategyStepNode(id="s1", search_name="GenesByText"))
-    ctx.deps.runtime.strategy_session.add_graph(graph)
-    ctx.deps.state.domain.attach_control_set(
-        NamedControlSet(id=_SET_ID, name="Signal peptides")
-    )
-    hints = pinned_conditional_tools(ctx)
-    assert hints is not None
-    assert "undo_last_change" in hints
-    assert "clear_strategy" in hints
-    assert "run_control_tests_on_step" in hints
-    assert "optimize_search_parameters" in hints
+
+async def test_handlers_refuse_missing_prerequisites_with_model_retry() -> None:
+    ctx = lead_run_context(site_id="plasmodb")
+
+    with pytest.raises(ModelRetry, match=r"There is no strategy to clear\."):
+        await clear_strategy(ctx)
+
+    with pytest.raises(CallRefused, match=NO_EARLIER_REVISION):
+        await undo_last_change(ctx)
+
+    with pytest.raises(ModelRetry, match="missing-task"):
+        await adopt_separating_strategy(ctx, "missing-task")
+
+    with pytest.raises(ModelRetry, match=NO_STUDY_OPEN):
+        eda._require_open_study(ctx)
+
+    with pytest.raises(ModelRetry, match=NO_STUDY_OPEN):
+        await eda._pca_study_is_open(ctx)

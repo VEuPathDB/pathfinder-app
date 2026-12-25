@@ -30,7 +30,6 @@ from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
     SINGLE_MODEL,
     SingleAgent,
-    pinned_conditional_tools,
     pinned_gene_record_rule,
     pinned_research_reads,
     pinned_site_catalog_summary,
@@ -167,7 +166,6 @@ def build_single_agent() -> SingleAgent:
         pinned_research_reads,
         pinned_gene_record_rule,
         pinned_site_catalog_summary,
-        pinned_conditional_tools,
         pinned_code_execution_rule,
         pinned_execution_plan,
         pinned_unreadable_strategy,

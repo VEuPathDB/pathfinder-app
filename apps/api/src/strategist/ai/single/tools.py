@@ -7,7 +7,7 @@ from typing import Annotated, Final
 
 from assistant_core.platform.types import JSONObject
 from pydantic import Field, JsonValue
-from pydantic_ai import RunContext, Tool
+from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 from veupathdb_mcp import ToolErrorPayload
@@ -48,8 +48,6 @@ from strategist.ai.single.restores import (
     UNDO_DESCRIPTION,
     adopt_separating_strategy,
     insert_saved_strategy,
-    offered_where_separation_exists,
-    offered_where_strategy_exists,
     undo_last_change,
 )
 from strategist.ai.single.rows import suggest_next_steps
@@ -70,7 +68,6 @@ from strategist.ai.tools.standalone.control_repeats import RepeatedControlTest
 from strategist.ai.tools.standalone.control_sets import (
     build_control_set,
     list_control_sets,
-    offered_where_control_set_attached,
     read_control_set,
     use_control_set,
 )
@@ -107,46 +104,21 @@ from strategist.domain.strategy.revision import strategy_revision
 from strategist.platform.refusals import KeyedRefusalToolset
 
 _BUILD_DESCRIPTION: Final = """\
-Build a strategy from one declarative tree. If you already drafted the tree \
-with probe_search and combine_drafts, call commit_strategy(draft_handle=...) \
-instead of rebuilding it here. Over a strategy that exists build_strategy \
-replaces every step, so the researcher is asked first; to edit or remove one step, \
-use update_leaf_params or delete_step.
-
-The whole strategy is the one root argument: a step node whose combines nest their \
-inputs. INTERSECT(UNION(A, B), C) is
-
-    root={"operator": "INTERSECT",
-          "primaryInput": {"operator": "UNION",
-                           "primaryInput": {"searchName": "A", "parameters": {...}},
-                           "secondaryInput": {"searchName": "B", "parameters": {...}}},
-          "secondaryInput": {"searchName": "C", "parameters": {...}}}
-
-Each parameter value takes the shape its statedSchema gives."""
+Build a strategy from one declarative tree (prefer commit_strategy for drafted trees). \
+Replaces all existing steps after approval; use update_leaf_params/delete_step for \
+single-step edits. Pass ``root`` as nested nodes: \
+``{"operator": "INTERSECT", "primaryInput": {...}, "secondaryInput": {...}}``, \
+each leaf carrying ``searchName`` and ``parameters`` matching ``statedSchema``."""
 
 _NEXT_STEPS_DESCRIPTION: Final = """\
-Optionally store typed next-step action buttons under your reply, replacing \
-prior buttons: one or two changes to this strategy when concrete edits fit, \
-and optional follow-up questions (post-reply generation supplies researcher-voiced \
-follow-ups automatically when omitted). Call this before writing your final \
-reply; do not write reply prose in the same step as this call.
+Store typed next-step buttons under your reply (replacing prior buttons): 1-2 strategy \
+edits when concrete edits fit, plus optional researcher-voiced follow-up questions \
+(max 4 rows total). Call before your final reply; do not mix with reply prose.
 
-A click applies an add_step, replace_step, remove_step or change_value row exactly as \
-stored, before your next turn, and code counts each add_step row joined to the current \
-result, so the researcher sees what a next search does to the count before choosing it. \
-An add_step row names its search, its parameters as get_search_overview names them, and \
-the operator that joins it to the current result. A replace_step, remove_step or \
-change_value row names the step it changes; replace_step names its search and \
-parameters, change_value only the parameters it sets. Code words each change row's exact \
-action beside its label; a label states no count.
-
-A question is phrased in the researcher's own voice as a follow-up prompt they would \
-send next (never an assistant question back to the user). A click sends it to \
-Explore, which answers it and may offer a build.
-
-A file or another site is not a row: the line under a changed result already offers it \
-as a file and on the site. Set offer_finish to add "Finish the rest with your best \
-guesses" after the changes. A reply ends on at most four rows."""
+Each ``add_step``/``replace_step``/``remove_step``/``change_value`` click applies \
+before your next turn (code counts ``add_step`` joins; omit counts from labels). \
+Omit files or other sites. Set ``offer_finish`` to append "Finish the rest with your \
+best guesses"."""
 
 
 async def build_strategy(
@@ -206,6 +178,10 @@ async def delete_step(
 
 
 async def clear_strategy(ctx: RunContext[LeadDeps]) -> ToolReturn[ClearStrategyResult]:
+    graph = ctx.deps.runtime.strategy_session.get_graph(None)
+    if graph is None or not graph.steps:
+        msg = "There is no strategy to clear."
+        raise ModelRetry(msg)
     ask_before_replacing(ctx, WholeWrite.CLEAR)
     return await clear_the_strategy(ctx)
 
@@ -294,7 +270,6 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(
                 clear_strategy,
                 description=CLEAR_DESCRIPTION,
-                prepare=offered_where_strategy_exists,
             ),
             Tool(get_strategy, description=getdoc(strategy_graph.get_strategy)),
             Tool(save_gene_set),
@@ -306,14 +281,14 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(use_control_set, prepare=offered_where_genes_are_held),
             Tool(
                 compare_variants_scored,
-                prepare=offered_where_control_set_attached,
+                prepare=offered_where_genes_are_held,
             ),
             Tool(
                 run_control_tests_on_step,
                 sequential=True,
                 max_retries=3,
                 description=CONTROL_TEST_DESCRIPTION,
-                prepare=offered_where_control_set_attached,
+                prepare=offered_where_genes_are_held,
             ),
             Tool(
                 lookup_phyletic_codes,
@@ -333,14 +308,13 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(
                 undo_last_change,
                 description=UNDO_DESCRIPTION,
-                prepare=offered_where_strategy_exists,
             ),
             Tool(insert_saved_strategy, description=INSERT_SAVED_DESCRIPTION),
             separation_tool(prepare=offered_where_genes_are_held),
             Tool(
                 adopt_separating_strategy,
                 description=ADOPT_DESCRIPTION,
-                prepare=offered_where_separation_exists,
+                prepare=offered_where_genes_are_held,
             ),
             consult_tool(description=CONSULT_DESCRIPTION),
         ],

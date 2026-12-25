@@ -48,10 +48,7 @@ from strategist.services.strategies.sheet_params import catalog_search_definitio
 async def offered_where_orthology_transform_exists(
     ctx: RunContext[LeadDeps], tool_def: ToolDefinition
 ) -> ToolDefinition | None:
-    """Offer ``map_orthologs`` when the conversation has a strategy and the site serves ``GenesByOrthologs``."""
-    graph = ctx.deps.runtime.strategy_session.get_graph(None)
-    if graph is None or not graph.steps:
-        return None
+    """Offer ``map_orthologs`` when the site serves ``GenesByOrthologs``."""
     try:
         transforms = await site_transforms(ctx.deps.site_id)
     except VEuPathDBError:

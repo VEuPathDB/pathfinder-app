@@ -313,6 +313,7 @@ async def _close_the_clients() -> None:
     await close_provider_clients()
     await close_listen_hub()
     await close_lock_engine()
+    use_wdk_cache_session_factory(None)
     await close_db()
 
 

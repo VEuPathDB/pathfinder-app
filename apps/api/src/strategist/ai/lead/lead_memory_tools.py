@@ -116,33 +116,19 @@ async def remember(
     content: dict[str, object],
     tags: list[str] | None = None,
 ) -> ToolReturn[str]:
-    """Save or update one memory for the researcher's future conversations.
+    """Save or update one memory non-blockingly (inline confirmation with Undo).
 
-    Saves immediately without blocking on an approval prompt and shows an inline
-    confirmation with one-click Undo. Use this when the researcher asks you to
-    remember something or states a durable preference or biological fact about
-    their work. Storing a preference is the complete answer when that is all they
-    asked: do not build a strategy just to "validate" a preference.
-
-    ``preference`` entries are keyed by ``name``: when updating an existing
-    preference, reuse its exact ``name`` so it replaces instead of duplicating.
-    ``gene_set_note`` records a note about an existing set and creates no set.
-    For ``strategy``, include ``step_id`` in ``content`` (or save while a step is
-    focused) to attach the structured search/parameter and combine subtree for
-    that step or substrategy.
+    Reuse exact ``name`` to update a ``preference``. For ``strategy``, pass
+    ``{"step_id": "..."}`` (or focus a step) to attach its subtree. Never build
+    a strategy just to validate a preference.
 
     Args:
-        kind: Memory kind: ``preference`` (standing instruction pinned on every
-            turn), ``knowledge`` (durable biology/project fact), ``case``
-            (verified strategy recipe worth keeping), ``strategy``, or
+        kind: ``preference`` (pinned), ``knowledge``, ``case``, ``strategy``, or
             ``gene_set_note``.
-        name: Short, recall-friendly title (e.g. ``Default organism``).
-        summary: One concise sentence shown on the saved chip and in Settings.
-        content: Structured facts, identifiers, or parameter values a later turn
-            can act on directly. Pass ``{"step_id": "<step_id>"}`` with
-            ``kind="strategy"`` to attach that step or substrategy subtree.
-        tags: Retrieval tags such as organism, assay, or stage (max 8). The site
-            ID is recorded separately, so do not repeat it as a tag.
+        name: Short title (e.g. ``Default organism``).
+        summary: One concise sentence for the chip and Settings.
+        content: Structured facts, IDs, or parameters for later turns.
+        tags: Up to 8 retrieval tags (do not repeat the site ID).
     """
     if ctx.deps.runtime.memory_store is None:
         return with_summary(

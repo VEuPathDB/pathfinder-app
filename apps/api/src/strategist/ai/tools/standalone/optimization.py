@@ -300,41 +300,18 @@ async def optimize_search_parameters(
         int, Field(ge=SWEEP_BUDGET_MIN, le=SWEEP_BUDGET_MAX)
     ] = SWEEP_BUDGET,
 ) -> dict[str, Any]:
-    """Try other settings for one built step and score each against the controls.
+    """Sweep tunable settings of one built step and score each against an attached control set.
 
-    This is what a weak control test earns: the step's search is run again
-    under each point of a grid, and every trial is scored by how many known
-    positives it returns and how many known negatives it lets through. The
-    grid comes from the catalog's own metadata for that search, so you never
-    state parameter values here; the step's current values are what every
-    trial holds fixed.
-
-    A search with nothing tunable is refused by name. Call this directly:
-    the researcher approves the run on its card, so never offer a sweep on any
-    other card and never ask in prose. ``reply`` streams above
-    the card and names the parameters, the budget and that the sweep takes
-    about fifteen minutes.
-
-    The controls are the control set attached to this conversation, named
-    by ``control_set_id`` and read whole on the worker. Ids the researcher
-    types are first saved as a control set in Build, which attaches the set.
-
-    Durable: the trials run on the worker, the turn ends while they run, and
-    you are called again with the result (``variants``, ``best``,
-    ``objective``, ``downloads``). Report the winning setting and its score.
+    Durable and approval-gated (~15 min): call directly without also asking in
+    prose. ``reply`` streams above the card naming parameters, budget, and runtime.
+    Returns ``variants``, ``best``, ``objective``, and ``downloads``.
 
     Args:
-        reply: Your reply, which the researcher reads above the card.
-        wdk_step_id: The built step to tune, by its WDK step id. Read it from
-            ``get_strategy(live=True)``.
-        control_set_id: A control set attached to this conversation, by its
-            id. Its ids are read on the worker, so none is copied here.
-        parameters: The parameters to vary, by the name the search gives
-            them (``signalp_version``, never its label). Leave it out to vary
-            every tunable parameter of that step's search. The control-test
-            summary names them.
-        budget: The most trials to run. Each trial is one WDK call, so a
-            larger budget costs proportionally more time.
+        reply: Short reply shown above the approval card.
+        wdk_step_id: Built step ID from ``get_strategy(live=True)``.
+        control_set_id: Attached control set ID (read whole on the worker).
+        parameters: Search parameter names (never labels); omit for all tunable.
+        budget: Max trials (each trial is one WDK call).
     """
     del ctx, reply, wdk_step_id, control_set_id, parameters, budget
     msg = "optimize_search_parameters runs on the worker via @durable_agent_tool"

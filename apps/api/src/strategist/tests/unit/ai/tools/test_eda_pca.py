@@ -22,7 +22,7 @@ from strategist.ai.graph.state import PipelineState
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone import eda_statistics
 from strategist.ai.tools.standalone.eda_compute import EdaVariableSpecIn
-from strategist.ai.tools.toolsets.eda import offered_with_comparison
+from strategist.ai.tools.toolsets.eda import offered_on_study_site
 from strategist.domain.eda_parts import EdaComputeSummary
 from strategist.domain.eda_thread import EdaAnalysisFacts
 from strategist.domain.statistic_facts import StatisticFact, StatisticRowFact
@@ -228,4 +228,4 @@ async def test_a_finished_comparison_unlocks_de_export_on_resume() -> None:
     )
     ctx.deps.state.domain.eda_analysis = state.domain.eda_analysis
     tool_def = ToolDefinition(name="export_de_genes")
-    assert await offered_with_comparison(ctx, tool_def) is tool_def
+    assert await offered_on_study_site(ctx, tool_def) is tool_def

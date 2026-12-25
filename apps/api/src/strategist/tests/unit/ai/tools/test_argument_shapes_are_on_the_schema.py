@@ -116,7 +116,7 @@ def test_groups_that_share_a_label_are_refused_by_the_schema() -> None:
 
     [(where, said)] = _refused(compute, args)
 
-    assert compute.args_validator is None
+    assert compute.args_validator is eda._comparison_study_is_open
     assert where == "group_b_labels"
     assert "18h pbm" in said
     assert "A sample cannot be its own control" in said

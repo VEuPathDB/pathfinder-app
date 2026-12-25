@@ -23,9 +23,9 @@ read before editing.
 - suggest_next_steps offers strategy edits (call check_strategy first). consult_user \
 asks 1-4 multiple-choice questions (mark a recommended default on each) when open intent \
 would change the strategy.
-- Some tools unlock mid-turn after a prerequisite runs: opening a study analysis unlocks \
-filtering, preview, compute, PCA, and combinable step export; building a strategy or \
-controls unlocks their follow-ups. Run the prerequisite first.
+- Run prerequisites before follow-up tools: open a study analysis before filtering, \
+preview, compute, PCA, or step export; build a strategy or attach controls before \
+their follow-ups.
 
 ## How a turn goes
 1. If the requested action or capability is impossible as asked, refuse without building or \

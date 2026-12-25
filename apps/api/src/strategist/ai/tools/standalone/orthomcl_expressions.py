@@ -52,25 +52,17 @@ _PATTERN_ADAPTER: TypeAdapter[PhyleticPattern] = TypeAdapter(PhyleticPattern)
 WRITE_PHYLETIC_DESCRIPTION = f"""\
 Write OrthoMCL's {PHYLETIC_EXPRESSION_PARAM} and count its groups.
 
-Simple use: pass present_in (with optional min_genomes) and/or absent_from \
-using codes from lookup_phyletic_codes or taxonomy names (clade, genus, species, \
-genome; genus/species covers all strains). Omitting min_genomes requires >=1 \
-genome in every taxon listed in present_in; setting min_genomes requires at \
-least that many genomes across present_in pooled.
+Shorthand: ``present_in`` (+ optional ``min_genomes`` pooled; omit for >=1 in each) \
+and/or ``absent_from``, using codes from lookup_phyletic_codes or taxonomy names.
 
-Complex use: pass pattern AST (do not mix with shorthand), max depth 8, max 128 terms:
-- count: {{"kind": "count", "of": SET, "measure": "genomes"|"proteins"|"share", \
-"condition": "at_least"|"at_most"|"exactly"|"more_than"|"fewer_than", "value": N}} \
-or {{"kind": "count", "of": SET, "condition": "absent"}}. Missing genomes count 0.
-- compare: {{"kind": "compare", "left": SET, "right": SET, "reading": \
-"per_genome"|"totals"|"averages", "condition": C, "factor": F=1}} (codes/all_except sets only).
-- combinators: {{"kind": "all_of"|"any_of"|"none_of", "terms": [...]}}.
-- SET: {{"kind": "codes"|"all_except"|"each_species_of"|"each_genome_of", "codes": ["X", ...], \
-"excluding": [...]}} (["ALL"] for all genomes; excluding optional on non-all_except).
+AST (``pattern``, max depth 8/128 terms; do not mix with shorthand):
+- count: {{"kind":"count","of":SET,"measure":"genomes"|"proteins"|"share","condition":"at_least"|"at_most"|"exactly"|"more_than"|"fewer_than","value":N}} or condition="absent".
+- compare: {{"kind":"compare","left":SET,"right":SET,"reading":"per_genome"|"totals"|"averages","condition":C,"factor":1}}.
+- combinators: {{"kind":"all_of"|"any_of"|"none_of","terms":[...]}}.
+- SET: {{"kind":"codes"|"all_except"|"each_species_of"|"each_genome_of","codes":[...],"excluding":[...]}}.
 
-Returns handle, reading, groups, codes, sets (read genome counts from sets). \
-Bind handle verbatim to {PHYLETIC_EXPRESSION_PARAM} of {PHYLETIC_EXPRESSION_SEARCH}. \
-If route="computed", report groups directly without building a step. Narrow if refused for size."""
+Bind returned ``handle`` verbatim to {PHYLETIC_EXPRESSION_PARAM} of \
+{PHYLETIC_EXPRESSION_SEARCH}; if ``route="computed"``, report ``groups`` directly."""
 DescribedPattern = Annotated[
     PhyleticPattern | JSONObject | None,
     WithJsonSchema(

@@ -10,7 +10,6 @@ from assistant_core.platform.pydantic_base import CamelModel
 from pydantic_ai import RunContext
 from pydantic_ai.exceptions import ModelRetry
 from pydantic_ai.messages import ToolReturn
-from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.graph.turn_records import CreatedControlSet
 from strategist.ai.lead.deps import LeadDeps
@@ -188,13 +187,3 @@ async def read_control_set(
         result=f"{len(held.positive_ids)} positive, {len(held.negative_ids)} negative",
         ctx=ctx,
     )
-
-
-async def offered_where_control_set_attached(
-    ctx: RunContext[LeadDeps], tool_def: ToolDefinition
-) -> ToolDefinition | None:
-    """Offer scoring/sweep tools only when a control set is attached."""
-    pending = ctx.deps.state.pending_durable_call
-    if pending is not None and pending.tool_name == tool_def.name:
-        return tool_def
-    return tool_def if ctx.deps.state.domain.control_sets else None

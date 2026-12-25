@@ -7,6 +7,10 @@ from veupathdb.domain.strategy import StrategyStepNode, flatten_tree
 
 from strategist.domain.strategy.session import StrategyGraph
 from strategist.platform.config import get_settings
+from strategist.services.wdk_answer_cache import (
+    clear_wdk_answer_cache,
+    use_wdk_cache_session_factory,
+)
 from strategist.tests._support.declared_record_types import (
     serve_declared_record_types,
 )
@@ -59,6 +63,16 @@ def _catalog_marks(monkeypatch: pytest.MonkeyPatch) -> None:
     serve_record_classes(monkeypatch)
     serve_planned_organisms(monkeypatch)
     serve_declared_record_types(monkeypatch)
+
+
+@pytest.fixture(autouse=True)
+def _reset_wdk_answer_cache() -> Iterator[None]:
+    """Keep the global WDK answer cache unbound across unit tests."""
+    clear_wdk_answer_cache()
+    use_wdk_cache_session_factory(None)
+    yield
+    clear_wdk_answer_cache()
+    use_wdk_cache_session_factory(None)
 
 
 def populate_graph(graph: StrategyGraph, *steps: StrategyStepNode) -> None:

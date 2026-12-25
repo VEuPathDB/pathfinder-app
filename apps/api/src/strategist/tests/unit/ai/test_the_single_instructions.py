@@ -105,9 +105,9 @@ def test_impossible_actions_build_no_strategy() -> None:
 def test_mid_turn_tool_unlocking_is_stated() -> None:
     text = _flat(SINGLE_INSTRUCTIONS)
     facts = [
-        "Some tools unlock mid-turn after a prerequisite runs:",
-        "opening a study analysis unlocks filtering, preview, compute, PCA, and combinable step export;",
-        "building a strategy or controls unlocks their follow-ups. Run the prerequisite first.",
+        "Run prerequisites before follow-up tools:",
+        "open a study analysis before filtering, preview, compute, PCA, or step export;",
+        "build a strategy or attach controls before their follow-ups.",
     ]
 
     assert [fact for fact in facts if fact not in text] == []

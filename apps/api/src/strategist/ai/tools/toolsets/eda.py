@@ -1,11 +1,12 @@
 """The EDA toolset: explore a study in conversation and export a step."""
 
-from pydantic_ai import RunContext, Tool
+from pydantic_ai import ModelRetry, RunContext, Tool
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets.abstract import AbstractToolset
 from pydantic_ai.toolsets.function import FunctionToolset
 
 from strategist.ai.lead.deps import LeadDeps
+from strategist.ai.tools.standalone._eda_open import NO_STUDY_OPEN
 from strategist.ai.tools.standalone.eda_analysis import (
     open_study_analysis,
     preview_study_subset,
@@ -16,7 +17,11 @@ from strategist.ai.tools.standalone.eda_catalog import (
     describe_study,
     search_studies,
 )
-from strategist.ai.tools.standalone.eda_compute import run_study_comparison
+from strategist.ai.tools.standalone.eda_compute import (
+    EdaVariableSpecIn,
+    GroupBLabels,
+    run_study_comparison,
+)
 from strategist.ai.tools.standalone.eda_cut import ask_study_cut
 from strategist.ai.tools.standalone.eda_statistics import run_study_pca
 from strategist.ai.tools.standalone.eda_step import (
@@ -34,35 +39,40 @@ from strategist.services.gene_sets.homes import site_kind
 async def offered_on_study_site(
     ctx: RunContext[LeadDeps], tool_def: ToolDefinition
 ) -> ToolDefinition | None:
-    """Offer study discovery on sites that serve studies (non-OrthoMCL)."""
+    """Offer study tools on sites that serve studies (non-OrthoMCL)."""
     return None if site_kind(ctx.deps.site_id) == "orthomcl" else tool_def
 
 
-async def offered_with_open_study(
-    ctx: RunContext[LeadDeps], tool_def: ToolDefinition
-) -> ToolDefinition | None:
-    """Offer sample filtering, compute, and subset export once a study is open."""
-    pending = ctx.deps.state.pending_durable_call
-    if pending is not None and pending.tool_name == tool_def.name:
-        return tool_def
-    if site_kind(ctx.deps.site_id) == "orthomcl":
-        return None
+def _require_open_study(ctx: RunContext[LeadDeps]) -> None:
+    """Refuse durable study jobs before deferring when no study is open."""
     domain = ctx.deps.state.domain
-    if domain.eda_analysis is not None or domain.open_eda_sheet is not None:
-        return tool_def
-    return None
+    if domain.eda_analysis is None and domain.open_eda_sheet is None:
+        raise ModelRetry(NO_STUDY_OPEN)
 
 
-async def offered_with_comparison(
-    ctx: RunContext[LeadDeps], tool_def: ToolDefinition
-) -> ToolDefinition | None:
-    """Offer DE gene export only once the open analysis holds a comparison."""
-    if site_kind(ctx.deps.site_id) == "orthomcl":
-        return None
-    analysis = ctx.deps.state.domain.eda_analysis
-    if analysis is not None and analysis.compute is not None:
-        return tool_def
-    return None
+async def _comparison_study_is_open(
+    ctx: RunContext[LeadDeps],
+    *,
+    comparator_variable: EdaVariableSpecIn,
+    group_a_labels: list[str],
+    group_b_labels: GroupBLabels,
+    value_variable_id: str | None = None,
+    caption: str = "",
+) -> None:
+    del comparator_variable, group_a_labels, group_b_labels
+    del value_variable_id, caption
+    _require_open_study(ctx)
+
+
+async def _pca_study_is_open(
+    ctx: RunContext[LeadDeps],
+    *,
+    color_by_variable: EdaVariableSpecIn | None = None,
+    value_variable_id: str | None = None,
+    caption: str = "",
+) -> None:
+    del color_by_variable, value_variable_id, caption
+    _require_open_study(ctx)
 
 
 def build_toolset() -> AbstractToolset[LeadDeps]:
@@ -72,32 +82,34 @@ def build_toolset() -> AbstractToolset[LeadDeps]:
             Tool(search_studies, prepare=offered_on_study_site),
             Tool(describe_study, prepare=offered_on_study_site),
             Tool(open_study_analysis, prepare=offered_on_study_site),
-            Tool(read_study_filter_sheet, prepare=offered_with_open_study),
-            Tool(set_study_filters, prepare=offered_with_open_study),
-            Tool(preview_study_subset, prepare=offered_with_open_study),
+            Tool(read_study_filter_sheet, prepare=offered_on_study_site),
+            Tool(set_study_filters, prepare=offered_on_study_site),
+            Tool(preview_study_subset, prepare=offered_on_study_site),
             Tool(
                 run_study_comparison,
                 sequential=True,
                 max_retries=3,
-                prepare=offered_with_open_study,
+                args_validator=_comparison_study_is_open,
+                prepare=offered_on_study_site,
             ),
             Tool(
                 run_study_pca,
                 sequential=True,
                 max_retries=3,
-                prepare=offered_with_open_study,
+                args_validator=_pca_study_is_open,
+                prepare=offered_on_study_site,
             ),
             Tool(
                 export_study_subset,
                 description=EXPORT_SUBSET_DESCRIPTION,
-                prepare=offered_with_open_study,
+                prepare=offered_on_study_site,
             ),
             Tool(
                 export_de_genes,
                 description=EXPORT_DE_DESCRIPTION,
-                prepare=offered_with_comparison,
+                prepare=offered_on_study_site,
             ),
-            Tool(ask_study_cut, prepare=offered_with_open_study),
+            Tool(ask_study_cut, prepare=offered_on_study_site),
         ],
     )
     return StrategyWritesToolset(

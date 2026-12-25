@@ -306,7 +306,9 @@ async def test_map_orthologs_gating_and_modes(
 
     empty_ctx = lead_run_context(site_id="plasmodb")
     monkeypatch.setattr(ortholog_mapping, "site_transforms", _plasmo_transforms)
-    assert await offered_where_orthology_transform_exists(empty_ctx, tool_def) is None
+    assert (
+        await offered_where_orthology_transform_exists(empty_ctx, tool_def) is tool_def
+    )
 
     session = StrategySession(site_id="plasmodb")
     graph = StrategyGraph("g1", "PFal kinases", "plasmodb")
