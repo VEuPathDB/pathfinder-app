@@ -5,7 +5,6 @@ from uuid import UUID, uuid4
 import pytest
 from assistant_core.graph.turn_state import DurableTaskResult
 
-from strategist.ai.graph import route_node
 from strategist.ai.graph.route_node import parked_route, route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import (
@@ -30,14 +29,6 @@ __all__ = ["turn"]
 
 TASK = uuid4()
 MESSAGE = UUID(int=11)
-
-
-@pytest.fixture(autouse=True)
-def _no_flags(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _flags(*_args: object) -> bool:
-        return False
-
-    monkeypatch.setattr(route_node, "read_off_topic", _flags)
 
 
 @pytest.mark.parametrize("mode", ["auto", "explore", "build"])

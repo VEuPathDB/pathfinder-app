@@ -40,7 +40,7 @@ from strategist.ai.graph.turn_node import turn_node
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
-from strategist.ai.single.agent import a_check_may_send_back, build_single_agent
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import LeadModelContext, resolve_explore_model_context
 from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.execution_plan import ExecutionPlan, PlanStepStatus
@@ -156,7 +156,6 @@ def _stream_config(
         meter=ctx.meter,
         diagnostics=ctx.diagnostics,
         phase=PLAN_EXECUTE_PHASE,
-        held=a_check_may_send_back,
         compaction_tokens=compaction_target(resolved.model_id),
         usage_limits=lead_usage_limits(),
         extra_toolsets=[_plan_toolset(ctx.writer)],

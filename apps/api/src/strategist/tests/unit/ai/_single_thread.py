@@ -8,7 +8,7 @@ import pytest
 from assistant_core.spec import turn_input
 from langgraph.checkpoint.memory import InMemorySaver
 
-from strategist.ai.graph import apply_row_node, builder, nodes, route_node
+from strategist.ai.graph import apply_row_node, builder, nodes
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single import model, rows
 from strategist.domain.follow_ups import FollowUpRow
@@ -36,16 +36,10 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> StubAPI:
 def mock_turn(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     doubles = install_explore_doubles(monkeypatch)
 
-    async def _on_topic(*_args: object) -> bool:
-        return False
-
     async def _nothing(*_args: object, **_kwargs: object) -> None:
         return None
 
     monkeypatch.setattr(model, "is_mock_deployment", lambda: True)
-    monkeypatch.setattr(route_node, "read_off_topic", _on_topic)
-    monkeypatch.setattr(route_node, "charge_spend", _nothing)
-    monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)
 
     async def _read(**_seat: object) -> SiteRead:
         return SiteRead()

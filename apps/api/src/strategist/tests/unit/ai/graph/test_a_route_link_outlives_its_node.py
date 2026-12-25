@@ -30,7 +30,7 @@ from veupathdb.wdk import WDKSearchResponse
 from veupathdb_mcp import catalog
 from veupathdb_mcp.catalog import OrganismHolders, ParameterInfo
 
-from strategist.ai.graph import apply_row_node, builder, explore_node, nodes, route_node
+from strategist.ai.graph import apply_row_node, builder, explore_node, nodes
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.ai.graph.turn_records import TurnMarkers
 from strategist.ai.single.model import LeadModelContext
@@ -220,16 +220,10 @@ def read_then_build(monkeypatch: pytest.MonkeyPatch) -> ExploreDoubles:
     doubles = install_explore_doubles(monkeypatch)
     monkeypatch.setattr(explore_node, "resolve_explore_model_context", _model)
 
-    async def _flags(*_args: object) -> bool:
-        return False
-
     async def _nothing(*_args: object, **_kwargs: object) -> None:
         return None
 
-    monkeypatch.setattr(route_node, "read_off_topic", _flags)
-    monkeypatch.setattr(route_node, "charge_spend", _nothing)
     monkeypatch.setattr(nodes, "write_turn_message", _nothing)
-    monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)
     monkeypatch.setattr(
         catalog_discovery,
         "read_parameter_options",

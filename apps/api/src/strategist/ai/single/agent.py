@@ -25,18 +25,14 @@ from strategist.ai.lead.lead_pins import (
 )
 from strategist.ai.lead.linked_pages import pinned_linked_pages
 from strategist.ai.lead.turn_budget import pinned_limit_warning
-from strategist.ai.single.check_strategy import check_before_the_reply
 from strategist.ai.single.code_execution import code_execution_instructions
 from strategist.ai.single.instructions import SINGLE_INSTRUCTIONS
 from strategist.ai.single.shared_pins import (
     EXPLORE_MODEL,
     ExploreAgent,
     explore_may_call,
-    explore_may_send_back,
-    hold_the_redirect_short,
     pinned_conditional_tools,
     pinned_gene_record_rule,
-    pinned_off_topic_redirect,
     pinned_research_reads,
     pinned_site_catalog_summary,
     pinned_unreadable_strategy,
@@ -126,7 +122,7 @@ def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
         return None
     return (
         "Important: draft text you wrote earlier in this turn before a tool "
-        "call or validation retry was withheld and NOT shown to the researcher. "
+        "call was withheld and NOT shown to the researcher. "
         "Write your complete answer again cleanly in this reply, and never "
         "refer to earlier draft text as already shown or above."
     )
@@ -143,10 +139,6 @@ def pinned_execution_plan(ctx: RunContext[LeadDeps]) -> str | None:
     if plan is None or not ctx.deps.state.plan_execute:
         return None
     return format_plan_instructions(plan)
-
-
-def a_check_may_send_back(deps: LeadDeps) -> bool:
-    return explore_may_send_back(deps) or deps.turn_markers.owes_a_check
 
 
 @lru_cache(maxsize=1)
@@ -190,7 +182,6 @@ def build_single_agent() -> ExploreAgent:
         pinned_code_execution_rule,
         pinned_execution_plan,
         pinned_unreadable_strategy,
-        pinned_off_topic_redirect,
         pinned_limit_warning,
         pinned_open_rows,
         pinned_row_outcome,
@@ -198,6 +189,4 @@ def build_single_agent() -> ExploreAgent:
         pinned_unshown_prose_notice,
     ):
         agent.instructions(name=fn.__name__, on_change="append")(fn)
-    agent.output_validator(hold_the_redirect_short)
-    agent.output_validator(check_before_the_reply)
     return agent

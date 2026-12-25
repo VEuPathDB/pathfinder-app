@@ -22,7 +22,6 @@ from strategist.ai.graph import (
     _plan_execute_planner,
     explore_node,
     plan_execute_node,
-    route_node,
 )
 from strategist.ai.graph._explore_stream import stream_explore_run
 from strategist.ai.graph._plan_execute_planner import PlanDraft, ReviewVerdict
@@ -48,15 +47,9 @@ turn = _route_turns.turn
 
 
 async def test_route_turn_node_routes_plan_execute_and_resumes_its_phase(
-    monkeypatch: pytest.MonkeyPatch,
     turn: _route_turns.RouteTurn,
 ) -> None:
     del turn
-
-    async def _no_off_topic(*_args: object) -> bool:
-        return False
-
-    monkeypatch.setattr(route_node, "read_off_topic", _no_off_topic)
 
     default_cmd = await route_turn_node(
         _route_turns.state("auto", "Find kinases"), _route_turns.runtime()

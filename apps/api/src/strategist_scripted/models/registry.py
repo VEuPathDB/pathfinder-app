@@ -32,7 +32,7 @@ _ASKED = Arc()
 
 ARCS: dict[str, Arc] = {
     ECHO: _ASKED,
-    "off-topic": Arc(off_topic=True, single=off_topic_reply),
+    "off-topic": Arc(single=off_topic_reply),
     "explore": _ASKED,
     "explore-no-reading": _ASKED,
     "explore-one-reading": _ASKED,

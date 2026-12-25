@@ -1,4 +1,4 @@
-"""Withdrawn-prose instruction notice and turn-contract retry heading invariants."""
+"""Withdrawn-prose instruction notice invariants."""
 
 from __future__ import annotations
 
@@ -14,13 +14,12 @@ from pydantic_ai.messages import (
 )
 
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.turn_contract import Mismatch, correction_for
 from strategist.ai.single.agent import pinned_unshown_prose_notice
 from strategist.tests._support.run_context import lead_run_context
 
 _EXPECTED_NOTICE = (
     "Important: draft text you wrote earlier in this turn before a tool "
-    "call or validation retry was withheld and NOT shown to the researcher. "
+    "call was withheld and NOT shown to the researcher. "
     "Write your complete answer again cleanly in this reply, and never "
     "refer to earlier draft text as already shown or above."
 )
@@ -97,14 +96,3 @@ def test_pinned_unshown_prose_notice_fires_after_retry_prompt() -> None:
     )
 
     assert pinned_unshown_prose_notice(ctx) == _EXPECTED_NOTICE
-
-
-def test_correction_for_states_draft_reply_was_withheld() -> None:
-    msg = correction_for(
-        [Mismatch(kind="unmet_request", sentence="Missing organism filter.")]
-    )
-    assert msg == (
-        "Your draft reply was withheld and not shown to the researcher because it "
-        "does not match what the turn did. Write your complete reply again:\n\n"
-        "Missing organism filter."
-    )

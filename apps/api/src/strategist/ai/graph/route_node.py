@@ -2,17 +2,9 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 
-from strategist.ai.capabilities.metering import (
-    SpendMeter,
-    charge_spend,
-    spend_charged_on_exit,
-)
-from strategist.ai.graph._lead_capture import turn_with_spend
-from strategist.ai.graph.off_topic import read_off_topic
 from strategist.ai.graph.rebuild import rebuilt_state
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
@@ -75,28 +67,11 @@ async def route_turn_node(
     picked = None if clicked is None else _clicked_row(state, clicked)
     if picked is not None:
         return picked
-    writer = get_stream_writer()
-    meter = SpendMeter()
+    del runtime
     handed = rebuilt_state(state).model_copy(update={"pending_approval": None})
     handed.domain.parked_drafts = None
-
-    async def charge() -> None:
-        await charge_spend(
-            runtime.context.db_session_factory,
-            user_id=state.user_id,
-            spent=meter.spent,
-        )
-
-    async with spend_charged_on_exit(meter.absorb, charge):
-        off_topic = (
-            await read_off_topic(handed, runtime.context)
-            if state.user_prompt
-            else False
-        )
-    handed.turn_markers.off_topic = off_topic
-    totals = turn_with_spend(state, meter, writer)
     destination: Literal["single", "plan_execute"] = (
-        "plan_execute" if state.plan_execute and not off_topic else "single"
+        "plan_execute" if state.plan_execute else "single"
     )
     return Command(
         goto=destination,
@@ -104,8 +79,6 @@ async def route_turn_node(
             "mode": "build",
             "pending_approval": None,
             "domain": handed.domain,
-            "turn_total_tokens": totals.turn_total_tokens,
-            "turn_total_cost_usd": totals.turn_total_cost_usd,
             **({} if clicked is None else {"clicked_row": None}),
         },
     )

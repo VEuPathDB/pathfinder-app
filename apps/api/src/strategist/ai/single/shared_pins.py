@@ -2,17 +2,11 @@ from __future__ import annotations
 
 from typing import Final
 
-from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext
+from pydantic_ai import Agent, DeferredToolRequests, RunContext
 from pydantic_ai.tools import ToolDefinition
 
 from strategist.ai.agents.research_reads import research_reads, research_served
 from strategist.ai.lead.deps import LeadDeps
-from strategist.ai.lead.turn_contract import (
-    Mismatch,
-    correct_once,
-    correction_for,
-    off_topic_essay,
-)
 from strategist.ai.tools.standalone.gene_record import genes_are_held
 from strategist.platform.model_catalog import EXPLORE_MODELS
 from strategist.services.gene_sets.homes import site_kind
@@ -38,13 +32,6 @@ EXPLORE_RESEARCH_READS = (
     "HTML have full text; if ``research_read_paper`` reports ``paywalled``, "
     "``publisher_blocked``, or ``abstract_only``, do not retry the paper with "
     "``research_web_search``; report the access limit and rely only on the abstract shown."
-)
-
-EXPLORE_OFF_TOPIC_REDIRECT = (
-    "## This message is out of scope\n"
-    "Answer in two sentences and call no tool. Say that Strategist researches "
-    "questions about the pathogens on the VEuPathDB sites and builds search "
-    "strategies there, and invite the researcher to ask in those terms."
 )
 
 _SHARED_TOOLS: Final = frozenset(
@@ -76,10 +63,6 @@ def pinned_unreadable_strategy(ctx: RunContext[LeadDeps]) -> str | None:
         f"shown as unreadable and no step of it can be read or built on: "
         f"{unreadable.reason}"
     )
-
-
-def pinned_off_topic_redirect(ctx: RunContext[LeadDeps]) -> str | None:
-    return EXPLORE_OFF_TOPIC_REDIRECT if ctx.deps.state.turn_markers.off_topic else None
 
 
 def pinned_research_reads(ctx: RunContext[LeadDeps]) -> str:
@@ -137,39 +120,14 @@ def pinned_conditional_tools(ctx: RunContext[LeadDeps]) -> str | None:
     return "## Conditional tools\n" + "\n".join(hints)
 
 
-def explore_may_send_back(deps: LeadDeps) -> bool:
-    return deps.turn_markers.off_topic
-
-
-def hold_the_redirect_short(
-    ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
-) -> str | DeferredToolRequests:
-    if not isinstance(output, str):
-        return output
-    sentence = off_topic_essay(output, off_topic=ctx.deps.state.turn_markers.off_topic)
-    found = (
-        []
-        if sentence is None
-        else [Mismatch(kind="off_topic_essay", sentence=sentence)]
-    )
-    mismatches = correct_once(ctx, found)
-    if mismatches:
-        raise ModelRetry(correction_for(mismatches))
-    return output
-
-
 __all__ = [
     "EXPLORE_GENE_RECORD_RULE",
     "EXPLORE_MODEL",
-    "EXPLORE_OFF_TOPIC_REDIRECT",
     "EXPLORE_RESEARCH_READS",
     "ExploreAgent",
     "explore_may_call",
-    "explore_may_send_back",
-    "hold_the_redirect_short",
     "pinned_conditional_tools",
     "pinned_gene_record_rule",
-    "pinned_off_topic_redirect",
     "pinned_research_reads",
     "pinned_site_catalog_summary",
     "pinned_unreadable_strategy",

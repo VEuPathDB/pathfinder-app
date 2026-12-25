@@ -7,7 +7,7 @@ from pydantic_ai.messages import ToolCallPart
 
 from strategist_scripted.models.calls import lead_final
 
-# Two sentences, no code, under the cap the off-topic validator holds.
+# Two sentences, no code, matching the scope redirect instruction.
 OFF_TOPIC_PROSE = (
     "Strategist builds and checks search strategies on the VEuPathDB "
     "sites, and runs EDA and exports on what they return. "

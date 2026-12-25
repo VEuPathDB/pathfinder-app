@@ -126,9 +126,6 @@ class StrategyLinkFact(CamelModel):
         return self.model_copy(update={"url": redact(self.url)})
 
 
-UNCHECKED_PROSE = "Some statements in this reply were not checked against the result."
-
-
 class TurnFacts(CamelModel):
     """Everything a turn shows beside its reply. A comparison on its card,
     ``statistics`` and ``tallies`` alone make no facts part: their cards show
@@ -315,7 +312,6 @@ class TurnFacts(CamelModel):
 
 
 __all__ = [
-    "UNCHECKED_PROSE",
     "ListedFact",
     "SavedSetFact",
     "SourceFact",

@@ -254,23 +254,20 @@ async def test_maybe_offer_post_reply_follow_ups_appends_to_main_agent_strategy_
 
 
 @pytest.mark.parametrize(
-    ("halted", "off_topic", "reply", "offered_ask"),
+    ("halted", "reply", "offered_ask"),
     [
-        (True, False, "Please approve.", False),
-        (False, True, "Redirect prose.", False),
-        (False, False, "   ", False),
-        (False, False, "Done.", True),
+        (True, "Please approve.", False),
+        (False, "   ", False),
+        (False, "Done.", True),
     ],
 )
 async def test_maybe_offer_post_reply_follow_ups_skips_ineligible_turns(
     *,
     halted: bool,
-    off_topic: bool,
     reply: str,
     offered_ask: bool,
 ) -> None:
     ctx = lead_run_context()
-    ctx.deps.state.turn_markers.off_topic = off_topic
     if offered_ask:
         existing = FollowUpRows().replaced_by([_ask_row("r1", "Already offered?")])
         ctx.deps.state.domain.follow_ups = existing

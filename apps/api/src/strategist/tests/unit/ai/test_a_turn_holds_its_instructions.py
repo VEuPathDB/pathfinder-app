@@ -221,7 +221,6 @@ _SHARED_PINS = [
     "pinned_code_execution_rule",
     "pinned_execution_plan",
     "pinned_unreadable_strategy",
-    "pinned_off_topic_redirect",
     "pinned_limit_warning",
 ]
 _PINS: dict[str, list[str]] = {

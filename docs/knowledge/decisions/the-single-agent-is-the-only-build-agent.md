@@ -48,25 +48,15 @@ agent as the message it builds from. An adopted controls offer records the words
 step it writes, a row's count marks a search that read slowly, and a Build turn on a stored
 strategy that does not parse stops at the single node before the agent runs, as the Lead did.
 
-Every Build turn checks the strategy, including one that wrote nothing. A reply on a turn that
-did not call `check_strategy` since its last write is held until the same check runs in code
-(`ai/single/check_strategy.py::check_before_the_reply`); the strategy judge reads the
-researcher's messages against the strategy, or against no step when the site holds none, and
-in the same call reads the held reply and marks each mismatch the reply states plainly, naming
-the unmet part and why it was not built (`reply_states_it`). Only a mismatch against the request
-(`Mismatch.against_the_request`: a missing criterion, a criterion not removed, another scope, a
-value, an operator or a missing search) that the reply does not state
-(`StrategyCheck.unstated_in_reply`) sends the reply back, once per turn through `correct_once`,
-so a turn that only answered a question, or that said what it could not build, ends as it was
-written. A stated mismatch still leaves the strategy unchecked, and the work line of a
-`check_strategy` call that found it keeps its warning: the line says what the strategy lacks and
-the reply says why. The judge marks, for each mismatch, whether the researcher's words it rests
-on ask the strategy to find, drop or change a criterion (`asks_the_strategy_to_hold_it`); a
-message that asks for an answer, a comparison or a file holds the strategy to nothing, so a
-mismatch that rests on one is dropped (`JudgeVerdict.contradictions`).
-An off-topic turn and a parked card are not checked. Both checks record the verdict the memory
-and the stop record read (`TurnMarkers.strategy_checked`) in one place,
-`check_strategy.py::strategy_check`: a strategy with a step and no mismatch is checked.
+`check_strategy` is an explicit tool the single agent calls before answering when
+building or editing a strategy (`ai/single/check_strategy.py::strategy_check`),
+with no hidden post-reply output validator (`check_before_the_reply`) and no
+pre-turn `read_off_topic` Decisions classifier. Scope guidance lives directly in
+`SINGLE_INSTRUCTIONS`, so `route_turn_node` performs pure in-memory routing and
+every reply streams live from the first token. Both the tool's code checks and
+judge write `TurnMarkers.strategy_check_ran` and `TurnMarkers.strategy_checked`
+in `check_strategy.py::strategy_check`: a strategy with a step and no mismatch
+is checked.
 
 # What researchers lose
 

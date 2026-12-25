@@ -160,7 +160,6 @@ async def test_no_strategy_is_judged_against_the_request() -> None:
         ),
         Mismatch(kind="missing_criterion", detail=unbuilt),
     ]
-    assert [m.against_the_request for m in found.mismatches] == [False, True]
 
 
 @pytest.mark.asyncio

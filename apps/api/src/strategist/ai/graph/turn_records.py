@@ -21,7 +21,7 @@ from strategist.domain.last_change import LastChange
 from strategist.domain.membership_facts import MembershipFact
 from strategist.domain.read_facts import ReadFact
 from strategist.domain.record_facts import OrthologFact, SourceFact
-from strategist.domain.refusal import Closing, Problems, RefusalLedger
+from strategist.domain.refusal import Closing, Problems
 from strategist.domain.result_line import TurnFile
 from strategist.domain.strategy.step_words import AddedSearch
 from strategist.domain.strategy.strategy_check import LackingCriteria
@@ -184,17 +184,14 @@ class TurnMarkers(CamelModel):
     message_id: UUID | None = None
     # Each call of the turn outside the reads, by any agent, counts one write.
     writes: int = 0
-    off_topic: bool = False
     # A write this turn made to the strategy.
     edited: bool = False
     strategy_writes: int = 0
     previewed_changes: int = 0
     refusal_book: RefusalBook = Field(default_factory=RefusalBook)
-    answer_ledger: RefusalLedger = Field(default_factory=RefusalLedger)
     # The searches the site refused to run this turn, with what it answered.
     refused_searches: dict[str, str] = Field(default_factory=dict)
     unavailable_criteria: LackingCriteria = Field(default_factory=LackingCriteria)
-    unchecked_reply: bool = False
     # The researcher allowed this turn's reads of their account.
     account_reads_allowed: bool = False
     # The labels of the readings this turn proposed, in the order it proposed them.
@@ -251,10 +248,6 @@ class TurnMarkers(CamelModel):
     def changed_strategy(self) -> bool:
         """Whether this turn wrote to the strategy."""
         return self.edited
-
-    @property
-    def owes_a_check(self) -> bool:
-        return not (self.off_topic or self.strategy_check_ran)
 
     def record_strategy_write(self) -> None:
         self.strategy_writes += 1

@@ -81,8 +81,6 @@ async def test_a_built_step_is_one_line_in_the_sites_words_and_the_agents(
 async def test_a_turn_that_calls_no_tool_shows_no_line(
     doubles: ExploreDoubles,
 ) -> None:
-    state = explore_state("Write a poem [[arc:off-topic]]")
-    state.turn_markers.off_topic = True
-    await run_explore(state)
+    await run_explore(explore_state("Write a poem [[arc:off-topic]]"))
 
     assert _logged(doubles).lines == []

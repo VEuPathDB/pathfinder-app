@@ -244,7 +244,7 @@ async def test_check_strategy_surfaces_draft_flags_and_samples_to_judge() -> Non
         )
     )
 
-    await strategy_check(ctx, [], [], None)
+    await strategy_check(ctx, [], [])
 
     assert "no_op_filter" in judge.prompts[0]
     assert "protein kinase, putative" in judge.prompts[0]

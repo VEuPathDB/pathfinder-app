@@ -6,14 +6,13 @@ from typing import Final, cast
 from assistant_core.errors import ModelDeclinedError
 from assistant_core.graph.tool_summary import with_summary
 from pydantic import BaseModel, ConfigDict, Field
-from pydantic_ai import Agent, DeferredToolRequests, ModelRetry, RunContext, ToolOutput
+from pydantic_ai import Agent, RunContext, ToolOutput
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.messages import ToolReturn
 from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.lead import turn_contract
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.stated_typing import resolved_stated
 from strategist.domain.strategy.build_outcome import built_counts
@@ -49,9 +48,7 @@ tested in drafts and intentionally omitted from the committed strategy due to em
 results is not a mismatch when explained clearly in the reply. A \
 message that asks for an answer, a comparison or a file and not for a change to what the \
 strategy finds states no criterion, so the strategy never contradicts it. When nothing contradicts what they said, set matches_the_request to true and \
-leave mismatches empty. When the assistant's reply is shown, set reply_states_it on a mismatch \
-only if the reply tells the researcher plainly that this part of the request is not in the \
-strategy and why. A reply that says or implies the part was done does not state it.
+leave mismatches empty.
 """
 
 
@@ -70,12 +67,9 @@ class JudgeMismatch(BaseModel):
             "as an answer, a comparison or a file."
         )
     )
-    reply_states_it: bool = False
 
     def as_mismatch(self) -> Mismatch:
-        return Mismatch(
-            kind=self.kind, detail=self.detail, stated_in_reply=self.reply_states_it
-        )
+        return Mismatch(kind=self.kind, detail=self.detail)
 
 
 class JudgeVerdict(BaseModel):
@@ -137,7 +131,6 @@ def _judge_prompt(
     said: Sequence[str],
     unavailable: Sequence[UnavailableCriterion],
     lines: Sequence[str],
-    reply: str | None,
     draft_notes: Sequence[str] = (),
 ) -> str:
     lacking = list(dict.fromkeys(c.criterion for c in unavailable))
@@ -157,7 +150,6 @@ def _judge_prompt(
             if draft_notes
             else []
         ),
-        *([] if reply is None else ["The assistant's reply:\n" + reply]),
     ]
     return "\n\n".join(sections)
 
@@ -185,7 +177,6 @@ async def strategy_check(
     ctx: RunContext[LeadDeps],
     asked_values: Sequence[AskedValue],
     asked_operators: Sequence[CombineOp],
-    reply: str | None,
 ) -> StrategyCheck:
     graph = ctx.deps.strategy_session.get_graph(None)
     counts = built_counts(graph, ctx.deps.strategy_session.sync_state).by_step
@@ -214,7 +205,6 @@ async def strategy_check(
         ctx.deps.state.said_messages(),
         unavailable,
         lines,
-        reply,
         draft_notes=draft_notes,
     )
     found.extend(await _judged(ctx, prompt))
@@ -242,7 +232,7 @@ async def check_strategy(
             exploratory options tested in drafts and intentionally left out).
         asked_operators: Each set operation the researcher asked for.
     """
-    checked = await strategy_check(ctx, asked_values, asked_operators or [], None)
+    checked = await strategy_check(ctx, asked_values, asked_operators or [])
     found = checked.mismatches
     if not checked.strategy:
         return with_summary(
@@ -261,38 +251,6 @@ async def check_strategy(
             status="warn",
         )
     return with_summary(checked, action=_CHECKED, result=checked.result(), ctx=ctx)
-
-
-def _unmet(check: StrategyCheck) -> list[turn_contract.Mismatch]:
-    unmet = check.unstated_in_reply()
-    if not unmet:
-        return []
-    details = "\n".join(f"- {m.detail}" for m in unmet)
-    return [
-        turn_contract.Mismatch(
-            kind="unmet_request",
-            sentence=(
-                "The strategy does not hold what the researcher asked for:\n"
-                f"{details}\nBuild what the site can search, or say plainly why it "
-                "cannot. Then call check_strategy."
-            ),
-        )
-    ]
-
-
-async def check_before_the_reply(
-    ctx: RunContext[LeadDeps], output: str | DeferredToolRequests
-) -> str | DeferredToolRequests:
-    if isinstance(output, DeferredToolRequests) or not (
-        ctx.deps.state.turn_markers.owes_a_check
-    ):
-        return output
-    mismatches = turn_contract.correct_once(
-        ctx, _unmet(await strategy_check(ctx, [], [], output))
-    )
-    if mismatches:
-        raise ModelRetry(turn_contract.correction_for(mismatches))
-    return output
 
 
 def _not_reviewed(reason: str) -> Mismatch:

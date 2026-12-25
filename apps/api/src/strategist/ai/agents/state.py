@@ -16,7 +16,6 @@ from veupathdb_mcp.catalog import ExperimentCard
 
 from strategist.ai.agents.lookup_record import LookupRecord
 from strategist.ai.agents.shown_experiment import ShownExperiment
-from strategist.domain.refusal import RefusalLedger
 from strategist.domain.strategy.computed_groups import HeldComparison
 from strategist.domain.strategy.strategy_check import LackingCriteria
 
@@ -118,7 +117,6 @@ class AgentToolState:
     builder_refusals: dict[str, str] = field(default_factory=dict)
     computed_comparisons: dict[str, HeldComparison] = field(default_factory=dict)
     written_expressions: dict[str, str] = field(default_factory=dict)
-    answer_ledger: RefusalLedger = field(default_factory=RefusalLedger)
     # The workbench gene sets this turn created, in creation order. The list is
     # the Lead's, so a save by any agent of the turn lands in one place.
     created_gene_sets: list[CreatedGeneSet] = field(default_factory=list)

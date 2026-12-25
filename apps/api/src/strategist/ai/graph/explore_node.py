@@ -28,10 +28,9 @@ from strategist.ai.graph._turn_setup import (
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.graph.turn_node import turn_node
-from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.scripted_scope import bind_scripted_scope
 from strategist.ai.lead.turn_budget import lead_usage_limits
-from strategist.ai.single.agent import a_check_may_send_back, build_single_agent
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import resolve_explore_model_context
 from strategist.ai.single.shared_pins import ExploreAgent
 from strategist.domain.modes import SINGLE_PHASE
@@ -52,7 +51,6 @@ class ExploreNode(Protocol):
 class _Seat:
     build_agent: Callable[[], ExploreAgent]
     phase: str
-    held: Callable[[LeadDeps], bool]
 
 
 async def _run_explore_turn(
@@ -105,7 +103,6 @@ async def _run_explore_turn(
                     meter=meter,
                     diagnostics=diagnostics,
                     phase=seat.phase,
-                    held=seat.held,
                     compaction_tokens=compaction_target(model.model_id),
                     usage_limits=lead_usage_limits(),
                 ),
@@ -125,7 +122,6 @@ def make_explore_node(
     seat = _Seat(
         build_agent=build_agent,
         phase=phase,
-        held=a_check_may_send_back,
     )
 
     @turn_node

@@ -172,9 +172,6 @@ max-branches = 10
     "FBT",      # boolean args in test helpers are fine
     "S311",     # deterministic seeds for shuffling is fine
 ]
-"**/src/strategist/ai/prompts/**" = [
-    "E501",  # prompt strings are long by nature
-]
 "**/scripts/**" = [
     "T20",    # scripts use print() for CLI output
     "S101",   # assert in scripts is fine

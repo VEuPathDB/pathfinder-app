@@ -1,5 +1,4 @@
-"""The shape of one arc: whether a message that names it reads as off topic, and
-the script the single agent plays."""
+"""The shape of one arc: the script the single agent plays."""
 
 from __future__ import annotations
 
@@ -15,5 +14,4 @@ SingleScript = Callable[[list[ModelMessage]], ToolCallPart | TextPart]
 
 @dataclass(frozen=True)
 class Arc:
-    off_topic: bool = False
     single: SingleScript = single_echo

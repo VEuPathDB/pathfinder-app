@@ -11,10 +11,7 @@ from pydantic_ai.models.function import AgentInfo
 
 from strategist.ai.graph import explore_node
 from strategist.ai.graph.explore_node import make_explore_node
-from strategist.ai.single.agent import (
-    a_check_may_send_back,
-    build_single_agent,
-)
+from strategist.ai.single.agent import build_single_agent
 from strategist.ai.single.model import LeadModelContext
 from strategist.ai.single.rows import suggest_next_steps
 from strategist.ai.single.shared_pins import ExploreAgent
@@ -76,13 +73,6 @@ async def test_suggest_next_steps_refuses_empty_offer() -> None:
     ctx = lead_run_context()
     with pytest.raises(ModelRetry, match="Offer at least one"):
         await suggest_next_steps(ctx, [], None, offer_finish=False)
-
-
-def test_streaming_is_not_held_for_rows_after_strategy_check() -> None:
-    ctx = lead_run_context()
-    ctx.deps.state.turn_markers.strategy_check_ran = True
-
-    assert a_check_may_send_back(ctx.deps) is False
 
 
 async def test_a_single_turn_can_reply_directly_without_suggest_next_steps(

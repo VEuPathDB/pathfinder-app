@@ -55,7 +55,6 @@ from strategist.platform.running_call import RunningCall
 
 TOOL_REFUSALS_PER_KEY = 3
 TOOL_REFUSALS_PER_TURN = 20
-TURN_REFUSALS_PER_RULE = 1
 
 _NOT_FOUND_STATUS = 404
 _SERVER_ERROR_STATUS = 500
@@ -245,10 +244,6 @@ def refusal_text(charge: Charge) -> str:
         return lines[0]
     numbered = [f"{i}. {line}" for i, line in enumerate(lines, start=1)]
     return "\n".join([f"{len(lines)} problems:", *numbered])
-
-
-def last_answer(ctx: RunContext[Any]) -> bool:
-    return ctx.retry >= ctx.max_retries
 
 
 def _refused_problems(
@@ -445,7 +440,6 @@ __all__ = [
     "LISTS_THE_IDS",
     "TOOL_REFUSALS_PER_KEY",
     "TOOL_REFUSALS_PER_TURN",
-    "TURN_REFUSALS_PER_RULE",
     "CallSpent",
     "CallerSuppliedIds",
     "ChargedArgumentRefusals",
@@ -459,7 +453,6 @@ __all__ = [
     "agent_capabilities",
     "answered",
     "closing_of",
-    "last_answer",
     "problems_of_retry",
     "refusal_retry_message",
     "refusal_text",

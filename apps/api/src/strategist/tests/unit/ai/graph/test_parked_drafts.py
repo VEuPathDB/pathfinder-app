@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
-import pytest
 from veupathdb.domain.strategy import StrategyStepNode
 
 from strategist.ai.capabilities.metering import SpendMeter
-from strategist.ai.graph import route_node
 from strategist.ai.graph._explore_turn import explore_state_delta, record_explore_turn
 from strategist.ai.graph._turn_setup import restored_drafts
 from strategist.ai.graph.route_node import route_turn_node
@@ -113,14 +111,8 @@ def test_account_switch_and_strategy_clear_drop_parked_drafts() -> None:
 
 
 async def test_route_turn_node_keeps_drafts_on_resume_and_drops_on_new_message(
-    monkeypatch: pytest.MonkeyPatch,
     turn: RouteTurn,
 ) -> None:
-    async def _no_flag(*_args: object) -> bool:
-        return False
-
-    monkeypatch.setattr(route_node, "read_off_topic", _no_flag)
-
     saved = serialize_draft_workspace(_drafts_with_d1())
     card = approval(phase=SINGLE_PHASE, tool_name="consult_user")
     resuming = state(

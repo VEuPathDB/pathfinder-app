@@ -36,7 +36,6 @@ class Check(StrEnum):
     EVERY_ENTRY = "every_entry"
     GENE_IDS = "gene_ids"
     IN_PLACE = "in_place"
-    OFF_TOPIC_ESSAY = "off_topic_essay"
     OPEN_VALUE_IN_PROSE = "open_value_in_prose"
     PHYLETIC = "phyletic"
     PROPOSAL_PLAN = "proposal_plan"
@@ -53,7 +52,6 @@ class Check(StrEnum):
     UNBUILT_EDA_CRITERION = "unbuilt_eda_criterion"
     UNFOLLOWED_REACH = "unfollowed_reach"
     UNLISTED_SEARCH = "unlisted_search"
-    UNMET_REQUEST = "unmet_request"
     UNSAVED_CONTROLS = "unsaved_controls"
     VARIANT_PARAMETERS = "variant_parameters"
 

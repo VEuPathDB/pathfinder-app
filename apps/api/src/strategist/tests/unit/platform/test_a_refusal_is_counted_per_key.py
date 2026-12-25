@@ -45,7 +45,6 @@ from strategist.platform.refusals import (
     SpentRefusal,
     agent_capabilities,
     closing_of,
-    last_answer,
     problems_of_retry,
     refusal_text,
 )
@@ -398,13 +397,3 @@ def test_a_spent_note_names_every_spent_key() -> None:
         "Leave it out and report it in your answer."
     )
     assert spent.model_dump(by_alias=True)["note"] == spent.note
-
-
-@pytest.mark.parametrize(
-    ("retry", "expected"), [(0, False), (2, False), (3, True), (4, True)]
-)
-def test_the_last_answer_is_the_one_at_the_ceiling(retry: int, expected: bool) -> None:
-    ctx: RunContext[None] = RunContext(
-        deps=None, model=TestModel(), usage=RunUsage(), retry=retry, max_retries=3
-    )
-    assert last_answer(ctx) is expected

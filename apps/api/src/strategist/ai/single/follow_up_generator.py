@@ -52,6 +52,7 @@ assistant question back to the user (never "Which paper should I build \
 first?").
 - If the reply offered concrete choices, papers, or directions, turn the top \
 1-2 options into direct researcher replies picking them.
+- If the reply redirects an out-of-scope request, return an empty list.
 - Never turn limitation caveats or disclaimers (such as "not guaranteed to be \
 X" or "cannot verify Y") into clickable follow-up prompts unless the reply \
 explicitly offered X or Y as a doable next step.
@@ -200,7 +201,7 @@ async def maybe_offer_post_reply_follow_ups(
     run: FollowUpRun,
 ) -> None:
     """Populate up to 2 researcher-voiced ask rows after the reply finishes."""
-    if run.halted or deps.state.turn_markers.off_topic or not reply.strip():
+    if run.halted or not reply.strip():
         return
     offered_this_turn = deps.state.turn_markers.rows_offered
     if offered_this_turn and any(

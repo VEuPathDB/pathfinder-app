@@ -29,7 +29,6 @@ from strategist.tests._support.explore_turns import (
 from strategist.tests._support.strategy_judge_reply import judge_reply
 from strategist.tests.unit.ai._row_catalog import install_row_catalog
 from strategist.tests.unit.ai._single_turns import empty_strategy
-from strategist.tests.unit.ai.lead._turn_contract_cases import AN_ESSAY, REDIRECT
 from strategist.tests.unit.ai.tools._strategy_edit_stubs import install_stub_api
 from strategist_scripted.models.single_arcs import BUILT_REPLY, SINGLE_BUILD_ARC
 
@@ -178,18 +177,15 @@ async def test_text_before_a_call_in_the_same_response_is_withdrawn(
     assert (_withdrawn(doubles), doubles.replies()) == ([_LOOKUP], [_RENDERED])
 
 
-async def test_an_off_topic_essay_the_check_retries_is_never_streamed(
+async def test_a_direct_reply_without_strategy_check_streams_as_written(
     monkeypatch: pytest.MonkeyPatch, doubles: ExploreDoubles
 ) -> None:
-    _scripted(monkeypatch, [[TextPart(content=AN_ESSAY)], [TextPart(content=REDIRECT)]])
+    _scripted(monkeypatch, [[TextPart(content=_ANSWER)]])
 
-    state = explore_state("Write me a poem.")
-    state.turn_markers.off_topic = True
-    await run_explore(state)
+    await run_explore(explore_state("What do signal peptides mark?"))
 
-    streamed = "".join(d["delta"] for d in doubles.of_type("text-delta"))
-    assert (streamed, _withdrawn(doubles), doubles.replies()) == (
-        REDIRECT,
-        [],
-        [REDIRECT],
-    )
+    assert (
+        len(doubles.of_type("text-delta")) > 1,
+        _withdrawn(doubles),
+        doubles.replies(),
+    ) == (True, [], [_RENDERED])

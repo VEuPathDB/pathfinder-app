@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
@@ -79,7 +79,6 @@ class StreamConfig:
     meter: SpendMeter
     diagnostics: TurnDiagnostics
     phase: str
-    held: Callable[[LeadDeps], bool]
     compaction_tokens: int
     usage_limits: UsageLimits
     extra_toolsets: Sequence[AbstractToolset[LeadDeps]] = ()
@@ -224,9 +223,7 @@ async def stream_explore_run(
         show_facts=partial(preview_the_facts, writer, deps, run.capture),
         name="explore-reply",
     )
-    gate = ExploreReplyGate(
-        reply=reply, accepted=run.answered, held=partial(config.held, deps)
-    )
+    gate = ExploreReplyGate(reply=reply, accepted=run.answered)
     emitter = PhaseStreamEmitter(
         message_id=str(uuid4()),
         deferred_hints=list(turn.hints),

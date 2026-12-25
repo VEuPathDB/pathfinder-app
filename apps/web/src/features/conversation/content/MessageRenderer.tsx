@@ -72,7 +72,7 @@ function ReplyText() {
   return (
     <VouchedLinks value={vouched}>
       <MarkdownTextPrimitive
-        smooth={{ minCommitMs: 50 }}
+        smooth={{ minCommitMs: 16 }}
         remarkPlugins={markdownRemarkPlugins}
         components={replyMarkdownComponents}
         className="prose prose-sm sm:text-[0.9375rem] max-w-none leading-7 break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"

@@ -1,7 +1,7 @@
 AI & Models
 ===========
 
-Per-provider settings, pricing, and prompt loading. This is
+Per-provider settings, pricing, and model resolution. This is
 what decides which LLM each role runs on and what a run costs; the model
 catalog and the tier presets that back it are in :doc:`platform`.
 
@@ -12,7 +12,6 @@ Overview
   override, the persisted conversation state, or the role default.
 - **Model Settings** — Per-provider ``ModelSettings`` for pydantic-ai.
 - **Pricing** — Cost per run from token usage.
-- **Prompts** — The prompt files and the loader that reads them.
 
 .. note::
 
@@ -27,16 +26,6 @@ Model Resolution
 override, the persisted conversation state, or the role default.
 
 .. automodule:: strategist.ai.agents._model_resolution
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Prompts
--------
-
-**Purpose:** Read the prompt files the agents share. The text lives in markdown beside the loader.
-
-.. automodule:: strategist.ai.prompts.loader
    :members:
    :undoc-members:
    :show-inheritance:

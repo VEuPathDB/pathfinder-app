@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-25
+
+* **Removed legacy pre-turn off-topic classifier and post-reply reply hold; restored 60fps smooth reveal.**
+  Deleted `ai/graph/off_topic.py`, `ai/lead/message_reader.py`, `ai/prompts/`, `ai/lead/turn_contract.py`, `strategist_scripted/models/reading.py`, `check_before_the_reply`, `hold_the_redirect_short`, and `ExploreReplyGate.held`. Moved the two-sentence scope redirect into `SINGLE_INSTRUCTIONS`, kept the explicit `check_strategy` tool, `ReplyStream`, and `CardHold`, kept `TurnFacts.unchecked` for wire compatibility while removing `UNCHECKED_PROSE`, and updated `MarkdownTextPrimitive` to `smooth={{ minCommitMs: 16 }}` while keeping `useChat` `throttle: 50`.
+
 ## 2026-12-10
 
 * **Decision recorded: single agent with AnswerService draft probing (`one-agent-probes-before-it-builds`).**

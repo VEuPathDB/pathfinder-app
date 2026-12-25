@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: A reply streams, and a draft the run discards is withdrawn
-description: Explore and the single agent stream the model's text through a text part the runtime owns, rendered from the facts written before it; a draft the run discards is closed with a withdrawn mark that every reader skips, and a reply an output check may still send back is not shown until the run accepts it; holding every reply until the run ends and deleting a shown draft were rejected.
+description: The single agent streams the model's text live through a text part the runtime owns, rendered from the facts written before it; a draft the run discards (such as prose before a tool call) is closed with a withdrawn mark that every reader skips; holding replies behind an output validator and deleting a shown draft were rejected.
 tags: [chat, streaming, lead, explore, facts]
 generated: { by: claude-code/opus-5, at: 2026-12-01T00:00:00Z }
 status: stable
@@ -11,20 +11,15 @@ status: stable
 
 A reply is shown while the model writes it (`ai/graph/_reply_stream.py::ReplyStream`).
 
-- **Explore and the single agent** stream the model's own text (`ExploreReplyGate`; the Explore
-  node's runner runs both). A draft closes as the reply when the run's
-  result accepts it; it is withdrawn when a call starts in the same response, when the model
-  starts a new text (a retry), when a step starts or ends, or on an error.
-- **A reply a check may send back is held.** While an output check could still send the
-  reply back, the gate shows none of it, and the accepted reply is written whole after the run.
-  Each agent states when that is: `single/shared_pins.py::explore_may_send_back` while the turn
-  is off topic (`TurnMarkers.off_topic`), and `single/agent.py::a_check_may_send_back` on the
-  single agent while the turn owes a strategy check (`TurnMarkers.owes_a_check`). A reply after
-  that check streams cleanly, and no turn holds streaming waiting for follow-up rows. So a
-  sent-back reply is never shown, not even for the seconds before its withdrawn mark arrives.
-  Whenever earlier draft text in the same turn was withheld before a tool call or validation
-  retry, `pinned_unshown_prose_notice` and `turn_contract.CONTRACT_HEADING` tell the model
-  that text was not shown to the researcher so the final reply stands on its own.
+- **Live streaming.** The single agent streams the model's own text through
+  `ExploreReplyGate` without holding replies for a post-reply output validator.
+  A draft closes as the reply when the run's result accepts it; it is withdrawn
+  when a call starts in the same response, when the model starts a new text (a
+  retry), when a step starts or ends, or on an error. Whenever earlier draft
+  text in the same turn was withheld before a tool call,
+  `pinned_unshown_prose_notice` tells the model that text was not shown to the
+  researcher so the final reply stands on its own. Strategy verification runs
+  explicitly when the agent calls `check_strategy` before answering.
 - **Withdrawn mark.** A discarded draft keeps its rows, and its `text-end` carries
   `providerMetadata.strategist.withdrawn = true` (`domain/withdrawn_text.py`). The reducer and
   the AI SDK copy it onto the text part. The web renders nothing of it and leaves it out of

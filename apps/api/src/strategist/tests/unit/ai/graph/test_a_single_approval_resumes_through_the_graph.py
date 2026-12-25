@@ -25,7 +25,7 @@ from pydantic_ai.models.function import (
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from veupathdb.domain.strategy import CombineOp
 
-from strategist.ai.graph import builder, explore_node, nodes, route_node
+from strategist.ai.graph import builder, explore_node, nodes
 from strategist.ai.graph.state import PipelineState
 from strategist.ai.single.model import LeadModelContext
 from strategist.ai.single.shared_pins import ExploreAgent
@@ -100,19 +100,10 @@ def single_turn(monkeypatch: pytest.MonkeyPatch) -> None:
     install_explore_doubles(monkeypatch)
     monkeypatch.setattr(explore_node, "resolve_explore_model_context", _model)
 
-    async def _flags(*_args: object) -> bool:
-        return False
-
-    async def _charge(*_args: object, **_kwargs: object) -> None:
-        return None
-
     async def _no_message(**_kwargs: object) -> None:
         return None
 
-    monkeypatch.setattr(route_node, "read_off_topic", _flags)
-    monkeypatch.setattr(route_node, "charge_spend", _charge)
     monkeypatch.setattr(nodes, "write_turn_message", _no_message)
-    monkeypatch.setattr(route_node, "get_stream_writer", lambda: lambda _p: None)
 
 
 def _turn(conversation_id: UUID, user_id: UUID, **fields: Any) -> dict[str, Any]:

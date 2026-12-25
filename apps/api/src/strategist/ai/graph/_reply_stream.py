@@ -94,12 +94,11 @@ class ExploreReplyGate:
 
     reply: ReplyStream
     accepted: Callable[[], str | None]
-    held: Callable[[], bool]
 
     def admit(self, chunk: BaseChunk) -> list[BaseChunk]:
         match chunk:
             case TextDeltaChunk(delta=delta):
-                return [] if self.held() else self.reply.grow(delta)
+                return self.reply.grow(delta)
             case TextStartChunk():
                 return self.reply.settle(None)
             case TextEndChunk():

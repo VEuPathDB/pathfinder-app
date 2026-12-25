@@ -8,14 +8,12 @@ from fastapi import APIRouter
 from pydantic_ai.models import Model
 from veupathdb_mcp.catalog import DecisionsTransport
 
-from strategist.ai.graph.state import PipelineState
 from strategist.platform.config import SCRIPTED_PACKAGE
 
 
 @dataclass(frozen=True)
 class ScriptedDeployment:
     model: Callable[[], Model]
-    off_topic: Callable[[PipelineState], bool]
     decisions: DecisionsTransport
     injection_judge: Callable[[], Model]
     auditor: Callable[[], Model]

@@ -30,7 +30,6 @@ from strategist.domain.strategy.session import StrategyGraph
 from strategist.domain.strategy.types import SyncStateProtocol
 from strategist.domain.too_few_controls import too_few_controls_fact
 from strategist.domain.turn_facts import (
-    UNCHECKED_PROSE,
     StepFact,
     StrategyLinkFact,
     TurnFacts,
@@ -184,7 +183,6 @@ def turn_facts(
         if not built or session.sync_state is None
         else session.sync_state.wdk_root_step_id,
         refusal=refusal,
-        unchecked=UNCHECKED_PROSE if markers.unchecked_reply else "",
     )
 
 

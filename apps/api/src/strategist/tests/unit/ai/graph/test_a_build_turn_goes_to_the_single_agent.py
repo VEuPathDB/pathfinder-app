@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from assistant_core.graph.turn_state import DurableTaskResult
-from langgraph.types import Command
 
-from strategist.ai.graph import route_node
 from strategist.ai.graph.route_node import route_turn_node
 from strategist.ai.graph.state import PipelineState, StrategyDomainState
 from strategist.domain.follow_ups import ClickedRow, FollowUpRow, FollowUpRows
@@ -111,28 +108,3 @@ async def test_a_click_over_a_parked_card_answers_the_card_and_applies_no_row(
         {"mode": "build"},
         [],
     )
-
-
-@pytest.fixture
-def reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    asked: list[str] = []
-
-    async def _flags(*_args: object) -> bool:
-        asked.append("flags")
-        return True
-
-    monkeypatch.setattr(route_node, "read_off_topic", _flags)
-    return asked
-
-
-def _off_topic(command: Command[Any]) -> bool:
-    domain: StrategyDomainState = update_of(command)["domain"]
-    return domain.turn_markers.off_topic
-
-
-@pytest.mark.usefixtures("turn")
-@pytest.mark.parametrize("mode", ["build", "explore", "auto"])
-async def test_a_turn_reads_only_the_flags(reads: list[str], mode: str) -> None:
-    command = await route_turn_node(state(mode, "m"), runtime())
-
-    assert (command.goto, reads, _off_topic(command)) == ("single", ["flags"], True)

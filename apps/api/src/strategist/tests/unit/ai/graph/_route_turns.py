@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID, uuid4
@@ -15,8 +14,6 @@ from langgraph.runtime import Runtime
 from pydantic_ai.ui.vercel_ai.request_types import ToolApprovalResponded
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from strategist.ai.capabilities.metering import ModelSpend
-from strategist.ai.graph import route_node
 from strategist.ai.graph.runtime import Context
 from strategist.ai.graph.state import PipelineState
 from strategist.tests._support.explore_turns import chunks_of
@@ -26,27 +23,14 @@ from strategist.tests._support.run_context import turn_runtime
 @dataclass
 class RouteTurn:
     payloads: list[object] = field(default_factory=list)
-    charged: list[tuple[UUID, list[ModelSpend]]] = field(default_factory=list)
 
     def chunks(self) -> list[dict[str, Any]]:
         return chunks_of(self.payloads)
 
 
 @pytest.fixture
-def turn(monkeypatch: pytest.MonkeyPatch) -> RouteTurn:
-    recorded = RouteTurn()
-
-    async def _charge(
-        session_factory: object, *, user_id: UUID, spent: Sequence[ModelSpend]
-    ) -> None:
-        del session_factory
-        recorded.charged.append((user_id, list(spent)))
-
-    monkeypatch.setattr(route_node, "charge_spend", _charge)
-    monkeypatch.setattr(
-        route_node, "get_stream_writer", lambda: recorded.payloads.append
-    )
-    return recorded
+def turn() -> RouteTurn:
+    return RouteTurn()
 
 
 def state(mode: str = "auto", user_prompt: str = "", **fields: Any) -> PipelineState:

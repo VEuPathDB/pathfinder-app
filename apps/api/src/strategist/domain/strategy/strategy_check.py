@@ -79,18 +79,6 @@ class AskedValue(CamelModel):
     )
 
 
-_AGAINST_THE_REQUEST: frozenset[MismatchKind] = frozenset(
-    {
-        "missing_criterion",
-        "criterion_not_removed",
-        "other_scope",
-        "value",
-        "operator",
-        "missing_search",
-    }
-)
-
-
 _SAID: dict[MismatchKind, str] = {
     "no_strategy": "no strategy is built",
     "detached": "a step is outside the strategy",
@@ -113,22 +101,11 @@ class Mismatch(CamelModel):
 
     kind: MismatchKind
     detail: str
-    stated_in_reply: bool = Field(default=False, exclude=True)
-
-    @property
-    def against_the_request(self) -> bool:
-        return self.kind in _AGAINST_THE_REQUEST
 
 
 class StrategyCheck(CamelModel):
     mismatches: list[Mismatch]
     strategy: list[str]
-
-    def against_the_request(self) -> list[Mismatch]:
-        return [m for m in self.mismatches if m.against_the_request]
-
-    def unstated_in_reply(self) -> list[Mismatch]:
-        return [m for m in self.against_the_request() if not m.stated_in_reply]
 
     def result(self) -> str:
         """What the check found, in the words of each kind it found."""
