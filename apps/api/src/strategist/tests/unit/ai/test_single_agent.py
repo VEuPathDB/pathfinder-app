@@ -56,6 +56,8 @@ _TOOLS = frozenset(
         "list_columns",
         "read_records",
         "read_genes",
+        "read_genomic_locus",
+        "survey_genomic_tracks",
         "read_experiment",
         "list_gene_sets",
         "ask_to_read_the_account",

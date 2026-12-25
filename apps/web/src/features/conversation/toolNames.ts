@@ -64,6 +64,8 @@ export const TOOL_LABELS: Record<string, string> = {
   list_gene_sets: "List gene sets",
   export_result: "Export a file",
   read_genes: "Read genes",
+  read_genomic_locus: "Read genomic locus",
+  survey_genomic_tracks: "Survey genomic tracks",
   // Durable jobs
   run_control_tests_on_step: "Run control tests",
   optimize_search_parameters: "Optimize parameters",

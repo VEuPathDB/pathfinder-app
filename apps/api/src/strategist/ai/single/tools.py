@@ -83,6 +83,8 @@ from strategist.ai.tools.standalone.export import export_result
 from strategist.ai.tools.standalone.gene import read_genes
 from strategist.ai.tools.standalone.gene_list_commit import commit_gene_list
 from strategist.ai.tools.standalone.gene_record import offered_where_genes_are_held
+from strategist.ai.tools.standalone.genomic_locus import read_genomic_locus
+from strategist.ai.tools.standalone.genomic_tracks import survey_genomic_tracks
 from strategist.ai.tools.standalone.ortholog_mapping import (
     map_orthologs,
     offered_where_orthology_transform_exists,
@@ -248,6 +250,8 @@ def build_single_toolset() -> AbstractToolset[LeadDeps]:
             Tool(list_columns),
             Tool(read_records),
             Tool(read_genes, prepare=offered_where_genes_are_held),
+            Tool(read_genomic_locus, prepare=offered_where_genes_are_held),
+            Tool(survey_genomic_tracks, prepare=offered_where_genes_are_held),
             Tool(list_gene_sets),
             Tool(ask_to_read_the_account, requires_approval=True),
             Tool(read_my_strategies),

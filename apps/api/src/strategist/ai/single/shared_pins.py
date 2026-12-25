@@ -19,7 +19,9 @@ SingleAgent = Agent[LeadDeps, str | DeferredToolRequests]
 SINGLE_MODEL: Final = EXPLORE_MODELS["openai"]["default"]
 
 SINGLE_GENE_RECORD_RULE = (
-    "## Gene records\nRead genes with ``read_genes`` before you describe them."
+    "## Gene records\nRead genes with ``read_genes`` before you describe them. "
+    "Use ``read_genomic_locus`` for exon/intron models, sequence, coverage, or splice "
+    "junctions, and ``survey_genomic_tracks`` to rank an organism's coverage tracks."
 )
 
 SINGLE_RESEARCH_READS = (

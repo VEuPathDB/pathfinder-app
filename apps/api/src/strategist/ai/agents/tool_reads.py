@@ -84,6 +84,24 @@ READ_TOOLS: Final[dict[str, ToolDeclaration]] = {
             base="Read",
         ),
     ),
+    "read_genomic_locus": ToolDeclaration(
+        effect=ToolEffect.READS,
+        words=ToolWords(
+            verb="Read",
+            one="a genomic locus",
+            doing="Reading",
+            base="Read",
+        ),
+    ),
+    "survey_genomic_tracks": ToolDeclaration(
+        effect=ToolEffect.READS,
+        words=ToolWords(
+            verb="Surveyed",
+            one="genomic tracks",
+            doing="Surveying",
+            base="Survey",
+        ),
+    ),
     "list_columns": ToolDeclaration(
         effect=ToolEffect.READS,
         reference=True,

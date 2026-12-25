@@ -67,6 +67,7 @@ const SEARCH_TOOLS = new Set([
   "read_experiment",
   "count_search",
   "genes_in_search",
+  "survey_genomic_tracks",
 ]);
 
 const STRATEGY_TOOLS = new Set([
@@ -119,6 +120,7 @@ const ANALYSIS_TOOLS = new Set([
   "ask_study_cut",
   "read_study_statistics",
   "run_study_pca",
+  "read_genomic_locus",
 ]);
 
 type WorkCategory = "search" | "strategy" | "literature" | "analysis" | "data";
