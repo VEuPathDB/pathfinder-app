@@ -35,11 +35,21 @@ import { useStrategyStepSelection } from "./rail/useStrategyStepSelection";
 import { ChatHelpersProvider } from "./runtime/chatHelpersContext";
 import { useChatRuntime } from "./runtime/useChatRuntime";
 
-const GeneResultsTab = dynamic(() =>
-  import("./results/GeneResultsTab").then((module) => module.GeneResultsTab),
+function TabLoading() {
+  return (
+    <div className="flex flex-1 items-center justify-center bg-card">
+      <Spinner className="size-5" />
+    </div>
+  );
+}
+
+const GeneResultsTab = dynamic(
+  () => import("./results/GeneResultsTab").then((module) => module.GeneResultsTab),
+  { loading: TabLoading },
 );
-const GenomeViewTab = dynamic(() =>
-  import("./results/GenomeViewTab").then((module) => module.GenomeViewTab),
+const GenomeViewTab = dynamic(
+  () => import("./results/GenomeViewTab").then((module) => module.GenomeViewTab),
+  { loading: TabLoading },
 );
 
 export function ChatView({

@@ -6,10 +6,12 @@ import { ChevronDown } from "lucide-react";
 import type { ModelCatalogEntry } from "@strategist/shared";
 import { ProviderIcon } from "@/lib/components/ProviderIcon";
 
-const ModelCatalogModal = dynamic(() =>
-  import("@/features/settings/components/ModelCatalogModal").then(
-    (module) => module.ModelCatalogModal,
-  ),
+const ModelCatalogModal = dynamic(
+  () =>
+    import("@/features/settings/components/ModelCatalogModal").then(
+      (module) => module.ModelCatalogModal,
+    ),
+  { loading: () => null },
 );
 
 interface ModelPickerProps {

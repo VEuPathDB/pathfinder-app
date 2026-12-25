@@ -11,10 +11,14 @@ import { z } from "zod";
 
 import { textOnlyRemarkPlugins } from "@/lib/markdown/htmlAsText";
 
-const MessageResponse = dynamic(() =>
-  import("@/components/ai-elements/message-response").then(
-    (module) => module.MessageResponse,
-  ),
+// Always pass loading on App Router next/dynamic so suspension stays local;
+// without it, React hides AppShellLayout and resets motion message entrances.
+const MessageResponse = dynamic(
+  () =>
+    import("@/components/ai-elements/message-response").then(
+      (module) => module.MessageResponse,
+    ),
+  { loading: () => null },
 );
 
 import { TimelineRow } from "../thread/TimelineRow";

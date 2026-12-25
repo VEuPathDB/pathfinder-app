@@ -15,10 +15,12 @@ import { siteShortName } from "@strategist/shared";
 import { Button } from "@/components/ui/button";
 import suggestedQuestions from "@/features/conversation/data/suggestedQuestions.json";
 
-const OpenWdkStrategyDialog = dynamic(() =>
-  import("@/features/conversation/openStrategy/OpenWdkStrategyDialog").then(
-    (module) => module.OpenWdkStrategyDialog,
-  ),
+const OpenWdkStrategyDialog = dynamic(
+  () =>
+    import("@/features/conversation/openStrategy/OpenWdkStrategyDialog").then(
+      (module) => module.OpenWdkStrategyDialog,
+    ),
+  { loading: () => null },
 );
 import { authStatusOptions } from "@/lib/api/veupathdb-auth";
 import {

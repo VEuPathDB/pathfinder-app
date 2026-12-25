@@ -94,6 +94,19 @@ def test_code_execution_instructions_cover_plots_titles_and_no_sandbox_links() -
     assert "<svg>" in anthropic_text
 
 
+def test_code_execution_instructions_forbid_non_image_sandbox_downloads() -> None:
+    for model_id in ("openai:gpt-6-luna", "anthropic:claude-haiku-5-5"):
+        text = code_execution_instructions(model_id)
+        assert ".txt" in text
+        assert ".csv" in text
+        assert ".tsv" in text
+        assert "not downloadable" in text
+        assert "commit_gene_list" in text
+        assert "export_result" in text
+        assert "fenced code block" in text
+        assert "sandbox:" in text
+
+
 async def test_prepare_sandbox_files_inlines_small_and_uploads_large_and_cleans_up(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
