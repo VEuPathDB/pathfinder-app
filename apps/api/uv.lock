@@ -3917,7 +3917,7 @@ wheels = [
 
 [[package]]
 name = "strategist-api"
-version = "0.9.1a79"
+version = "0.9.1a80"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
