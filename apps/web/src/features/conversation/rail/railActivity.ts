@@ -1,15 +1,15 @@
 import type { UIMessage } from "ai";
 
 export interface RailActivity {
-  strategyActivityCount: number;
+  notesCount: number;
   studyCount: number;
 }
 
-const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
-  "data-draft-snapshot": "strategyActivityCount",
-  "data-scratchpad-updated": "strategyActivityCount",
-  "data-memory-retrieved": "strategyActivityCount",
-  "data-memory-saved": "strategyActivityCount",
+const PART_TO_KEY: Record<string, "notesCount" | "studyCount"> = {
+  "data-draft-snapshot": "notesCount",
+  "data-scratchpad-updated": "notesCount",
+  "data-memory-retrieved": "notesCount",
+  "data-memory-saved": "notesCount",
   "data-eda.analysis-state": "studyCount",
   "data-eda.subset-preview": "studyCount",
   "data-eda.viz": "studyCount",
@@ -18,7 +18,7 @@ const PART_TO_KEY: Record<string, "strategyActivityCount" | "studyCount"> = {
 
 export function computeRailActivity(messages: readonly UIMessage[]): RailActivity {
   const activity: RailActivity = {
-    strategyActivityCount: 0,
+    notesCount: 0,
     studyCount: 0,
   };
   for (const message of messages) {

@@ -34,18 +34,19 @@ const markOpened = (side: Side): void => useSideOrderStore.getState().markOpened
 const setParkedSide = (parked: ParkedSide | null): void =>
   useSideOrderStore.getState().setParkedSide(parked);
 
-export const RIGHT_RAIL_PANELS = ["strategy", "study"] as const;
+export const RIGHT_RAIL_PANELS = ["strategy", "notes", "study"] as const;
 
 export type RightRailPanel = (typeof RIGHT_RAIL_PANELS)[number];
 
 const SUCCESSORS: Record<string, RightRailPanel> = {
   strategy: "strategy",
   review: "strategy",
+  notes: "notes",
   study: "study",
   ledger: "strategy",
   tasks: "strategy",
-  memories: "strategy",
-  scratchpad: "strategy",
+  memories: "notes",
+  scratchpad: "notes",
   eda: "study",
 };
 
@@ -55,13 +56,13 @@ export function retiredPanel(id: unknown): RightRailPanel | null {
 
 interface LastSeen {
   strategyStepCount: number;
-  strategyActivityCount: number;
+  notesCount: number;
   studyCount: number;
 }
 
 const DEFAULT_LAST_SEEN: LastSeen = {
   strategyStepCount: 0,
-  strategyActivityCount: 0,
+  notesCount: 0,
   studyCount: 0,
 };
 
@@ -85,7 +86,7 @@ const STORED = z.object({
       z.string(),
       z.object({
         strategyStepCount: COUNT,
-        strategyActivityCount: COUNT,
+        notesCount: COUNT,
         studyCount: COUNT,
       }),
     )

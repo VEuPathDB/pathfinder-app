@@ -1,4 +1,4 @@
-import { FlaskConical, Workflow, type LucideIcon } from "lucide-react";
+import { FlaskConical, NotebookText, Workflow, type LucideIcon } from "lucide-react";
 
 import { countStrategySteps } from "@/lib/strategy/stepCount";
 import {
@@ -15,14 +15,21 @@ export interface RailPanelButton {
   id: RightRailPanel;
   icon: LucideIcon;
   label: string;
+  iconOnly: boolean;
   open: boolean;
   hasUpdate: boolean;
   toggle: () => void;
 }
 
-const PANELS: { id: RightRailPanel; icon: LucideIcon; label: string }[] = [
-  { id: "strategy", icon: Workflow, label: "Strategy" },
-  { id: "study", icon: FlaskConical, label: "Study" },
+const PANELS: {
+  id: RightRailPanel;
+  icon: LucideIcon;
+  label: string;
+  iconOnly: boolean;
+}[] = [
+  { id: "strategy", icon: Workflow, label: "Strategy", iconOnly: false },
+  { id: "notes", icon: NotebookText, label: "Notes", iconOnly: true },
+  { id: "study", icon: FlaskConical, label: "Study", iconOnly: false },
 ];
 
 export function useRailPanels(source: RailSource): RailPanelButton[] {
@@ -32,29 +39,29 @@ export function useRailPanels(source: RailSource): RailPanelButton[] {
     source.key,
   );
   const togglePanel = useRightRailStore((s) => s.togglePanel);
+  const isShared = source.owner === null;
   const studyOpen = source.study !== null;
   const activity = computeRailActivity(useChatHelpers().messages);
   const strategyStepCount = countStrategySteps(source.strategy?.steps ?? []);
   const hasUpdate: Record<RightRailPanel, boolean> = {
-    strategy:
-      lastSeen.strategyStepCount !== strategyStepCount ||
-      lastSeen.strategyActivityCount !== activity.strategyActivityCount,
+    strategy: lastSeen.strategyStepCount !== strategyStepCount,
+    notes: lastSeen.notesCount !== activity.notesCount,
     study: lastSeen.studyCount !== activity.studyCount,
   };
   const markers: Record<RightRailPanel, Partial<typeof lastSeen>> = {
-    strategy: {
-      strategyStepCount,
-      strategyActivityCount: activity.strategyActivityCount,
-    },
+    strategy: { strategyStepCount },
+    notes: { notesCount: activity.notesCount },
     study: { studyCount: activity.studyCount },
   };
-  return PANELS.filter(
-    ({ id }) =>
-      id !== "study" || studyOpen || activity.studyCount > 0 || openPanel === "study",
-  ).map(({ id, icon, label }) => ({
+  return PANELS.filter(({ id }) => {
+    if (id === "strategy") return isShared;
+    if (id === "notes") return !isShared;
+    return studyOpen || activity.studyCount > 0 || openPanel === "study";
+  }).map(({ id, icon, label, iconOnly }) => ({
     id,
     icon,
     label,
+    iconOnly,
     open: openPanel === id,
     hasUpdate: hasUpdate[id],
     toggle: () => togglePanel(source.key, id, markers[id]),

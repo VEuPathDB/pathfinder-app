@@ -14,7 +14,7 @@ function message(id: string, role: UIMessage["role"], kinds: string[]): UIMessag
 }
 
 describe("computeRailActivity", () => {
-  it("counts every part Strategy draws toward strategyActivityCount", () => {
+  it("counts every part Notes draws toward notesCount", () => {
     const activity = computeRailActivity([
       message("m1", "user", ["text"]),
       message("m2", "assistant", [
@@ -24,14 +24,14 @@ describe("computeRailActivity", () => {
         "text",
       ]),
     ]);
-    expect([activity.strategyActivityCount, activity.studyCount]).toEqual([3, 0]);
+    expect([activity.notesCount, activity.studyCount]).toEqual([3, 0]);
   });
 
-  it("counts strategy activity without a user message", () => {
+  it("counts notes activity without a user message", () => {
     const activity = computeRailActivity([
       message("m1", "assistant", ["memory-retrieved"]),
     ]);
-    expect([activity.strategyActivityCount, activity.studyCount]).toEqual([1, 0]);
+    expect([activity.notesCount, activity.studyCount]).toEqual([1, 0]);
   });
 
   it("counts every eda part toward study", () => {
@@ -43,6 +43,6 @@ describe("computeRailActivity", () => {
         "task-progress",
       ]),
     ]);
-    expect([activity.studyCount, activity.strategyActivityCount]).toEqual([3, 0]);
+    expect([activity.studyCount, activity.notesCount]).toEqual([3, 0]);
   });
 });

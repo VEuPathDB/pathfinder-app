@@ -73,7 +73,13 @@ function NoteCard({ note, onTogglePin, onDelete }: NoteCardProps) {
   );
 }
 
-export function NotesFold({ conversationId }: { conversationId: string }) {
+export function NotesFold({
+  conversationId,
+  defaultOpen = false,
+}: {
+  conversationId: string;
+  defaultOpen?: boolean;
+}) {
   const queryClient = useQueryClient();
   const options = listScratchpadNotesQueryOptions(conversationId);
   const exists = useConversationExists(conversationId);
@@ -96,6 +102,7 @@ export function NotesFold({ conversationId }: { conversationId: string }) {
       <Fold
         title="Assistant's notes"
         meta={ordered.length === 0 ? "none" : ordered.length}
+        defaultOpen={defaultOpen}
       >
         {ordered.length === 0 ? (
           <p data-testid="scratchpad-empty" className="text-xs text-muted-foreground">

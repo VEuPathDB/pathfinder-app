@@ -16,6 +16,7 @@ import { useRightRailStore } from "@/state/useRightRailStore";
 import { useChatHelpers } from "../runtime/chatHelpersContext";
 import { shouldAutoOpenRail } from "./autoOpenRail";
 import { EdaPanel } from "./EdaPanel";
+import { NotesPanel } from "./NotesPanel";
 import type { RailSource } from "./railSource";
 import { StrategyPanel } from "./StrategyPanel";
 import { useRightRailResize } from "./useRightRailResize";
@@ -24,6 +25,8 @@ const PANEL_TRANSITION = { type: "spring", stiffness: 380, damping: 36 } as cons
 
 export function RightRail({ source }: { source: RailSource }) {
   const openPanel = useRightRailStore((s) => s.openPanel);
+  const effectivePanel =
+    openPanel === "notes" && source.owner === null ? null : openPanel;
   const closePanel = useRightRailStore((s) => s.closePanel);
   const autoOpenedConversation = useRightRailStore((s) => s.autoOpenedConversation);
   const autoOpen = useRightRailStore((s) => s.autoOpen);
@@ -61,14 +64,14 @@ export function RightRail({ source }: { source: RailSource }) {
   return (
     <MotionConfig reducedMotion="user">
       <div ref={anchorRef} aria-hidden className="hidden" />
-      {openPanel != null && rightFloats && (
+      {effectivePanel != null && rightFloats && (
         <NarrowBackdrop
           label="Close panel"
           onClose={() => closePanel()}
           className="inset-x-0"
         />
       )}
-      {openPanel != null && !rightFloats && (
+      {effectivePanel != null && !rightFloats && (
         <div
           role="separator"
           aria-orientation="vertical"
@@ -83,7 +86,7 @@ export function RightRail({ source }: { source: RailSource }) {
         </div>
       )}
       <AnimatePresence initial={false}>
-        {openPanel != null && (
+        {effectivePanel != null && (
           <motion.div
             key="rail-panel"
             data-testid="rail-panel"
@@ -101,19 +104,26 @@ export function RightRail({ source }: { source: RailSource }) {
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={openPanel}
+                  key={effectivePanel}
                   {...bodyEntrance}
                   animate={{ opacity: 1, y: 0 }}
                   className="h-full"
                 >
-                  {openPanel === "strategy" && (
+                  {effectivePanel === "strategy" && (
                     <StrategyPanel
                       source={source}
                       messages={chat.messages}
                       isStreaming={isStreaming}
                     />
                   )}
-                  {openPanel === "study" && <EdaPanel source={source} />}
+                  {effectivePanel === "notes" && (
+                    <NotesPanel
+                      source={source}
+                      messages={chat.messages}
+                      isStreaming={isStreaming}
+                    />
+                  )}
+                  {effectivePanel === "study" && <EdaPanel source={source} />}
                 </motion.div>
               </AnimatePresence>
             </div>

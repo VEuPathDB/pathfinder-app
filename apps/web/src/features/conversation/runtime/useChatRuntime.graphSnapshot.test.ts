@@ -1,10 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
+import { useQueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { strategyQueryKey } from "@/lib/api/strategy";
 import {
   useLeftSidebarStore,
   useRightRailStore,
@@ -22,8 +24,18 @@ function frame(eventId: number, payload: unknown): string {
   return `id: ${String(eventId)}\ndata: ${JSON.stringify(payload)}\n\n`;
 }
 
+function sseResponse(frames: string[]): Response {
+  return new Response(frames.join(""), {
+    status: 200,
+    headers: {
+      "content-type": "text/event-stream",
+      "x-vercel-ai-ui-message-stream": "v1",
+    },
+  });
+}
+
 function buildTurn(): Response {
-  const body = [
+  return sseResponse([
     frame(1, { type: "start", messageId: TURN_MESSAGE_ID }),
     frame(2, {
       type: "data-graph-snapshot",
@@ -40,25 +52,24 @@ function buildTurn(): Response {
     }),
     frame(3, { type: "finish", finishReason: "stop" }),
     `id: 4\ndata: [DONE]\n\n`,
-  ].join("");
-  return new Response(body, {
-    status: 200,
-    headers: {
-      "content-type": "text/event-stream",
-      "x-vercel-ai-ui-message-stream": "v1",
-    },
-  });
+  ]);
 }
 
-beforeEach(() => {
-  useRightRailStore.setState({ openPanel: null, lastSeen: {} });
-  useLeftSidebarStore.setState({ collapsed: false, width: 360 });
-  useSideOrderStore.setState({ lastOpened: "left" });
+function malformedTurn(): Response {
+  return sseResponse([
+    frame(1, { type: "start", messageId: TURN_MESSAGE_ID }),
+    frame(2, { type: "data-graph-snapshot", data: { invalid: true } }),
+    frame(3, { type: "finish", finishReason: "stop" }),
+    `id: 4\ndata: [DONE]\n\n`,
+  ]);
+}
+
+function stubChatFetch(response: Response): void {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       const url = String(input instanceof Request ? input.url : input);
-      if (url.includes("/api/v1/chat")) return Promise.resolve(buildTurn());
+      if (url.includes("/api/v1/chat")) return Promise.resolve(response);
       return Promise.resolve(
         new Response(
           JSON.stringify({ conversationId: CONVERSATION_ID, isNew: false, name: "" }),
@@ -67,9 +78,17 @@ beforeEach(() => {
       );
     }),
   );
+}
+
+beforeEach(() => {
+  useRightRailStore.setState({ openPanel: null, lastSeen: {} });
+  useLeftSidebarStore.setState({ collapsed: false, width: 360 });
+  useSideOrderStore.setState({ lastOpened: "left" });
+  stubChatFetch(buildTurn());
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -77,11 +96,17 @@ function inShell({ children }: { children: ReactNode }) {
   return createElement(LeftSidebarDrawn, { value: true }, children);
 }
 
-async function sendBuildTurn(): Promise<void> {
+async function sendBuildTurn(): Promise<{
+  strategyInvalidations: ReturnType<typeof vi.spyOn>["mock"]["calls"];
+}> {
   const { result } = renderHook(
-    () => useChatRuntime({ conversationId: CONVERSATION_ID }),
+    () => ({
+      ...useChatRuntime({ conversationId: CONVERSATION_ID }),
+      queryClient: useQueryClient(),
+    }),
     { wrapper: inShell },
   );
+  const invalidateSpy = vi.spyOn(result.current.queryClient, "invalidateQueries");
   await act(async () => {
     await result.current.chat.sendMessage({ text: "Build it." });
   });
@@ -90,25 +115,38 @@ async function sendBuildTurn(): Promise<void> {
       result.current.chat.messages.flatMap((m) => m.parts.map((p) => p.type)),
     ).toContain("data-graph-snapshot");
   });
+  const key = JSON.stringify(strategyQueryKey(CONVERSATION_ID));
+  return {
+    strategyInvalidations: invalidateSpy.mock.calls.filter(
+      ([args]) => JSON.stringify(args?.queryKey) === key,
+    ),
+  };
 }
 
 describe("useChatRuntime, a graph snapshot", () => {
-  it("opens the strategy panel on the steps the snapshot carries", async () => {
+  it("refetches the strategy without opening the vertical right rail", async () => {
     window.innerWidth = 1600;
-    await sendBuildTurn();
+    const { strategyInvalidations } = await sendBuildTurn();
 
-    await waitFor(() => {
-      expect(useRightRailStore.getState().openPanel).toBe("strategy");
-    });
-    expect(useRightRailStore.getState().lastSeen[CONVERSATION_ID]).toMatchObject({
-      strategyStepCount: 2,
+    expect(strategyInvalidations).toHaveLength(2);
+    expect(useRightRailStore.getState()).toMatchObject({
+      openPanel: null,
+      lastSeen: {},
     });
   });
 
-  it("leaves the rail closed when the panel would float over the chat", async () => {
-    window.innerWidth = 940;
-    await sendBuildTurn();
+  it("ignores a malformed snapshot without invalidating early or opening the rail", async () => {
+    window.innerWidth = 1600;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubChatFetch(malformedTurn());
 
+    const { strategyInvalidations } = await sendBuildTurn();
+
+    expect(warn).toHaveBeenCalledWith(
+      "Ignoring malformed data-graph-snapshot",
+      expect.anything(),
+    );
+    expect(strategyInvalidations).toHaveLength(1);
     expect(useRightRailStore.getState()).toMatchObject({
       openPanel: null,
       lastSeen: {},

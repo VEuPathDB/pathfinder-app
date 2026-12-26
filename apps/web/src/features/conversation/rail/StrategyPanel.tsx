@@ -1,27 +1,22 @@
 "use client";
 
-import type { DraftSnapshot, Strategy } from "@strategist/shared";
+import type { Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
 import { History, RefreshCw, Workflow } from "lucide-react";
 import { motion } from "motion/react";
-import { use } from "react";
 
-import { QueryClientContext, useQuery, type QueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CompactStrategyView } from "@/features/strategy/graph/components/CompactStrategyView";
 import { SiteDatasetUrlProvider } from "@/features/strategy/graph/components/OpenStudyLink";
-import { sitesOptions } from "@/lib/api/sites";
 import { AnimatedCount } from "@/lib/components/AnimatedCount";
 import { OpenInSiteLink } from "@/lib/components/OpenInSiteLink";
-import { siteAppUrl } from "@/lib/sites/siteAppUrl";
 import { countNoun } from "@/lib/utils/countNoun";
 import { useRightRailStore } from "@/state/useRightRailStore";
 
-import { DraftStrategySection } from "./DraftStrategySection";
 import { MemoryFold } from "./MemoryFold";
-import { NotesFold } from "./NotesFold";
 import { RailEmptyState, RailPanelShell } from "./RailPanelShell";
 import type { RailSource } from "./railSource";
+import { SiteAwareDraftSection } from "./SiteAwareDraftSection";
 import { latestDraftSnapshot, previewModelOf } from "./strategyPreview";
 import { useStrategyStepSelection } from "./useStrategyStepSelection";
 
@@ -158,61 +153,8 @@ export function StrategyPanel({
           />
         </div>
       ) : null}
-      {owner !== null && <NotesFold conversationId={owner.conversationId} />}
-      <MemoryFold messages={messages} manageable={owner !== null} />
+      {owner === null && <MemoryFold messages={messages} manageable={false} />}
     </RailPanelShell>
-  );
-}
-
-function SiteAwareDraftSection({
-  siteId,
-  snapshot,
-  isStreaming,
-}: {
-  siteId: string;
-  snapshot: DraftSnapshot;
-  isStreaming: boolean;
-}) {
-  const queryClient = use(QueryClientContext);
-  if (queryClient === undefined) {
-    return <DraftStrategySection snapshot={snapshot} isStreaming={isStreaming} />;
-  }
-  return (
-    <DraftSectionWithSites
-      queryClient={queryClient}
-      siteId={siteId}
-      snapshot={snapshot}
-      isStreaming={isStreaming}
-    />
-  );
-}
-
-function DraftSectionWithSites({
-  queryClient,
-  siteId,
-  snapshot,
-  isStreaming,
-}: {
-  queryClient: QueryClient;
-  siteId: string;
-  snapshot: DraftSnapshot;
-  isStreaming: boolean;
-}) {
-  const { data: sites = [] } = useQuery(sitesOptions(), queryClient);
-  const currentSite = sites.find((candidate) => candidate.id === siteId);
-  const geneUrl =
-    currentSite === undefined
-      ? undefined
-      : (geneId: string) =>
-          siteAppUrl(currentSite, `/app/record/gene/${encodeURIComponent(geneId)}`);
-  return (
-    <SiteDatasetUrlProvider siteId={siteId}>
-      <DraftStrategySection
-        snapshot={snapshot}
-        isStreaming={isStreaming}
-        {...(geneUrl !== undefined && { geneUrl })}
-      />
-    </SiteDatasetUrlProvider>
   );
 }
 

@@ -69,7 +69,7 @@ describe("useAutoCollapsePanels", () => {
     act(() => {
       useRightRailStore
         .getState()
-        .openPanelId(CONVERSATION, "strategy", { strategyActivityCount: 2 });
+        .openPanelId(CONVERSATION, "strategy", { notesCount: 2 });
     });
 
     expect(useRightRailStore.getState().openPanel).toBe("strategy");

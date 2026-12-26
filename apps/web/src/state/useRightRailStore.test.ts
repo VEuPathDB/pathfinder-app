@@ -21,8 +21,8 @@ beforeEach(() => {
 });
 
 describe("RIGHT_RAIL_PANELS", () => {
-  it("carries strategy and study", () => {
-    expect(RIGHT_RAIL_PANELS).toEqual(["strategy", "study"]);
+  it("carries strategy, notes, and study", () => {
+    expect(RIGHT_RAIL_PANELS).toEqual(["strategy", "notes", "study"]);
   });
 });
 
@@ -35,6 +35,7 @@ describe("retiredPanel", () => {
         "tasks",
         "memories",
         "scratchpad",
+        "notes",
         "eda",
         "strategy",
         "bogus",
@@ -44,8 +45,9 @@ describe("retiredPanel", () => {
       "strategy",
       "strategy",
       "strategy",
-      "strategy",
-      "strategy",
+      "notes",
+      "notes",
+      "notes",
       "study",
       "strategy",
       null,
@@ -72,7 +74,7 @@ describe("retiredPanel", () => {
     expect(useRightRailStore.getState().openPanel).toBe("strategy");
     expect(lastSeenFor(useRightRailStore.getState().lastSeen, "c0")).toEqual({
       strategyStepCount: 2,
-      strategyActivityCount: 0,
+      notesCount: 0,
       studyCount: 1,
     });
     await new Promise<void>((resolve) => queueMicrotask(resolve));
@@ -88,16 +90,14 @@ describe("useRightRailStore", () => {
     const s = useRightRailStore.getState();
     expect(s.openPanel).toBe("strategy");
     expect(lastSeenFor(s.lastSeen, "c1").strategyStepCount).toBe(4);
-    expect(lastSeenFor(s.lastSeen, "c1").strategyActivityCount).toBe(0);
+    expect(lastSeenFor(s.lastSeen, "c1").notesCount).toBe(0);
   });
 
   it("keeps one conversation's markers out of another's", () => {
-    useRightRailStore
-      .getState()
-      .openPanelId("c1", "strategy", { strategyActivityCount: 3 });
+    useRightRailStore.getState().openPanelId("c1", "notes", { notesCount: 3 });
     const seen = useRightRailStore.getState().lastSeen;
-    expect(lastSeenFor(seen, "c1").strategyActivityCount).toBe(3);
-    expect(lastSeenFor(seen, "c2").strategyActivityCount).toBe(0);
+    expect(lastSeenFor(seen, "c1").notesCount).toBe(3);
+    expect(lastSeenFor(seen, "c2").notesCount).toBe(0);
   });
 
   it("openPanelId records the study marker so the dot clears", () => {
@@ -109,13 +109,11 @@ describe("useRightRailStore", () => {
 
   it("togglePanel opens a different panel, closes the same one", () => {
     const s = useRightRailStore.getState();
-    s.togglePanel("c1", "strategy", { strategyActivityCount: 1 });
-    expect(useRightRailStore.getState().openPanel).toBe("strategy");
-    expect(
-      lastSeenFor(useRightRailStore.getState().lastSeen, "c1").strategyActivityCount,
-    ).toBe(1);
+    s.togglePanel("c1", "notes", { notesCount: 1 });
+    expect(useRightRailStore.getState().openPanel).toBe("notes");
+    expect(lastSeenFor(useRightRailStore.getState().lastSeen, "c1").notesCount).toBe(1);
 
-    s.togglePanel("c1", "strategy", { strategyActivityCount: 2 });
+    s.togglePanel("c1", "notes", { notesCount: 2 });
     expect(useRightRailStore.getState().openPanel).toBeNull();
 
     s.togglePanel("c1", "study", {});

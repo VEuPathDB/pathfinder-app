@@ -3,15 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { listScratchpadNotesQueryOptions } from "@strategist/shared/generated/hooks/useListScratchpadNotes";
 import type { DraftSnapshot, Strategy } from "@strategist/shared";
 import type { UIMessage } from "ai";
-import { http, HttpResponse } from "msw";
 
-import { MEMORY_SETTING_QUERY_KEY } from "@/lib/api/memories";
 import { useRightRailStore } from "@/state/useRightRailStore";
 import { useSelectedStepStore } from "@/state/useSelectedStepStore";
-import { server } from "../../../../vitest.msw-setup";
 
 const fetchSpy = vi.fn();
 const route = vi.hoisted(() => ({ pathname: "/conversation/conv-1" }));
@@ -47,8 +43,6 @@ const STRATEGY: Strategy = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
-
-const API = "http://localhost:3000/strategist/api/v1/conversations";
 
 describe("StrategyPanel headline", () => {
   afterEach(() => cleanup());
@@ -174,8 +168,6 @@ function renderPanel(strategy: Strategy | null): void {
       queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
     },
   });
-  qc.setQueryData(listScratchpadNotesQueryOptions("conv-1").queryKey, []);
-  qc.setQueryData(MEMORY_SETTING_QUERY_KEY, { enabled: true });
   render(
     <QueryClientProvider client={qc}>
       <OwnerPanel strategy={strategy} siteId="plasmodb" conversationId="conv-1" />
@@ -222,13 +214,6 @@ describe("StrategyPanel disconnected steps", () => {
 describe("StrategyPanel consolidated rail sections", () => {
   beforeEach(() => {
     useRightRailStore.setState({ openPanel: "strategy" });
-    server.use(
-      http.get(`${API}/conv-1/tasks`, () => HttpResponse.json({ tasks: [] })),
-      http.get(`${API}/conv-1/scratchpad/notes`, () => HttpResponse.json([])),
-      http.get("http://localhost:3000/strategist/api/v1/me/memory", () =>
-        HttpResponse.json({ enabled: true }),
-      ),
-    );
   });
 
   afterEach(() => {
@@ -236,20 +221,13 @@ describe("StrategyPanel consolidated rail sections", () => {
     route.pathname = "/conversation/conv-1";
   });
 
-  it("reads no notes of a conversation not created yet", async () => {
-    route.pathname = "/conversation";
-    const asked: string[] = [];
-    server.use(
-      http.get(`${API}/conv-1/scratchpad/notes`, ({ request }) => {
-        asked.push(request.url);
-        return HttpResponse.json([]);
-      }),
+  it("omits Assistant's notes and Memory on owner threads since Notes owns them", () => {
+    render(
+      <OwnerPanel strategy={STRATEGY} siteId="plasmodb" conversationId="conv-1" />,
     );
-
-    render(<OwnerPanel strategy={null} siteId="plasmodb" conversationId="conv-1" />);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    expect(asked).toEqual([]);
+    expect(screen.getByTestId("rail-strategy-panel")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Assistant's notes/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Memory/ })).toBeNull();
   });
 
   it("renders DraftStrategySection while streaming or empty and hides stale drafts when settled", () => {
@@ -317,96 +295,6 @@ describe("StrategyPanel consolidated rail sections", () => {
       />,
     );
     expect(screen.queryByTestId("draft-strategy-section")).toBeNull();
-  });
-
-  it("renders NotesFold and MemoryFold below the strategy", async () => {
-    const memory = {
-      key: "k1",
-      kind: "knowledge",
-      name: "Transporter terms",
-      summary: "Use transport*",
-      createdAt: "2026-11-01T00:00:00Z",
-    };
-    const strategyMem = {
-      key: "s1",
-      kind: "strategy",
-      name: "SignalP strategy",
-      summary: "Secreted proteins",
-      sourceConversationId: "11111111-1111-4111-8111-111111111111",
-      createdAt: "2026-11-01T00:00:00Z",
-    };
-    render(
-      <StrategyPanel
-        source={railSourceFixture({ strategy: STRATEGY })}
-        messages={[
-          {
-            id: "m1",
-            role: "assistant",
-            parts: [
-              {
-                type: "data-memory-retrieved",
-                data: { memories: [memory, strategyMem] },
-              },
-              { type: "data-memory-retrieved", data: { memories: [memory] } },
-              {
-                type: "data-memory-saved",
-                data: {
-                  key: "pref:org",
-                  kind: "preference",
-                  name: "Default organism",
-                  summary: "3D7",
-                  action: "saved",
-                },
-              },
-              {
-                type: "data-memory-saved",
-                data: {
-                  key: "k1",
-                  kind: "knowledge",
-                  name: "Transporter terms",
-                  summary: "Use transport*",
-                  action: "forgotten",
-                },
-              },
-            ],
-          },
-        ]}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: /^Assistant's notes/ }),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Memory/ }));
-    expect(screen.queryByText("Transporter terms")).toBeNull();
-    expect(screen.getByText("Default organism")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "SignalP strategy" })).toHaveAttribute(
-      "href",
-      "/conversation/11111111-1111-4111-8111-111111111111",
-    );
-  });
-
-  it("shows off status and Settings link in MemoryFold when memory is disabled", async () => {
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-    });
-    qc.setQueryData(MEMORY_SETTING_QUERY_KEY, { enabled: false });
-    qc.setQueryData(listScratchpadNotesQueryOptions("conv-1").queryKey, []);
-    render(
-      <QueryClientProvider client={qc}>
-        <StrategyPanel
-          source={railSourceFixture({ strategy: STRATEGY })}
-          messages={[]}
-        />
-      </QueryClientProvider>,
-    );
-    const toggle = screen.getByRole("button", { name: /^Memory/ });
-    expect(toggle).toHaveTextContent("off");
-    await userEvent.click(toggle);
-    expect(screen.getByText("Memory is turned off.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Turn on in Settings" }),
-    ).toBeInTheDocument();
   });
 
   it("passes showDetails to CompactStrategyView", () => {

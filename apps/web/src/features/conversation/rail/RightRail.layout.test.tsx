@@ -22,6 +22,7 @@ import {
 import { ChatHelpersProvider, type ChatHelpers } from "../runtime/chatHelpersContext";
 import { RailToggle } from "./RailToggle";
 import { RightRail } from "./RightRail";
+import { railSourceFixture } from "./railSourceFixture";
 import { useOwnerRailSource } from "./useOwnerRailSource";
 
 function makeChat(messages: UIMessage[], id: string): ChatHelpers {
@@ -78,32 +79,33 @@ beforeEach(() => {
 });
 
 describe("the rail badge is scoped to the open conversation", () => {
-  it("raises no Strategy dot on a fresh conversation after another one ran a task", () => {
+  it("raises no Notes dot on a fresh conversation after another one ran a task", () => {
     renderRail("conv-1", TASK_STARTED);
     expect(
-      screen.getByRole("button", { name: "Open Strategy" }),
-    ).toHaveAccessibleDescription("Strategy has updates");
+      screen.getByRole("button", { name: "Open Notes" }),
+    ).toHaveAccessibleDescription("Notes has updates");
 
-    screen.getByLabelText("Open Strategy").click();
-    expect(useRightRailStore.getState().lastSeen["conv-1"]?.strategyActivityCount).toBe(
-      1,
-    );
+    screen.getByLabelText("Open Notes").click();
+    expect(useRightRailStore.getState().lastSeen["conv-1"]?.notesCount).toBe(1);
 
     cleanup();
     renderRail("conv-2", []);
-    expect(screen.queryByText("Strategy has updates")).toBe(null);
+    expect(screen.queryByText("Notes has updates")).toBe(null);
   });
 });
 
 describe("the rail's panel buttons", () => {
-  it("offers Strategy, and Study only with a study", () => {
+  it("offers quiet Notes on owner threads, never Strategy, and Study only with a study", () => {
     renderRail("conv-1", []);
     const rail = screen.getByRole("toolbar", { name: "Side panels" });
     expect(
       within(rail)
         .getAllByRole("button", { name: /^Open / })
         .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Open Strategy"]);
+    ).toEqual(["Open Notes"]);
+    expect(
+      within(rail).getByRole("button", { name: "Open Notes" }),
+    ).not.toHaveTextContent("Notes");
 
     cleanup();
     renderRail("conv-2", [
@@ -113,7 +115,24 @@ describe("the rail's panel buttons", () => {
       within(screen.getByRole("toolbar", { name: "Side panels" }))
         .getAllByRole("button", { name: /^Open / })
         .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Open Strategy", "Open Study"]);
+    ).toEqual(["Open Notes", "Open Study"]);
+  });
+
+  it("offers Strategy and hides Notes on shared read-only views", () => {
+    const sharedSource = railSourceFixture({ owner: null, strategy: null });
+    useRightRailStore.setState({ openPanel: "notes" });
+    render(
+      <ChatHelpersProvider value={makeChat([], "shared-1")}>
+        <RailToggle source={sharedSource} showHeader={false} />
+        <RightRail source={sharedSource} />
+      </ChatHelpersProvider>,
+    );
+    expect(
+      within(screen.getByRole("toolbar", { name: "Side panels" }))
+        .getAllByRole("button", { name: /^Open / })
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Open Strategy"]);
+    expect(screen.queryByTestId("rail-panel")).toBeNull();
   });
 });
 
@@ -159,9 +178,9 @@ describe("the rail's buttons on a phone", () => {
     expect(
       screen.getByRole("toolbar", { name: "Side panels" }).parentElement,
     ).toHaveClass("max-sm:hidden");
-    await userEvent.click(within(slot).getByRole("button", { name: "Open Strategy" }));
+    await userEvent.click(within(slot).getByRole("button", { name: "Open Notes" }));
 
-    expect(useRightRailStore.getState().openPanel).toBe("strategy");
+    expect(useRightRailStore.getState().openPanel).toBe("notes");
     usePhoneBarStore.setState({ slot: null });
     slot.remove();
   });

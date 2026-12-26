@@ -24,14 +24,10 @@ import { buildUrl, getAuthHeaders } from "@/lib/api/http";
 import { useSettingsStore } from "@/state/useSettingsStore";
 import { listStrategiesQueryOptions } from "@strategist/shared/generated/hooks/useListStrategies";
 import { refetchStrategy, strategyQueryOptions } from "@/lib/api/strategy";
-import { inferStepKind } from "@/features/strategy/graph/kind";
-import { countStrategySteps } from "@/lib/strategy/stepCount";
 import { getMyQuotaQueryKey } from "@strategist/shared/generated/hooks/useGetMyQuota";
 import { listScratchpadNotesQueryOptions } from "@strategist/shared/generated/hooks/useListScratchpadNotes";
 import { handleWdkAuthRefusal } from "@/state/useAuthGateStore";
-import { railMayOpenItself, useLeftSidebarDrawn } from "@/state/useDockLayout";
 import { useFirstMessageStore } from "@/state/useFirstMessageStore";
-import { useRightRailStore } from "@/state/useRightRailStore";
 import {
   focusedStepBadgesOf,
   useSelectedStepStore,
@@ -87,7 +83,6 @@ export function useChatRuntime({
   chat: ChatHelpers;
 } {
   const queryClient = useQueryClient();
-  const leftDrawn = useLeftSidebarDrawn();
   const invalidateConversationList = () => {
     const siteId = useSessionStore.getState().selectedSite;
     void queryClient.invalidateQueries({
@@ -177,13 +172,6 @@ export function useChatRuntime({
             break;
           }
           void refetchStrategy(queryClient, conversationId);
-          if (parsed.data.nodes.length > 0 && railMayOpenItself(leftDrawn)) {
-            useRightRailStore.getState().openPanelId(conversationId, "strategy", {
-              strategyStepCount: countStrategySteps(
-                parsed.data.nodes.map((node) => ({ kind: inferStepKind(node) })),
-              ),
-            });
-          }
           break;
         }
         case "data-graph-cleared": {

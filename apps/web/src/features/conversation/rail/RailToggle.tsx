@@ -44,19 +44,23 @@ function PanelButton({ panel, onPhone }: { panel: RailPanelButton; onPhone: bool
   const Icon = panel.icon;
   const dotId = useId();
   const showDot = panel.hasUpdate && !panel.open;
+  const quietIcon = !onPhone && panel.iconOnly;
   return (
     <Button
       variant="ghost"
-      size={onPhone ? "icon" : "sm"}
+      size={onPhone ? "icon" : quietIcon ? "icon-sm" : "sm"}
       onClick={panel.toggle}
       aria-label={`${panel.open ? "Close" : "Open"} ${panel.label}`}
       aria-pressed={panel.open}
       aria-describedby={showDot ? dotId : undefined}
+      {...(quietIcon && { title: panel.label })}
       className={cn(
         "relative transition-colors active:scale-[0.98]",
         onPhone
           ? "size-11 shrink-0"
-          : "h-7 gap-1.5 rounded-md border border-border/70 bg-background px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
+          : quietIcon
+            ? "text-muted-foreground hover:text-foreground"
+            : "h-7 gap-1.5 rounded-md border border-border/70 bg-background px-2.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground",
         panel.open && "text-primary hover:bg-transparent hover:text-primary",
       )}
     >
@@ -72,8 +76,11 @@ function PanelButton({ panel, onPhone }: { panel: RailPanelButton; onPhone: bool
           )}
         />
       )}
-      <Icon className="relative size-3.5" aria-hidden />
-      {!onPhone && <span className="relative">{panel.label}</span>}
+      <Icon
+        className={cn("relative", quietIcon ? "h-4 w-4" : "size-3.5")}
+        aria-hidden
+      />
+      {!onPhone && !quietIcon && <span className="relative">{panel.label}</span>}
       <AnimatePresence>
         {showDot && (
           <motion.span
@@ -83,7 +90,11 @@ function PanelButton({ panel, onPhone }: { panel: RailPanelButton; onPhone: bool
             animate={{ scale: 1, opacity: 1 }}
             className={cn(
               "absolute size-1.5 rounded-full bg-primary",
-              onPhone ? "right-1.5 top-1.5" : "right-1 top-0.5",
+              onPhone
+                ? "right-1.5 top-1.5"
+                : quietIcon
+                  ? "right-1 top-1"
+                  : "right-1 top-0.5",
             )}
           >
             <span className="sr-only">{panel.label} has updates</span>
