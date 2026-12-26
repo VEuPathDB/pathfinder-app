@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -14,6 +15,8 @@ from pydantic_ai.messages import (
     AgentStreamEvent,
     BinaryImage,
     FilePart,
+    ModelMessage,
+    ModelResponse,
     NativeToolCallPart,
     NativeToolReturnPart,
     PartDeltaEvent,
@@ -38,6 +41,8 @@ CODE_EXECUTION_TOOL_NAMES = frozenset(
 _MAX_IMAGE_BYTES = 5 * 1024 * 1024
 _MAX_IMAGES = 6
 _MAX_TITLE_CHARS = 80
+_MAX_PINNED_RUN_CHARS = 4_000
+_MAX_PINNED_CODE_OUTPUT_CHARS = 8_000
 _HEREDOC_RE = re.compile(
     r"python3?(?:\s+-)?\s+<<-?\s*['\"]?([A-Za-z_]\w*)['\"]?\n(?P<body>.*?)\n\1(?:\s|$)",
     re.DOTALL,
@@ -351,9 +356,64 @@ class CodeExecutionStreamTranslator:
         _emit_part(writer, updated)
 
 
+def format_turn_code_outputs(
+    messages: Sequence[ModelMessage], start: int
+) -> str | None:
+    """Format non-empty code-execution outputs from the current turn for replay."""
+    titles: dict[str, str] = {}
+    entries: list[str] = []
+    for msg in messages[start:]:
+        if not isinstance(msg, ModelResponse):
+            continue
+        for part in msg.parts:
+            if (
+                isinstance(part, NativeToolCallPart)
+                and part.tool_name in CODE_EXECUTION_TOOL_NAMES
+            ):
+                raw_args: str | dict[str, Any] | None = (
+                    part.args
+                    if isinstance(part.args, str)
+                    else dict(part.args)
+                    if isinstance(part.args, dict)
+                    else None
+                )
+                titles[part.tool_call_id] = normalize_code_args(
+                    raw_args, tool_name=part.tool_name
+                )[2]
+            elif (
+                isinstance(part, NativeToolReturnPart)
+                and part.tool_name in CODE_EXECUTION_TOOL_NAMES
+            ):
+                parsed = parse_code_execution_return(part.content)
+                stdout = parsed.stdout.strip()
+                stderr = parsed.stderr.strip()
+                if not stdout and not stderr:
+                    continue
+                title = titles.get(part.tool_call_id, "Python analysis")
+                blocks = [f"### Run {len(entries) + 1}: {title}"]
+                if stdout:
+                    blocks.append(
+                        f"stdout:\n{truncate_head_tail(stdout, _MAX_PINNED_RUN_CHARS)}"
+                    )
+                if stderr:
+                    blocks.append(
+                        f"stderr:\n{truncate_head_tail(stderr, _MAX_PINNED_RUN_CHARS)}"
+                    )
+                entries.append("\n".join(blocks))
+    if not entries:
+        return None
+    body = truncate_head_tail("\n\n".join(entries), _MAX_PINNED_CODE_OUTPUT_CHARS)
+    return (
+        "## Python sandbox outputs from earlier in this turn\n"
+        "Use these recorded outputs directly instead of re-running the same script:\n\n"
+        f"{body}"
+    )
+
+
 __all__ = [
     "CODE_EXECUTION_TOOL_NAMES",
     "CodeExecutionStreamTranslator",
+    "format_turn_code_outputs",
     "normalize_code_args",
     "parse_code_execution_return",
 ]

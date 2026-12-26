@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import {
+  CheckStrategySchema,
+  parseLegacyStrategyLines,
+  type CheckStrategyMismatch,
+  type CheckedStep,
+} from "./checkStrategySchema";
 import type { TraceRowView } from "./traceTypes";
 
 const DraftFlagSchema = z.object({
@@ -70,16 +76,6 @@ const ProbeBatchSchema = z.object({
   explanation: z.string().nullable().optional(),
 });
 
-const CheckStrategyMismatchSchema = z.object({
-  kind: z.string(),
-  detail: z.string(),
-});
-
-const CheckStrategySchema = z.object({
-  mismatches: z.array(CheckStrategyMismatchSchema).optional(),
-  strategy: z.array(z.string()).optional(),
-});
-
 const FunnelStepSchema = z
   .object({
     label: z.string(),
@@ -136,7 +132,6 @@ export type ProbeEntry = z.infer<typeof ProbeEntrySchema>;
 export type ReferenceGeneMeta = z.infer<typeof ReferenceGeneSchema>;
 export type FunnelStep = z.infer<typeof FunnelStepSchema>;
 export type CombineResult = z.infer<typeof CombineDraftsSchema>;
-export type CheckStrategyMismatch = z.infer<typeof CheckStrategyMismatchSchema>;
 
 export type ParsedWorkLineDetails =
   | {
@@ -146,7 +141,7 @@ export type ParsedWorkLineDetails =
       explanation: string | null;
     }
   | { kind: "combine"; combined: CombineResult }
-  | { kind: "check"; mismatches: CheckStrategyMismatch[]; strategy: string[] };
+  | { kind: "check"; mismatches: CheckStrategyMismatch[]; steps: CheckedStep[] };
 
 export function parseWorkLineDetails(
   rows: readonly TraceRowView[],
@@ -178,10 +173,15 @@ export function parseWorkLineDetails(
     if (row.toolName === "check_strategy") {
       const parsed = CheckStrategySchema.safeParse(row.output);
       if (parsed.success) {
+        const structured = parsed.data.steps ?? [];
+        const steps =
+          structured.length > 0
+            ? structured
+            : parseLegacyStrategyLines(parsed.data.strategy ?? []);
         return {
           kind: "check",
           mismatches: parsed.data.mismatches ?? [],
-          strategy: parsed.data.strategy ?? [],
+          steps,
         };
       }
     }

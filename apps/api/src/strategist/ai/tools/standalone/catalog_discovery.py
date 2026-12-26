@@ -253,12 +253,24 @@ async def get_parameter_options(
                 status="warn",
             )
         case ParameterNotOnSearch():
+            overview = deps.agent_state.get_overview(search_name)
+            search_label = (
+                overview.display_name
+                if overview is not None and overview.display_name.strip()
+                else search_name
+            )
+            detail = (
+                f'Assistant requested unknown parameter "{parameter_id}" '
+                f"(not on {search_label})"
+                if any(ch.isalnum() for ch in parameter_id)
+                else f"Assistant requested an invalid parameter name (not on {search_label})"
+            )
             return with_summary(
                 result,
                 action=_options_action(parameter_id, search_name),
-                result=f"Not a parameter of {search_name}",
+                result=detail,
                 ctx=ctx,
-                status="warn",
+                status="failed",
             )
     home = await _organism_home(deps, search_name, result)
     filter_note = (

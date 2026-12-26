@@ -78,6 +78,10 @@ describe("TaskRow", () => {
     const row = screen.getByTestId("task-row");
     expect(within(row).getByTestId("task-row-status")).toHaveTextContent("Failed");
     expect(row).toHaveTextContent("WDK rejected the search");
+    const circle = row.querySelector("svg circle");
+    const mark = row.querySelector("svg path");
+    expect(circle).toHaveAttribute("fill", "currentColor");
+    expect(mark).toHaveAttribute("stroke", "hsl(var(--destructive-foreground))");
   });
 
   it("shows no estimate when the started payload carried none", () => {

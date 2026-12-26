@@ -90,6 +90,7 @@
           "kind": "no_strategy"
         }
       ],
+      "steps": [],
       "strategy": []
     },
     "toolCallId": "<REDACTED>",

@@ -37,6 +37,7 @@ from strategist.ai.single.check_strategy import (
     check_strategy,
 )
 from strategist.ai.tools.standalone.catalog import search_for_searches
+from strategist.domain.strategy.checked_steps import CheckedStep
 from strategist.domain.strategy.session import StrategyGraph, StrategySession
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
@@ -79,7 +80,19 @@ async def test_a_judge_that_finds_the_request_met_adds_no_mismatch() -> None:
 
     found = await checked(judged_context(judge), ASKED)
 
-    assert found == StrategyCheck(mismatches=[], strategy=[LINE])
+    assert found == StrategyCheck(
+        mismatches=[],
+        strategy=[LINE],
+        steps=[
+            CheckedStep(
+                label="Signal peptide",
+                kind="search",
+                search_name="GenesWithSignalPeptide",
+                parameters={"organism": "Cytauxzoon felis strain Winnie"},
+                count_text="288 genes",
+            )
+        ],
+    )
     assert await _summary(judged_context(judge)) == "Matches the request"
 
 

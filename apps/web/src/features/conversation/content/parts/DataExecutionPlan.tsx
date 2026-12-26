@@ -13,11 +13,11 @@ import {
   ListChecks,
   Loader2,
   MinusCircle,
-  XCircle,
 } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
+import { StatusErrorIcon } from "@/lib/components/StatusErrorIcon";
 import { cn } from "@/lib/utils/cn";
 
 import { isCurrentWire } from "../currentWire";
@@ -37,8 +37,10 @@ function StepStatusIcon({ status }: { status: PlanStepStatus }): ReactElement {
   }
   if (status === "failed") {
     return (
-      <XCircle
-        className="mt-0.5 size-4 shrink-0 text-destructive"
+      <StatusErrorIcon
+        className="mt-0.5 size-4 shrink-0"
+        aria-hidden={false}
+        role="img"
         aria-label="Failed"
       />
     );

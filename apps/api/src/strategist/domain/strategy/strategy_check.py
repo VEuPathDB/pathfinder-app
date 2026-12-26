@@ -23,6 +23,7 @@ from veupathdb.domain.strategy import (
 )
 
 from strategist.domain.count_words import counted_records
+from strategist.domain.strategy.checked_steps import CheckedStep, ordered_steps
 from strategist.domain.strategy.session import StrategyGraph
 
 type JudgeKind = Literal[
@@ -106,6 +107,7 @@ class Mismatch(CamelModel):
 class StrategyCheck(CamelModel):
     mismatches: list[Mismatch]
     strategy: list[str]
+    steps: list[CheckedStep] = Field(default_factory=list)
 
     def result(self) -> str:
         """What the check found, in the words of each kind it found."""
@@ -202,7 +204,7 @@ def root_trees(graph: StrategyGraph) -> list[StrategyStepNode]:
 
 
 def _ordered(graph: StrategyGraph) -> list[StrategyStep]:
-    return [s for root in _roots(graph) for s in graph.steps_in_tree_order(root)]
+    return ordered_steps(graph)
 
 
 def strategy_lines(

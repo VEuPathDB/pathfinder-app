@@ -63,6 +63,7 @@ from strategist.platform.key_refusals import (
     classify_refusal,
     flagged_content,
     provider_failure,
+    sanitized_provider_error,
 )
 from strategist.platform.model_catalog import deployment_may_pay, get_model_entry
 
@@ -234,12 +235,7 @@ class GuardedModel(WrapperModel):
                 declined_text(self.model_name, RefusalDetails()),
                 model_id=self.model_name,
             )
-        if failure.status is None:
-            return ModelAPIError(
-                self.model_name,
-                f"The provider did not complete the request to {self.model_name}.",
-            )
-        return ModelHTTPError(failure.status, self.model_name, headers=failure.headers)
+        return sanitized_provider_error(self.model_name, error, failure)
 
     async def request(
         self,

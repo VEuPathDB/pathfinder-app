@@ -33,9 +33,24 @@ Find 3D7 signal-peptide genes lacking fungal orthologs
 [Checked the strategy against the request | Matches the request]
 Verify organism, prediction version, fungal exclusion, and intersection
 Matches the request
-step_815dcf6f: Predicted signal peptide in 3D7 | search=GenesWithSignalPeptide | operator=None | inputs=[] | parameters={"organism": ["Plasmodium falciparum 3D7"], "signalp_version": "SignalP-6.0"} | count=479 genes
-step_f2ca4b9f: No ortholog in Fungi | search=GenesByOrthologPattern | operator=None | inputs=[] | parameters={"included_species": "n/a", "excluded_species": "FUNG", "organism": ["Plasmodium falciparum 3D7"]} | count=2,632 genes
-step_b8dd3eba: 3D7 signal peptide, no fungal ortholog | search=None | operator=INTERSECT | inputs=['step_815dcf6f', 'step_f2ca4b9f'] | parameters={} | count=375 genes
+Step | Details | Results
+Predicted signal peptide in 3D7
+Organism:
+Plasmodium falciparum 3D7
+Signalp version:
+SignalP-6.0
+479 genes
+No ortholog in Fungi
+Included species:
+n/a
+Excluded species:
+FUNG
+Organism:
+Plasmodium falciparum 3D7
+2,632 genes
+3D7 signal peptide, no fungal ortholog
+Intersect | Predicted signal peptide in 3D7 + No ortholog in Fungi
+375 genes
 Built the strategy for Plasmodium falciparum 3D7: it intersects genes predicted to have a signal peptide with genes whose orthology profile excludes the Fungi clade. The current SignalP-6.0 prediction is used. The result contains 375 genes.
 You can switch the signal-peptide prediction to SignalP-5.0 or SignalP-4.1 using the options below.
 [Built the strategy | 2 steps · 375 | now]

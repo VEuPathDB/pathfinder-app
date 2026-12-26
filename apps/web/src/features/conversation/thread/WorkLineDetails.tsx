@@ -1,7 +1,6 @@
 "use client";
 
 import type { SiteResponse } from "@strategist/shared";
-import { CheckCircle2 } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { VennIcon } from "@/features/strategy/graph/components/VennIcon";
@@ -9,10 +8,10 @@ import { WarningSignIcon } from "@/lib/components/WarningSignIcon";
 import { cn } from "@/lib/utils/cn";
 import { plainCombineVerb } from "@/lib/utils/operatorBadge";
 
+import { CheckStrategyDetails } from "./CheckStrategyDetails";
 import { ProbeDetailsTable } from "./ProbeDetailsTable";
 import { AnchorSummary } from "./ReferenceGenes";
 import type {
-  CheckStrategyMismatch,
   CombineResult,
   FunnelStep,
   ParsedWorkLineDetails,
@@ -116,47 +115,6 @@ function CombineTable({
   );
 }
 
-function CheckStrategyDetails({
-  mismatches,
-  strategy,
-}: {
-  mismatches: readonly CheckStrategyMismatch[];
-  strategy: readonly string[];
-}): ReactElement {
-  return (
-    <div
-      data-testid="work-line-check-details"
-      className="space-y-2 rounded-md border border-border/60 bg-background p-3 text-xs"
-    >
-      {mismatches.length === 0 ? (
-        <p className="flex items-center gap-1.5 font-medium text-success">
-          <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
-          <span>Matches the request</span>
-        </p>
-      ) : (
-        <div className="space-y-1.5">
-          {mismatches.map((mismatch, idx) => (
-            <p
-              key={`${mismatch.kind}-${idx}`}
-              className="flex items-start gap-1.5 rounded border border-warning/30 bg-warning/15 px-2 py-1 text-warning"
-            >
-              <WarningSignIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <span>{mismatch.detail}</span>
-            </p>
-          ))}
-        </div>
-      )}
-      {strategy.length > 0 && (
-        <ul className="space-y-0.5 rounded bg-muted/25 p-2 text-foreground/80">
-          {strategy.map((line, idx) => (
-            <li key={`${line}-${idx}`}>{line}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export function WorkLineDetails({
   details,
   activeSite,
@@ -176,10 +134,7 @@ export function WorkLineDetails({
   }
   if (details.kind === "check") {
     return (
-      <CheckStrategyDetails
-        mismatches={details.mismatches}
-        strategy={details.strategy}
-      />
+      <CheckStrategyDetails mismatches={details.mismatches} steps={details.steps} />
     );
   }
   return <CombineTable combined={details.combined} activeSite={activeSite} />;

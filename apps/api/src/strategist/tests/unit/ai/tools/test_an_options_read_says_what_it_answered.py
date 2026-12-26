@@ -16,7 +16,7 @@ from veupathdb_mcp.catalog import (
 )
 
 from strategist.ai.agents.lookup_record import LookupRecord
-from strategist.ai.agents.state import AgentToolState
+from strategist.ai.agents.state import AgentToolState, SearchOverview
 from strategist.ai.tools.standalone import catalog_discovery
 from strategist.tests.unit.ai.tools.conftest import agent_run_context, summary_of
 
@@ -99,7 +99,45 @@ async def test_a_parameter_the_search_lacks_is_not_on_it(
 
     data = await _summary(AgentToolState())
 
-    assert data["result"] == f"Not a parameter of {_INTERPRO}"
+    assert data["status"] == "failed"
+    assert (
+        data["result"]
+        == f'Assistant requested unknown parameter "{_DOMAINS}" (not on {_INTERPRO})'
+    )
+
+
+async def test_a_missing_parameter_names_the_search_display_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _answering(
+        monkeypatch,
+        ParameterNotOnSearch(
+            search_name=_INTERPRO,
+            requested_parameter_id=_DOMAINS,
+            message="no such parameter",
+            suggestions=[],
+            valid_parameter_ids=["organism"],
+        ),
+    )
+    state = AgentToolState()
+    state.register_search(
+        _INTERPRO,
+        SearchOverview(
+            search_name=_INTERPRO,
+            display_name="InterPro Domain",
+            record_type="transcript",
+            description="",
+            parameter_names=["organism"],
+        ),
+    )
+
+    data = await _summary(state)
+
+    assert data["status"] == "failed"
+    assert (
+        data["result"]
+        == f'Assistant requested unknown parameter "{_DOMAINS}" (not on InterPro Domain)'
+    )
 
 
 async def test_a_read_a_query_narrowed_holds_the_entries_it_matched(
@@ -159,4 +197,8 @@ async def test_a_placeholder_parameter_id_avoids_reading_the_options_of_question
     data = TypeAdapter(dict[str, str]).validate_python(summary_of(returned).data)
 
     assert data["action"] == f"Checked parameter options for {_INTERPRO}"
-    assert data["result"] == f"Not a parameter of {_INTERPRO}"
+    assert data["status"] == "failed"
+    assert (
+        data["result"]
+        == f"Assistant requested an invalid parameter name (not on {_INTERPRO})"
+    )

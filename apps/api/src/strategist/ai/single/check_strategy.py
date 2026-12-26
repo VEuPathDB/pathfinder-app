@@ -13,9 +13,11 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 from veupathdb.domain.strategy import CombineOp
 
+from strategist.ai.graph.turn_records import CommittedGeneList
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.tools.standalone.stated_typing import resolved_stated
 from strategist.domain.strategy.build_outcome import built_counts
+from strategist.domain.strategy.checked_steps import checked_steps
 from strategist.domain.strategy.draft import DraftWorkspace, reconciliation_flags
 from strategist.domain.strategy.strategy_check import (
     AskedValue,
@@ -42,7 +44,11 @@ there, a search on another organism, stage or condition than the one they named,
 an operator other than the one they stated, or sample gene products and draft flags that show \
 the step does not capture what they asked for. A value they did not state is a default the \
 assistant chose and reported; it is never a mismatch, whatever it is. A criterion listed as \
-one this site has no search for is reported to the researcher; it is never a mismatch. An \
+one this site has no search for is reported to the researcher; it is never a mismatch. A \
+GeneByLocusTag step recorded under Python-computed gene sets saved as strategy steps was \
+produced by ranking or filtering IDs in Python and committing them; it satisfies a request \
+to rank, filter, or take a top-N subset in Python and save it as a strategy step, so do \
+not flag it merely because WDK stores it as an ID list. An \
 optional or exploratory dimension ("data you may want to consider") that the assistant \
 tested in drafts and intentionally omitted from the committed strategy due to empty/over-strict \
 results is not a mismatch when explained clearly in the reply. A \
@@ -132,8 +138,14 @@ def _judge_prompt(
     unavailable: Sequence[UnavailableCriterion],
     lines: Sequence[str],
     draft_notes: Sequence[str] = (),
+    committed_gene_lists: Sequence[CommittedGeneList] = (),
 ) -> str:
     lacking = list(dict.fromkeys(c.criterion for c in unavailable))
+    gene_list_lines = [
+        f"- {item.step_id}: {item.label} ({item.submitted_count:,} IDs)"
+        + (f" - {item.description}" if item.description else "")
+        for item in committed_gene_lists
+    ]
     sections = [
         "Researcher's messages, oldest first:\n" + "\n".join(f"- {s}" for s in said),
         *(
@@ -145,6 +157,14 @@ def _judge_prompt(
             else []
         ),
         "Strategy on the site:\n" + ("\n".join(lines) or "(no step)"),
+        *(
+            [
+                "Python-computed gene sets saved as strategy steps:\n"
+                + "\n".join(gene_list_lines)
+            ]
+            if gene_list_lines
+            else []
+        ),
         *(
             ["Draft checks and sample gene products:\n" + "\n".join(draft_notes)]
             if draft_notes
@@ -190,6 +210,15 @@ async def strategy_check(
         ]
     )
     lines = strategy_lines(graph, counts)
+    search_names: dict[str, str] = {}
+    if graph is not None:
+        for step in graph.steps.values():
+            if step.search_name is None or step.search_name in search_names:
+                continue
+            overview = ctx.deps.state.domain.discovered_searches.get(step.search_name)
+            if overview is not None and overview.display_name.strip():
+                search_names[step.search_name] = overview.display_name.strip()
+    steps = checked_steps(graph, counts, search_names=search_names)
     found = code_checks(
         graph,
         counts,
@@ -206,12 +235,13 @@ async def strategy_check(
         unavailable,
         lines,
         draft_notes=draft_notes,
+        committed_gene_lists=ctx.deps.turn_markers.committed_gene_lists,
     )
     found.extend(await _judged(ctx, prompt))
     markers = ctx.deps.state.turn_markers
     markers.strategy_check_ran = True
     markers.strategy_checked = bool(lines) and not found
-    return StrategyCheck(mismatches=found, strategy=lines)
+    return StrategyCheck(mismatches=found, strategy=lines, steps=steps)
 
 
 async def check_strategy(

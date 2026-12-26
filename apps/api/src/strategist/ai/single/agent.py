@@ -1,12 +1,19 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import lru_cache
 
 from assistant_core.conversation.history import HISTORY_PROCESSORS
 from assistant_core.graph.tool_summary import count_noun
 from pydantic_ai import Agent, DeferredToolRequests, RunContext
 from pydantic_ai.capabilities import ProcessHistory
-from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelRequest,
+    ModelResponse,
+    TextPart,
+    UserPromptPart,
+)
 from pydantic_ai.toolsets import AgentToolset
 
 from strategist.ai.agents._instructions import pinned_user_memories
@@ -15,6 +22,7 @@ from strategist.ai.agents.tool_vocabulary import READ_ONLY_TOOLS
 from strategist.ai.capabilities.read_once import ReadOnce
 from strategist.ai.capabilities.site_reads import SiteReadFailures
 from strategist.ai.capabilities.tool_reasons import ToolReasons
+from strategist.ai.graph._code_execution_stream import format_turn_code_outputs
 from strategist.ai.graph._plan_execute_planner import format_plan_instructions
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.lead_pins import (
@@ -92,14 +100,19 @@ def pinned_row_outcome(ctx: RunContext[LeadDeps]) -> str | None:
             )
 
 
-def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
-    """Tell the model when earlier draft text in this turn was hidden from the UI."""
+def _current_turn_start(messages: Sequence[ModelMessage]) -> int:
     start = 0
-    for idx, msg in enumerate(ctx.messages):
+    for idx, msg in enumerate(messages):
         if isinstance(msg, ModelRequest) and any(
             isinstance(part, UserPromptPart) for part in msg.parts
         ):
             start = idx + 1
+    return start
+
+
+def pinned_unshown_prose_notice(ctx: RunContext[LeadDeps]) -> str | None:
+    """Tell the model when earlier draft text in this turn was hidden from the UI."""
+    start = _current_turn_start(ctx.messages)
     has_unshown = any(
         isinstance(part, TextPart) and bool(part.content.strip())
         for msg in ctx.messages[start:]
@@ -151,6 +164,16 @@ def pinned_staged_tables(ctx: RunContext[LeadDeps]) -> str | None:
     return "\n".join(lines)
 
 
+def pinned_code_outputs(ctx: RunContext[LeadDeps]) -> str | None:
+    """Keep earlier Python stdout visible to OpenAI across steps of one turn."""
+    if not (
+        ctx.deps.state.code_execution_enabled
+        and ctx.model.model_id.startswith("openai:")
+    ):
+        return None
+    return format_turn_code_outputs(ctx.messages, _current_turn_start(ctx.messages))
+
+
 def pinned_execution_plan(ctx: RunContext[LeadDeps]) -> str | None:
     plan = ctx.deps.state.domain.active_plan
     if plan is None or not ctx.deps.state.plan_execute:
@@ -197,6 +220,7 @@ def build_single_agent() -> SingleAgent:
         pinned_site_catalog_summary,
         pinned_code_execution_rule,
         pinned_staged_tables,
+        pinned_code_outputs,
         pinned_execution_plan,
         pinned_unreadable_strategy,
         pinned_limit_warning,

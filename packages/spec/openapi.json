@@ -26841,7 +26841,8 @@
               "ok",
               "empty",
               "warn",
-              "corrected"
+              "corrected",
+              "failed"
             ],
             "title": "Status",
             "type": "string"

@@ -60,17 +60,47 @@ I could suggest SignalP version changes by offering change_value rows while filt
 [Checked the strategy against the request]
 Verify organism, ortholog, signal peptide, and intersection criteria
 GenesByOrthologPattern.included_species: asked tgon,pfal, site holds ['tgon, pfal']
-step_d3455f4b: Orthology Phylogenetic Profile: Toxoplasma gondii ME49, Plasmodium falciparum 3D7 | search=GenesByOrthologPattern | operator=None | inputs=[] | parameters={"included_species": "tgon, pfal", "excluded_species": "n/a", "organism": ["Toxoplasma gondii ME49"]} | count=3,897 genes
-step_ac7ccbaa: Predicted Signal Peptide | search=GenesWithSignalPeptide | operator=None | inputs=[] | parameters={"organism": ["Toxoplasma gondii ME49"], "signalp_version": "SignalP-6.0"} | count=720 genes
-step_22670c6f: Intersect | search=None | operator=INTERSECT | inputs=['step_d3455f4b', 'step_ac7ccbaa'] | parameters={} | count=170 genes
+Step | Details | Results
+Orthology Phylogenetic Profile: Toxoplasma gondii ME49, Plasmodium falciparum 3D7
+Included species:
+tgon, pfal
+Excluded species:
+n/a
+Organism:
+Toxoplasma gondii ME49
+3,897 genes
+Predicted Signal Peptide
+Organism:
+Toxoplasma gondii ME49
+Signalp version:
+SignalP-6.0
+720 genes
+Intersect
+Intersect | Orthology Phylogenetic Profile: Toxoplasma gondii ME49, Plasmodium falciparum 3D7 + Predicted Signal Peptide
+170 genes
 [Rechecking options]
 I’m noticing a mismatch due to normalized spaces. I need to recheck the value "tgon, pfal" to see if it’s being excluded. It says excluded is n/a. I’ll look only at stated values and the operator. I should consider using included as a normalized exact match. Maybe I should also check if the excluded values were not asked. Then I can suggest options based on these findings.
 [Checked the strategy against the request | Matches the request]
 Recheck normalized orthology-profile value
 Matches the request
-step_d3455f4b: Orthology Phylogenetic Profile: Toxoplasma gondii ME49, Plasmodium falciparum 3D7 | search=GenesByOrthologPattern | operator=None | inputs=[] | parameters={"included_species": "tgon, pfal", "excluded_species": "n/a", "organism": ["Toxoplasma gondii ME49"]} | count=3,897 genes
-step_ac7ccbaa: Predicted Signal Peptide | search=GenesWithSignalPeptide | operator=None | inputs=[] | parameters={"organism": ["Toxoplasma gondii ME49"], "signalp_version": "SignalP-6.0"} | count=720 genes
-step_22670c6f: Intersect | search=None | operator=INTERSECT | inputs=['step_d3455f4b', 'step_ac7ccbaa'] | parameters={} | count=170 genes
+Step | Details | Results
+Orthology Phylogenetic Profile: Toxoplasma gondii ME49, Plasmodium falciparum 3D7
+Included species:
+tgon, pfal
+Excluded species:
+n/a
+Organism:
+Toxoplasma gondii ME49
+3,897 genes
+Predicted Signal Peptide
+Organism:
+Toxoplasma gondii ME49
+Signalp version:
+SignalP-6.0
+720 genes
+Intersect
+Intersect | Orthology Phylogenetic Profile: Toxoplasma gondii ME49, Plasmodium falciparum 3D7 + Predicted Signal Peptide
+170 genes
 [Considering SignalP options]
 I need to suggest two options for changing the SignalP versions, which seems sensible. Each row should show a concrete change. I must check the current step ID for the graph, which is step_ac7ccbaa. I'll use the change_value parameters for versions 5.0 and 4.1, targeting that step. The user didn't ask for optional next actions, so I'll stick to what's required. I wonder if I should update the row label to "Compare prediction with SignalP-5.0" along with the code action.
 Evaluating code lookup
@@ -87,9 +117,24 @@ Require the requested 3D7 ortholog without an extra ME49 orthology criterion
 [Checked the strategy against the request | Matches the request]
 Verify corrected 3D7-only orthology criterion and intersection
 Matches the request
-step_d3455f4b: Orthology Phylogenetic Profile | search=GenesByOrthologPattern | operator=None | inputs=[] | parameters={"included_species": "pfal", "excluded_species": "n/a", "organism": ["Toxoplasma gondii ME49"]} | count=3,897 genes
-step_ac7ccbaa: Predicted Signal Peptide | search=GenesWithSignalPeptide | operator=None | inputs=[] | parameters={"organism": ["Toxoplasma gondii ME49"], "signalp_version": "SignalP-6.0"} | count=720 genes
-step_22670c6f: Intersect | search=None | operator=INTERSECT | inputs=['step_d3455f4b', 'step_ac7ccbaa'] | parameters={} | count=170 genes
+Step | Details | Results
+Orthology Phylogenetic Profile
+Included species:
+pfal
+Excluded species:
+n/a
+Organism:
+Toxoplasma gondii ME49
+3,897 genes
+Predicted Signal Peptide
+Organism:
+Toxoplasma gondii ME49
+Signalp version:
+SignalP-6.0
+720 genes
+Intersect
+Intersect | Orthology Phylogenetic Profile + Predicted Signal Peptide
+170 genes
 Built the strategy for Toxoplasma gondii ME49 genes with a Plasmodium falciparum 3D7 ortholog and a predicted signal peptide. It requires both criteria, using SignalP-6.0 predictions. The result contains 170 genes.
 You can switch the signal-peptide prediction step to SignalP-5.0 or SignalP-4.1 using the options below.
 [Built the strategy | 2 steps · 170 | now]

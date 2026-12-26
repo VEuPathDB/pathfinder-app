@@ -74,6 +74,14 @@ async def test_commit_gene_list_dedupes_trims_and_creates_new_strategy(
     root = written_mock.await_args.args[1]
     assert root.search_name == "GeneByLocusTag"
     assert root.display_name == "Top ranked hits"
+    assert len(ctx.deps.state.turn_markers.committed_gene_lists) == 1
+    recorded = ctx.deps.state.turn_markers.committed_gene_lists[0]
+    assert recorded.step_id == root.id
+    assert (recorded.label, recorded.submitted_count, recorded.description) == (
+        "Top ranked hits",
+        2,
+        "Filtered in Python",
+    )
 
 
 async def test_commit_gene_list_asks_before_replacing_existing_strategy(

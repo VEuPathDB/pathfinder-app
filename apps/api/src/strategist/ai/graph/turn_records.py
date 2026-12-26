@@ -134,6 +134,17 @@ class CreatedControlSet(CamelModel):
     name: str
 
 
+class CommittedGeneList(CamelModel):
+    """Provenance for a Python-computed gene list saved as a strategy step."""
+
+    model_config = ConfigDict(frozen=True)
+
+    step_id: str
+    label: str
+    submitted_count: int
+    description: str = ""
+
+
 class RefusedCall(CamelModel):
     """A call a tool refused, by the digest of its arguments."""
 
@@ -231,6 +242,8 @@ class TurnMarkers(CamelModel):
     # The workbench gene sets this turn saved, checked the same way. The
     # record belongs here, so a turn resumed after a park still holds it.
     created_gene_sets: list[CreatedGeneSet] = Field(default_factory=list)
+    # Python-computed ID lists committed as strategy steps in this turn.
+    committed_gene_lists: list[CommittedGeneList] = Field(default_factory=list)
     # The search steps this turn added that the strategy still holds. A combine
     # runs no search and is not one of them. The reply names each one.
     added_searches: list[AddedSearch] = Field(default_factory=list)

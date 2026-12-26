@@ -141,8 +141,8 @@ wheels = [
 
 [[package]]
 name = "assistant-core"
-version = "0.9.0b32"
-source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b32#9d63feec993f7f46a0a975c932dfe685ad6b0daf" }
+version = "0.9.0b33"
+source = { git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b33#ec2721a9b911c73692b4a2f3c62ec6be9593583b" }
 dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
@@ -3988,7 +3988,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.18.0" },
-    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b32" },
+    { name = "assistant-core", git = "https://github.com/VEuPathDB/ai-assistant-platform?subdirectory=packages%2Fassistant-core&tag=v0.9.0b33" },
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "cachetools", specifier = ">=7.0.5" },
     { name = "cryptography", specifier = ">=50.0.0" },

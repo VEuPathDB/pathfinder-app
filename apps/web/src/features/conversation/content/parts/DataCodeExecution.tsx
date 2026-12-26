@@ -2,14 +2,7 @@
 
 import type { CodeExecutionPart } from "@strategist/shared";
 import { codeExecutionPartSchema } from "@strategist/shared/generated/zod/codeExecutionPartSchema";
-import {
-  AlertCircle,
-  ChevronDown,
-  ChevronRight,
-  Code2,
-  Download,
-  Loader2,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, Download, Loader2 } from "lucide-react";
 import { useState, type ReactElement } from "react";
 import Image from "next/image";
 
@@ -19,6 +12,7 @@ import {
   type CodeBlockLanguage,
 } from "@/components/ai-elements/code-block";
 import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
+import { StatusErrorIcon } from "@/lib/components/StatusErrorIcon";
 
 import { isCurrentWire } from "../currentWire";
 import { StalePartNotice } from "../StalePartNotice";
@@ -39,7 +33,7 @@ function CodeStatusBadge({
   if (status === "error") {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
-        <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+        <StatusErrorIcon className="size-3.5 shrink-0" />
         <span>Error</span>
       </span>
     );

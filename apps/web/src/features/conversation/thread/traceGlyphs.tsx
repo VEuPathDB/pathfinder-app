@@ -10,14 +10,13 @@ import {
   Search,
   ShieldAlert,
   Wrench,
-  X,
-  XCircle,
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import type { TraceRowStatus } from "@veupathdb/assistant-client";
 
 import { TransformIcon } from "@/features/strategy/graph/components/TransformIcon";
 import { StatusCheckIcon } from "@/lib/components/StatusCheckIcon";
+import { StatusErrorIcon } from "@/lib/components/StatusErrorIcon";
 import { WarningSignIcon } from "@/lib/components/WarningSignIcon";
 
 import type { TimelineNodeTone } from "./TimelineRow";
@@ -38,7 +37,7 @@ export const TRACE_GLYPHS: Record<TraceRowStatus, TraceGlyph> = {
   ok: { Icon: StatusCheckIcon, className: "text-success" },
   empty: { Icon: WarningSignIcon, className: "text-warning" },
   warn: { Icon: WarningSignIcon, className: "text-warning" },
-  error: { Icon: X, className: "text-destructive" },
+  error: { Icon: StatusErrorIcon, className: "text-destructive" },
   corrected: { Icon: RotateCcw, className: "text-foreground/75" },
   denied: { Icon: Ban, className: "text-muted-foreground" },
   "awaiting-approval": { Icon: ShieldAlert, className: "text-warning" },
@@ -52,7 +51,7 @@ export const WORK_STATUS_GLYPHS: Record<ShownStatus, TraceGlyph> = {
   empty: { Icon: WarningSignIcon, className: "text-warning", label: "No results" },
   warn: { Icon: WarningSignIcon, className: "text-warning", label: "Warning" },
   corrected: { Icon: RotateCcw, className: "text-foreground/75", label: "Retried" },
-  failed: { Icon: XCircle, className: "text-destructive", label: "Failed" },
+  failed: { Icon: StatusErrorIcon, className: "text-destructive", label: "Failed" },
   declined: { Icon: Ban, className: "text-warning", label: "Declined" },
   stopped: { Icon: CircleDashed, className: "text-muted-foreground", label: "Stopped" },
 };

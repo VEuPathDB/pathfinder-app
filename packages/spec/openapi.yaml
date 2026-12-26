@@ -17710,6 +17710,7 @@ components:
           - empty
           - warn
           - corrected
+          - failed
           title: Status
           type: string
       required:

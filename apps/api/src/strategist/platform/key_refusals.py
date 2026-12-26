@@ -14,7 +14,16 @@ from typing import Any
 import anthropic
 import openai
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
+from pydantic_ai.exceptions import (
+    ModelAPIError,
+    ModelConnectionError,
+    ModelEmptyResponseError,
+    ModelHTTPError,
+    ModelInvalidResponseError,
+    ModelRateLimitError,
+    ModelServerError,
+    ModelUnavailableError,
+)
 
 from strategist.domain.provider_keys import KeyableProvider, KeyRefusal
 
@@ -214,3 +223,40 @@ def provider_failure(error: Exception) -> ProviderFailure:
             return ProviderFailure(None, error.body)
         case _:
             return ProviderFailure(None, None)
+
+
+def sanitized_provider_error(
+    model_name: str, error: Exception, failure: ProviderFailure
+) -> ModelAPIError:
+    """Strip provider error bodies while preserving retryable error subclasses."""
+    if failure.status is not None:
+        if isinstance(error, ModelHTTPError):
+            return type(error)(
+                failure.status,
+                model_name,
+                headers=failure.headers,
+                retry_after=error.retry_after,
+                in_stream=error.in_stream,
+            )
+        return ModelHTTPError(failure.status, model_name, headers=failure.headers)
+    message = f"The provider did not complete the request to {model_name}."
+    match error:
+        case ModelConnectionError():
+            return type(error)(
+                model_name,
+                message,
+                phase=error.phase,
+                retry_after=error.retry_after,
+                in_stream=error.in_stream,
+            )
+        case ModelRateLimitError() | ModelUnavailableError() | ModelServerError():
+            return type(error)(
+                model_name,
+                message,
+                retry_after=error.retry_after,
+                in_stream=error.in_stream,
+            )
+        case ModelEmptyResponseError() | ModelInvalidResponseError():
+            return type(error)(model_name, message)
+        case _:
+            return ModelAPIError(model_name, message)

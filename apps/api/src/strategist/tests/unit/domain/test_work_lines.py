@@ -359,6 +359,28 @@ def test_a_check_run_again_keeps_what_each_run_found() -> None:
     ]
 
 
+def test_a_failed_parameter_read_keeps_its_base_action_and_clear_result() -> None:
+    params = ToolWords(
+        verb="Read the parameters of",
+        one="a search",
+        doing="Reading the parameters of",
+        base="Read the parameters of",
+    )
+    msg = 'Assistant requested unknown parameter "bad_param" (not on Text Search)'
+    calls = [
+        _call(
+            "c1",
+            params,
+            summary=_told("Read the options of bad_param", msg),
+            status="failed",
+        )
+    ]
+
+    assert [_said(line) for line in WorkLines.of(calls).lines] == [
+        ("Read the parameters of a search", msg, "failed")
+    ]
+
+
 def test_a_running_call_carries_its_wait_and_drops_it_when_it_settles() -> None:
     waits = WorkCall(call_id="c1", words=_COUNT).waiting_on("Waiting for PlasmoDB")
 

@@ -23,6 +23,7 @@ from veupathdb_mcp.wdk import (
     counted_id_list,
 )
 
+from strategist.ai.graph.turn_records import CommittedGeneList
 from strategist.ai.lead.deps import LeadDeps
 from strategist.ai.lead.dispatch_context import inner_context
 from strategist.ai.single.replacing import ask_before_replacing
@@ -123,6 +124,14 @@ async def commit_gene_list(
     written = await written_tree(inner_context(ctx), root, description=description)
     if written is None:
         return no_graph(inner_context(ctx), None)
+    ctx.deps.state.turn_markers.committed_gene_lists.append(
+        CommittedGeneList(
+            step_id=leaf.id,
+            label=clean_label,
+            submitted_count=len(clean_ids),
+            description=(description or "").strip(),
+        )
+    )
     payload: JSONObject = {**written.payload, "submittedCount": len(clean_ids)}
     return with_summary(
         payload,

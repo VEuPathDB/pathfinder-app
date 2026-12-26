@@ -219,6 +219,7 @@ _SHARED_PINS = [
     "pinned_site_catalog_summary",
     "pinned_code_execution_rule",
     "pinned_staged_tables",
+    "pinned_code_outputs",
     "pinned_execution_plan",
     "pinned_unreadable_strategy",
     "pinned_limit_warning",

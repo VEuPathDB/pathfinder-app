@@ -870,6 +870,122 @@ describe("a group of a turn's work", () => {
     expect(checkPanel.querySelector(".bg-warning\\/15")).not.toBeNull();
   });
 
+  it("renders a solid red error circle for failed work lines", () => {
+    show(
+      [
+        {
+          action: "Read the parameters of a search",
+          result:
+            'Assistant requested unknown parameter "transmembrane_domain_count" (not on Transmembrane Domain Count)',
+          reason: null,
+          status: "failed",
+          callIds: ["call_bad_param"],
+        },
+      ],
+      [tool("get_parameter_options", "call_bad_param", { output: {} })],
+    );
+
+    const badge = screen.getByTestId("work-line-status-badge");
+    expect(badge).toHaveAttribute("aria-label", "Failed");
+    expect(badge).toHaveClass("text-destructive");
+    expect(badge.querySelector("svg.status-error-icon circle")).toHaveAttribute(
+      "fill",
+      "currentColor",
+    );
+    expect(badge.querySelector("svg.status-error-icon path")).toHaveAttribute(
+      "stroke",
+      "hsl(var(--destructive-foreground))",
+    );
+  });
+
+  it("renders legacy check_strategy pipe lines as a clean table without internal metadata", async () => {
+    show(
+      [
+        {
+          action: "Checked the strategy against the request",
+          result: "Differs from the request",
+          reason: null,
+          status: "warn",
+          callIds: ["call_check_legacy"],
+        },
+      ],
+      [
+        tool("check_strategy", "call_check_legacy", {
+          output: {
+            mismatches: [
+              {
+                kind: "value",
+                detail: "Check top 30 sorting.",
+              },
+            ],
+            strategy: [
+              'd1: Signal peptide predictions | search=GenesWithSignalPeptide | operator=None | inputs=[] | parameters={"organism": ["Plasmodium falciparum 3D7"], "signalp_version": "SignalP-6.0"} | count=479 genes',
+              'gene_list_0f5473c2: Top 30 longest | search=GeneByLocusTag | operator=None | inputs=[] | parameters={"ds_gene_ids": "202398400"} | count=30 genes',
+              "combine_1: Intersect | search=None | operator=INTERSECT | inputs=['d1', 'gene_list_0f5473c2'] | parameters={} | count=30 genes",
+            ],
+          },
+        }),
+      ],
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Checked the strategy against the request/ }),
+    );
+    const panel = screen.getByTestId("work-line-check-details");
+    expect(panel).toHaveTextContent("Signal peptide predictions");
+    expect(panel).toHaveTextContent("Plasmodium falciparum 3D7");
+    expect(panel).toHaveTextContent("Saved gene set");
+    expect(panel).toHaveTextContent("Signal peptide predictions + Top 30 longest");
+    expect(panel).toHaveTextContent("479 genes");
+    expect(panel).toHaveTextContent("30 genes");
+    expect(panel.textContent).not.toContain("operator=None");
+    expect(panel.textContent).not.toContain("inputs=[]");
+    expect(panel.textContent).not.toContain("ds_gene_ids");
+    expect(panel.textContent).not.toContain("202398400");
+  });
+
+  it("renders structured check_strategy steps with search display names", async () => {
+    show(
+      [
+        {
+          action: "Checked the strategy against the request",
+          result: "Matches the request",
+          reason: null,
+          status: "ok",
+          callIds: ["call_check_structured"],
+        },
+      ],
+      [
+        tool("check_strategy", "call_check_structured", {
+          output: {
+            mismatches: [],
+            strategy: [],
+            steps: [
+              {
+                label: "3D7 signal peptides",
+                kind: "search",
+                searchName: "GenesWithSignalPeptide",
+                searchDisplayName: "Signal Peptide",
+                parameters: { organism: "Plasmodium falciparum 3D7" },
+                countText: "479 genes",
+              },
+            ],
+          },
+        }),
+      ],
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Checked the strategy against the request/ }),
+    );
+    const panel = screen.getByTestId("work-line-check-details");
+    expect(panel).toHaveTextContent("Matches the request");
+    expect(panel).toHaveTextContent("3D7 signal peptides");
+    expect(panel).toHaveTextContent("Signal Peptide");
+    expect(panel).toHaveTextContent("Plasmodium falciparum 3D7");
+    expect(panel).toHaveTextContent("479 genes");
+  });
+
   it("caps local search matches at 5 with a show-all toggle and suppresses redundant probe summaries", async () => {
     const matches = Array.from({ length: 7 }, (_, idx) => ({
       name: `Search_${idx + 1}`,

@@ -55,7 +55,16 @@ describe("DataExecutionPlan", () => {
       "data-status",
       "in_progress",
     );
-    expect(screen.getByTestId("plan-step-s3")).toHaveAttribute("data-status", "failed");
+    const failedStep = screen.getByTestId("plan-step-s3");
+    expect(failedStep).toHaveAttribute("data-status", "failed");
+    expect(failedStep.querySelector("svg.status-error-icon circle")).toHaveAttribute(
+      "fill",
+      "currentColor",
+    );
+    expect(failedStep.querySelector("svg.status-error-icon path")).toHaveAttribute(
+      "stroke",
+      "hsl(var(--destructive-foreground))",
+    );
     expect(screen.getByTestId("plan-step-s4")).toHaveAttribute(
       "data-status",
       "skipped",

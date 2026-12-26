@@ -90,6 +90,30 @@ describe("DataCodeExecution", () => {
     expect(jpgLink).toHaveAttribute("download", "signal-peptide-tm-plots-2.jpg");
   });
 
+  it("shows a solid status error icon when execution fails", () => {
+    render(
+      <DataCodeExecution
+        data={{
+          id: "run-err",
+          status: "error",
+          title: "Broken script",
+          stderr: "ZeroDivisionError",
+        }}
+      />,
+    );
+
+    const card = screen.getByTestId("data-code-execution");
+    expect(screen.getByText("Error")).toBeInTheDocument();
+    expect(card.querySelector("svg.status-error-icon circle")).toHaveAttribute(
+      "fill",
+      "currentColor",
+    );
+    expect(card.querySelector("svg.status-error-icon path")).toHaveAttribute(
+      "stroke",
+      "hsl(var(--destructive-foreground))",
+    );
+  });
+
   it("shows stale notice when wire payload is invalid", () => {
     render(<DataCodeExecution data={{ bad: true }} />);
     expect(screen.getByText(/Python analysis/)).toBeInTheDocument();
